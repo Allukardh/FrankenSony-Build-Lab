@@ -92,19 +92,19 @@ jobs:
           export CFLAGS="$CFLAGS_FRANK" CXXFLAGS="$CFLAGS_FRANK"
           export CPPFLAGS="-I$PREFIX/include"
           export LDFLAGS="-static -L$PREFIX/lib"
+          export LIBS="-lmbedx509 -lmbedcrypto"
           export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
           export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
           git clone --depth 1 --branch 5.5.1 https://github.com/mikebrady/shairport-sync.git /tmp/shairport-sync
           cd /tmp/shairport-sync
           autoreconf -fi
-          ./configure \
+          if ! ./configure \
             --host="$TARGET" \
             --with-os=linux \
             --sysconfdir=/etc \
             --with-stdout \
             --with-tinysvcmdns \
             --with-ssl=mbedtls \
-            --without-systemd \
             --without-alsa \
             --without-pulseaudio \
             --without-pipewire \
@@ -114,7 +114,11 @@ jobs:
             --without-dbus-interface \
             --without-mpris-interface \
             --without-mqtt-client \
-            --without-airplay-2
+            --without-airplay-2; then
+            echo '===== CONFIG.LOG TAIL ====='
+            tail -n 250 config.log || true
+            exit 1
+          fi
           make -j2 V=1
 
           mkdir -p "$GITHUB_WORKSPACE/out"
