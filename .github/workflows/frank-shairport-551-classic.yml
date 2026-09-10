@@ -68,10 +68,10 @@ jobs:
           make install
           test -f "$PREFIX/lib/libconfig.a"
 
-      - name: Build static Mbed TLS 3.6.4
+      - name: Build static Mbed TLS 3.6.6
         run: |
           set -eux
-          git clone --depth 1 --branch mbedtls-3.6.4 --recurse-submodules --shallow-submodules https://github.com/Mbed-TLS/mbedtls.git /tmp/mbedtls
+          git clone --depth 1 --branch mbedtls-3.6.6 --recurse-submodules --shallow-submodules https://github.com/Mbed-TLS/mbedtls.git /tmp/mbedtls
           cd /tmp/mbedtls
           git submodule status --recursive
           make -j2 lib \
@@ -128,7 +128,7 @@ jobs:
             echo 'SOURCE_TAG=5.5.1'
             echo -n 'SOURCE_COMMIT='; git rev-parse HEAD
             echo -n 'ZIG='; zig version
-            echo 'MBEDTLS_TAG=mbedtls-3.6.4'
+            echo 'MBEDTLS_TAG=mbedtls-3.6.6'
             file shairport-sync
             llvm-readelf -h shairport-sync
             llvm-readelf -A shairport-sync || true
