@@ -71,8 +71,9 @@ jobs:
       - name: Build static Mbed TLS 3.6.4
         run: |
           set -eux
-          git clone --depth 1 --branch mbedtls-3.6.4 https://github.com/Mbed-TLS/mbedtls.git /tmp/mbedtls
+          git clone --depth 1 --branch mbedtls-3.6.4 --recurse-submodules --shallow-submodules https://github.com/Mbed-TLS/mbedtls.git /tmp/mbedtls
           cd /tmp/mbedtls
+          git submodule status --recursive
           make -j2 lib \
             CC=/tmp/frank-cc \
             AR=llvm-ar \
