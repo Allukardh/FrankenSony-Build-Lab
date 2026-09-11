@@ -23,20 +23,6 @@ static uint64_t mono_ns(void)
     return (uint64_t)t.tv_sec * 1000000000ULL + (uint64_t)t.tv_nsec;
 }
 
-static int normalize_raw_ptr(uint32_t raw, uint32_t *off)
-{
-    if (!off) return -1;
-    if (raw < FRANK_PCM_RING_SIZE) {
-        *off = raw;
-        return 0;
-    }
-    if (raw >= FRANK_DSP_RING_BASE && raw < FRANK_DSP_RING_BASE + FRANK_PCM_RING_SIZE) {
-        *off = raw - FRANK_DSP_RING_BASE;
-        return 0;
-    }
-    return -1;
-}
-
 static void usage(const char *p)
 {
     fprintf(stderr,
@@ -63,11 +49,6 @@ static int init_probe(struct frank_runtime *rt)
         return -1;
     }
 
-    /* Deliberately do NOT call frank_load_osai_map() or
-     * frank_validate_effectsound_globals() here.  The probe never maps/writes
-     * the PCM ring and does not need /dev/usr_static_mem.  Avoiding that
-     * unrelated validation also makes it safe to observe an already-running
-     * v3H producer without contending for extra Sony resources. */
     puts("[init] resolve _AudGet/_AudSet");
     if (frank_resolve_audio_handlers(rt) != 0) {
         fputs("PROBE_INIT_FAIL stage=handlers\n", stderr);
@@ -84,6 +65,44 @@ static int init_probe(struct frank_runtime *rt)
     return 0;
 }
 
+/*
+ * Exact M16.R.0257 i4AudGetBtnSndWrtInfo() semantics:
+ *   word0 = ring-relative WP
+ *   word1 = writable/free length, but runtime carries a 0xff800000 domain bias.
+ *
+ * The production refill path already proved the correct normalization:
+ *   writable = raw_word1 & (ring_size - 1)
+ *
+ * For a circular ring with the Sony 4-byte guard:
+ *   writable = (RP - WP - 4) mod ring_size
+ * therefore, strictly for observation:
+ *   RP = (WP + writable + 4) mod ring_size
+ *
+ * This is NOT the retired/invalid interpretation of word1 as an encoded RP.
+ */
+static int probe_get_snapshot(struct frank_runtime *rt, uint16_t comp,
+                              uint32_t *wp_out, uint32_t *rp_out,
+                              uint32_t *writable_out, uint32_t *raw_writable_out)
+{
+    struct frank_effsnd_wp_info wi;
+    uint32_t raw = 0;
+    uint32_t rp;
+
+    if (!wp_out || !rp_out || !writable_out || !raw_writable_out)
+        return -1;
+
+    if (frank_get_wp_ex(rt, comp, &wi, &raw) != 0)
+        return -1;
+
+    rp = (wi.write_offset + wi.writable_len + 4U) & FRANK_PCM_RING_MASK;
+
+    *wp_out = wi.write_offset;
+    *rp_out = rp;
+    *writable_out = wi.writable_len;
+    *raw_writable_out = raw;
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     struct frank_runtime rt;
@@ -94,11 +113,10 @@ int main(int argc, char **argv)
     int i, rc = 1;
     uint32_t st = 0;
     unsigned waited = 0;
-    uint32_t wp0 = 0, rp0 = 0, wp = 0, rp = 0, prev_rp = 0;
+    uint32_t wp0 = 0, rp0 = 0, wl0 = 0, raw0 = 0;
+    uint32_t wp = 0, rp = 0, wl = 0, raw = 0, prev_rp = 0;
     uint64_t total = 0;
     uint64_t t0 = 0, t1 = 0;
-    int raw_available = 0;
-    uint32_t raw_wp = 0, raw_rp = 0, raw_wp_off = 0, raw_rp_off = 0;
 
     memset(&rt, 0, sizeof(rt));
     rt.kmem_fd = -1;
@@ -124,26 +142,14 @@ int main(int argc, char **argv)
     }
 
     comp = (uint16_t)(FRANK_AUDMIX_FIRST_COMPONENT + sink);
-    puts("Frank clock probe v1.1 -- read-only EffectSound WP/RP sampler -- M16.R.0257");
+    puts("Frank clock probe v1.2 -- GET0x14A writable-derived RP sampler -- M16.R.0257");
 
     if (init_probe(&rt) != 0)
         goto out;
 
     printf("[probe] sink=%d component=%u duration_ms=%u interval_ms=%u\n",
            sink, (unsigned)comp, duration_ms, interval_ms);
-
-    /* Best effort only. CommDram may be an ioremap region that /dev/kmem
-     * cannot map on this kernel. Failure is expected and non-fatal. */
-    if (frank_get_raw_wp_rp(&rt, comp, &raw_wp, &raw_rp) == 0 &&
-        normalize_raw_ptr(raw_wp, &raw_wp_off) == 0 &&
-        normalize_raw_ptr(raw_rp, &raw_rp_off) == 0) {
-        raw_available = 1;
-        printf("[raw-shm] available wp_raw=%08" PRIx32 " rp_raw=%08" PRIx32
-               " wp_off=%05" PRIx32 " rp_off=%05" PRIx32 "\n",
-               raw_wp, raw_rp, raw_wp_off, raw_rp_off);
-    } else {
-        puts("[raw-shm] unavailable; using validated GET0x14A domain translation");
-    }
+    puts("[probe] source=GET0x14A semantics: WP + normalized writable; no raw CommDram read");
 
     for (;;) {
         if (frank_get_raw_state(&rt, comp, &st) != 0) {
@@ -161,10 +167,11 @@ int main(int argc, char **argv)
         waited += 20;
     }
 
-    if (frank_get_wp_rp(&rt, comp, &wp0, &rp0) != 0) {
-        fputs("PROBE_GET_WP_RP_FAIL_START\n", stderr);
+    if (probe_get_snapshot(&rt, comp, &wp0, &rp0, &wl0, &raw0) != 0) {
+        fputs("PROBE_GET14A_FAIL_START\n", stderr);
         goto out;
     }
+
     prev_rp = rp0;
     t0 = mono_ns();
     if (!t0) {
@@ -172,7 +179,9 @@ int main(int argc, char **argv)
         goto out;
     }
 
-    printf("[start] state=%u wp=%05" PRIx32 " rp=%05" PRIx32 "\n", st, wp0, rp0);
+    printf("[start] state=%u wp=%05" PRIx32 " rawWL=%08" PRIx32
+           " WL=%05" PRIx32 " derived_rp=%05" PRIx32 "\n",
+           st, wp0, raw0, wl0, rp0);
 
     {
         unsigned elapsed_target = 0;
@@ -187,7 +196,7 @@ int main(int argc, char **argv)
             sample++;
 
             if (frank_get_raw_state(&rt, comp, &st) != 0 ||
-                frank_get_wp_rp(&rt, comp, &wp, &rp) != 0) {
+                probe_get_snapshot(&rt, comp, &wp, &rp, &wl, &raw) != 0) {
                 fprintf(stderr, "PROBE_READ_FAIL sample=%u\n", sample);
                 goto out;
             }
@@ -201,8 +210,9 @@ int main(int argc, char **argv)
             if (delta > FRANK_PCM_RING_SIZE / 2U) {
                 fprintf(stderr,
                         "PROBE_DELTA_IMPLAUSIBLE sample=%u prev=%05" PRIx32
-                        " now=%05" PRIx32 " delta=%05" PRIx32 "\n",
-                        sample, prev_rp, rp, delta);
+                        " now=%05" PRIx32 " delta=%05" PRIx32
+                        " wp=%05" PRIx32 " rawWL=%08" PRIx32 " WL=%05" PRIx32 "\n",
+                        sample, prev_rp, rp, delta, wp, raw, wl);
                 goto out;
             }
 
@@ -210,9 +220,10 @@ int main(int argc, char **argv)
             prev_rp = rp;
 
             if (sample == 1 || elapsed_target >= duration_ms || sample % print_every == 0) {
-                printf("[sample] t~%ums wp=%05" PRIx32 " rp=%05" PRIx32
+                printf("[sample] t~%ums wp=%05" PRIx32 " rawWL=%08" PRIx32
+                       " WL=%05" PRIx32 " rp=%05" PRIx32
                        " delta=%u total=%" PRIu64 "\n",
-                       elapsed_target, wp, rp, (unsigned)delta, total);
+                       elapsed_target, wp, raw, wl, rp, (unsigned)delta, total);
             }
         }
     }
@@ -227,20 +238,9 @@ int main(int argc, char **argv)
         double sec = (double)(t1 - t0) / 1000000000.0;
         double bps = (double)total / sec;
         double fps = bps / 4.0;
-        printf("CLOCK_PROBE_RESULT elapsed=%.6f total_bytes=%" PRIu64
-               " bytes_per_sec=%.2f frames_per_sec=%.2f\n",
+        printf("CLOCK_PROBE_RESULT method=get14a-writable-derived-rp elapsed=%.6f"
+               " total_bytes=%" PRIu64 " bytes_per_sec=%.2f frames_per_sec=%.2f\n",
                sec, total, bps, fps);
-    }
-
-    if (raw_available) {
-        uint32_t rwp2, rrp2, rwo2, rro2;
-        if (frank_get_raw_wp_rp(&rt, comp, &rwp2, &rrp2) == 0 &&
-            normalize_raw_ptr(rwp2, &rwo2) == 0 &&
-            normalize_raw_ptr(rrp2, &rro2) == 0) {
-            printf("[raw-shm:end] wp_raw=%08" PRIx32 " rp_raw=%08" PRIx32
-                   " wp_off=%05" PRIx32 " rp_off=%05" PRIx32 "\n",
-                   rwp2, rrp2, rwo2, rro2);
-        }
     }
 
     rc = 0;
