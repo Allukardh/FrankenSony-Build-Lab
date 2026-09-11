@@ -1,0 +1,102 @@
+name: Frank AirPlay Feeder v4C ARMv6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-feeder-v4c.yml'
+      - 'runtime/frank_airplay_feeder_v4b.c'
+      - 'diagnostics/clock-probe/frank_v2_common.c'
+      - 'diagnostics/clock-probe/frank_v2_common.h'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm file
+
+      - name: Prepare v4C isolated source
+        run: |
+          set -eux
+          mkdir -p /tmp/v4c
+          cp runtime/frank_airplay_feeder_v4b.c /tmp/v4c/frank_airplay_feeder_v4c.c
+          cp diagnostics/clock-probe/frank_v2_common.c /tmp/v4c/frank_v2_common.c
+          cp diagnostics/clock-probe/frank_v2_common.h /tmp/v4c/frank_v2_common.h
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('/tmp/v4c/frank_v2_common.c')
+          s = p.read_text()
+          old = '    if (!rt->osai.size0 || !rt->osai.size1) return -1;\n    return 0;'
+          new = '    if (!rt->osai.size0) return -1;\n    if (!rt->osai.size1)\n        puts("FRANK_OSAI_OPTIONAL_SEG1_ACCEPTED: segment1 absent; segment0 active");\n    return 0;'
+          if old not in s:
+              raise SystemExit('expected strict OSAI gate not found')
+          p.write_text(s.replace(old, new, 1))
+
+          q = Path('/tmp/v4c/frank_airplay_feeder_v4c.c')
+          t = q.read_text()
+          if 'Frank AirPlay feeder v4B' not in t:
+              raise SystemExit('expected v4B banner not found')
+          q.write_text(t.replace('Frank AirPlay feeder v4B', 'Frank AirPlay feeder v4C', 1))
+          PY
+
+          grep -n -A10 -B3 'frank_load_osai_map' /tmp/v4c/frank_v2_common.c
+          grep -F 'Frank AirPlay feeder v4C' /tmp/v4c/frank_airplay_feeder_v4c.c
+
+      - name: Build feeder v4C
+        run: |
+          set -eux
+          zig cc \
+            -target arm-linux-musleabi \
+            -mcpu=arm1136jf_s \
+            -marm \
+            -mfloat-abi=soft \
+            -O2 \
+            -fno-strict-aliasing \
+            -fno-stack-protector \
+            -static \
+            -I/tmp/v4c \
+            /tmp/v4c/frank_airplay_feeder_v4c.c /tmp/v4c/frank_v2_common.c \
+            -o frank_airplay_feeder_v4c
+
+          file frank_airplay_feeder_v4c
+          llvm-readelf -h frank_airplay_feeder_v4c
+          llvm-readelf -A frank_airplay_feeder_v4c || true
+          llvm-readelf -d frank_airplay_feeder_v4c || true
+          llvm-readelf -r frank_airplay_feeder_v4c || true
+          llvm-nm -u frank_airplay_feeder_v4c || true
+
+          strings frank_airplay_feeder_v4c | grep -F 'Frank AirPlay feeder v4C'
+          strings frank_airplay_feeder_v4c | grep -F 'FRANK_OSAI_OPTIONAL_SEG1_ACCEPTED'
+          strings frank_airplay_feeder_v4c | grep -F 'SONY_DEFAULT_FS_PASS component=0 selector=0x00200152'
+          strings frank_airplay_feeder_v4c | grep -F 'POST_FL_14B_DOMAIN_GATE_PASS'
+          strings frank_airplay_feeder_v4c | grep -F 'AIRPLAY_PCM_PLAY_START'
+
+          grep -Fq 'if (!rt->osai.size0) return -1;' /tmp/v4c/frank_v2_common.c
+          ! grep -Fq 'if (!rt->osai.size0 || !rt->osai.size1)' /tmp/v4c/frank_v2_common.c
+          grep -Fq '#define FRANK_DEFAULT_FS_44100           4U' /tmp/v4c/frank_airplay_feeder_v4c.c
+          ! grep -Fq 'FRANK_SEL_SET_POSITION' /tmp/v4c/frank_airplay_feeder_v4c.c
+
+          sha256sum frank_airplay_feeder_v4c > frank_airplay_feeder_v4c.sha256
+          mkdir -p out
+          cp frank_airplay_feeder_v4c frank_airplay_feeder_v4c.sha256 /tmp/v4c/frank_airplay_feeder_v4c.c /tmp/v4c/frank_v2_common.c /tmp/v4c/frank_v2_common.h out/
+
+      - name: Upload feeder v4C
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-airplay-feeder-v4c-armv6
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
