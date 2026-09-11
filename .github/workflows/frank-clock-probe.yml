@@ -49,9 +49,10 @@ jobs:
           llvm-readelf -r frank_clock_probe || true
           sha256sum frank_clock_probe > frank_clock_probe.sha256
 
-          strings frank_clock_probe | grep -F 'Frank clock probe v1'
+          strings frank_clock_probe | grep -F 'Frank clock probe v1.2'
           strings frank_clock_probe | grep -F 'CLOCK_PROBE_RESULT'
-          strings frank_clock_probe | grep -F 'raw-shm'
+          strings frank_clock_probe | grep -F 'get14a-writable-derived-rp'
+          strings frank_clock_probe | grep -F 'no raw CommDram read'
 
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp frank_clock_probe frank_clock_probe.sha256 frank_clock_probe.c frank_v2_common.c frank_v2_common.h "$GITHUB_WORKSPACE/out/"
