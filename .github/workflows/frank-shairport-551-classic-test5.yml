@@ -79,9 +79,26 @@ jobs:
 
           # Frank runs Linux 2.6.35 without getrandom(). Mbed TLS 3.6.6 defaults
           # its fallback entropy device to /dev/random, which can block on kernels
-          # older than 5.6. Pin the documented compile-time override to urandom.
-          MBEDTLS_CFLAGS="$CFLAGS_FRANK -DMBEDTLS_PLATFORM_DEV_RANDOM=\"/dev/urandom\" -I$PWD/include"
-          make -j2 lib CC=/tmp/frank-cc AR=llvm-ar CFLAGS="$MBEDTLS_CFLAGS"
+          # older than 5.6. Activate the documented compile-time override in
+          # mbedtls_config.h rather than relying on shell escaping in CFLAGS.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('include/mbedtls/mbedtls_config.h')
+          s = p.read_text()
+          old = '//#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/random"'
+          new = '#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"'
+          if old not in s:
+              raise SystemExit('expected MBEDTLS_PLATFORM_DEV_RANDOM template not found')
+          p.write_text(s.replace(old, new, 1))
+          PY
+
+          grep -n '^#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/urandom"$' include/mbedtls/mbedtls_config.h
+          if grep -n '^#define MBEDTLS_PLATFORM_DEV_RANDOM "/dev/random"$' include/mbedtls/mbedtls_config.h; then
+            echo 'AUDIT_FAIL: config still enables /dev/random'
+            exit 1
+          fi
+
+          make -j2 lib CC=/tmp/frank-cc AR=llvm-ar CFLAGS="$CFLAGS_FRANK -I$PWD/include"
 
           # Audit the object/library itself before linking Shairport.
           strings library/libmbedcrypto.a | grep -F '/dev/urandom'
