@@ -1,0 +1,171 @@
+name: Frank Shairport 5.5.1 Classic ARMv6 TEST4
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-shairport-551-classic-test4.yml'
+      - 'patches/classic-defer-play-lock.py'
+      - 'patches/tinysvcmdns-qu-unicast.py'
+      - 'runtime/frank-airplay-test4.sh'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PREFIX: /tmp/frank-sysroot
+      TARGET: arm-linux-musleabi
+      CFLAGS_FRANK: -O2 -mcpu=arm1136jf_s -marm -mfloat-abi=soft -fno-strict-aliasing -fno-stack-protector
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install host tools
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config gettext autopoint git file llvm cmake
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Create Frank cross wrappers
+        run: |
+          set -eux
+          mkdir -p "$PREFIX/bin" "$PREFIX/include" "$PREFIX/lib/pkgconfig"
+          cat > /tmp/frank-cc <<'EOF'
+          #!/bin/sh
+          exec zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
+          EOF
+          cat > /tmp/frank-cxx <<'EOF'
+          #!/bin/sh
+          exec zig c++ -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
+          EOF
+          chmod +x /tmp/frank-cc /tmp/frank-cxx
+
+      - name: Build static popt 1.19
+        run: |
+          set -eux
+          export CC=/tmp/frank-cc CXX=/tmp/frank-cxx AR=llvm-ar RANLIB=llvm-ranlib
+          export CFLAGS="$CFLAGS_FRANK" CXXFLAGS="$CFLAGS_FRANK"
+          git clone --depth 1 --branch popt-1.19-release https://github.com/rpm-software-management/popt.git /tmp/popt
+          cd /tmp/popt
+          ./autogen.sh
+          ./configure --host="$TARGET" --prefix="$PREFIX" --disable-shared --enable-static --disable-nls
+          make -j2
+          make install
+
+      - name: Build static libconfig 1.7.3
+        run: |
+          set -eux
+          export CC=/tmp/frank-cc CXX=/tmp/frank-cxx AR=llvm-ar RANLIB=llvm-ranlib
+          export CFLAGS="$CFLAGS_FRANK" CXXFLAGS="$CFLAGS_FRANK"
+          git clone --depth 1 --branch v1.7.3 https://github.com/hyperrealm/libconfig.git /tmp/libconfig
+          cd /tmp/libconfig
+          autoreconf -fi
+          ./configure --host="$TARGET" --prefix="$PREFIX" --disable-shared --enable-static --disable-cxx
+          make -j2
+          make install
+
+      - name: Build static Mbed TLS 3.6.6
+        run: |
+          set -eux
+          git clone --depth 1 --branch mbedtls-3.6.6 --recurse-submodules --shallow-submodules https://github.com/Mbed-TLS/mbedtls.git /tmp/mbedtls
+          cd /tmp/mbedtls
+          make -j2 lib CC=/tmp/frank-cc AR=llvm-ar CFLAGS="$CFLAGS_FRANK -I$PWD/include"
+          cp -a include/mbedtls "$PREFIX/include/"
+          cp -a include/psa "$PREFIX/include/"
+          cp -a library/libmbedcrypto.a library/libmbedx509.a library/libmbedtls.a "$PREFIX/lib/"
+
+      - name: Build patched Shairport Sync 5.5.1 Classic TEST4
+        run: |
+          set -eux
+          export CC=/tmp/frank-cc CXX=/tmp/frank-cxx AR=llvm-ar RANLIB=llvm-ranlib STRIP=llvm-strip
+          export CFLAGS="$CFLAGS_FRANK" CXXFLAGS="$CFLAGS_FRANK"
+          export CPPFLAGS="-I$PREFIX/include"
+          export LDFLAGS="-static -L$PREFIX/lib"
+          export LIBS="-lmbedx509 -lmbedcrypto"
+          export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+          export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
+
+          git clone --depth 1 --branch 5.5.1 https://github.com/mikebrady/shairport-sync.git /tmp/shairport-sync
+          cd /tmp/shairport-sync
+          UPSTREAM_COMMIT=$(git rev-parse HEAD)
+
+          python3 "$GITHUB_WORKSPACE/patches/classic-defer-play-lock.py"
+          python3 "$GITHUB_WORKSPACE/patches/tinysvcmdns-qu-unicast.py"
+
+          grep -n 'FRANK_DEFER_PLAY_LOCK' rtsp.c
+          grep -n 'FRANK_MDNS_QU_SEEN' tinysvcmdns.c
+          grep -n 'FRANK_MDNS_QU_REPLY' tinysvcmdns.c
+          grep -n 'get_play_lock(conn, config.allow_session_interruption)' rtsp.c
+
+          git diff -- rtsp.c tinysvcmdns.c > "$GITHUB_WORKSPACE/test4-source.diff"
+
+          autoreconf -fi
+          ./configure \
+            --host="$TARGET" \
+            --with-os=linux \
+            --sysconfdir=/etc \
+            --with-stdout \
+            --with-tinysvcmdns \
+            --with-ssl=mbedtls \
+            --without-alsa \
+            --without-pulseaudio \
+            --without-pipewire \
+            --without-soxr \
+            --without-avahi \
+            --without-libdaemon \
+            --without-dbus-interface \
+            --without-mpris-interface \
+            --without-mqtt-client \
+            --without-airplay-2
+          make -j2 V=1
+
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp shairport-sync "$GITHUB_WORKSPACE/out/shairport-sync-5.5.1-classic-frank-armv6-test4"
+          cp config.h "$GITHUB_WORKSPACE/out/config.h"
+          cp "$GITHUB_WORKSPACE/patches/classic-defer-play-lock.py" "$GITHUB_WORKSPACE/out/"
+          cp "$GITHUB_WORKSPACE/patches/tinysvcmdns-qu-unicast.py" "$GITHUB_WORKSPACE/out/"
+          cp "$GITHUB_WORKSPACE/runtime/frank-airplay-test4.sh" "$GITHUB_WORKSPACE/out/"
+          cp "$GITHUB_WORKSPACE/test4-source.diff" "$GITHUB_WORKSPACE/out/"
+
+          {
+            echo 'SOURCE_TAG=5.5.1'
+            echo "SOURCE_COMMIT=$UPSTREAM_COMMIT"
+            echo 'MBEDTLS_TAG=mbedtls-3.6.6'
+            echo 'PATCH_1=classic-defer-play-lock-to-ANNOUNCE-v1'
+            echo 'PATCH_2=tinysvcmdns-qu-unicast-v1'
+            echo -n 'ZIG='; zig version
+            file shairport-sync
+            llvm-readelf -h shairport-sync
+            llvm-readelf -A shairport-sync || true
+            echo '--- dynamic ---'
+            llvm-readelf -d shairport-sync || true
+            echo '--- relocations ---'
+            llvm-readelf -r shairport-sync || true
+            echo '--- undefined ---'
+            llvm-nm -u shairport-sync || true
+            echo '--- patch markers ---'
+            strings shairport-sync | grep 'FRANK_DEFER_PLAY_LOCK'
+            strings shairport-sync | grep 'FRANK_MDNS_QU_SEEN'
+            strings shairport-sync | grep 'FRANK_MDNS_QU_REPLY'
+            echo '--- config flags ---'
+            grep -E 'CONFIG_(MBEDTLS|STDOUT|TINYSVCMDNS|AIRPLAY_2)' config.h || true
+            echo '--- sha256 ---'
+            sha256sum shairport-sync
+          } > "$GITHUB_WORKSPACE/out/build-audit-test4.txt" 2>&1
+
+          sha256sum "$GITHUB_WORKSPACE/out/shairport-sync-5.5.1-classic-frank-armv6-test4" > "$GITHUB_WORKSPACE/out/shairport-sync-test4.sha256"
+
+      - name: Upload TEST4 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-shairport-5.5.1-classic-armv6-test4
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
