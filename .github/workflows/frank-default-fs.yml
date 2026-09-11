@@ -1,0 +1,75 @@
+name: Frank Sony Default-FS Probe ARMv6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-default-fs.yml'
+      - 'diagnostics/default-fs/**'
+      - 'diagnostics/clock-probe/frank_v2_common.c'
+      - 'diagnostics/clock-probe/frank_v2_common.h'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm file
+
+      - name: Build default-FS setter
+        run: |
+          set -eux
+          cd diagnostics/default-fs
+          zig cc \
+            -target arm-linux-musleabi \
+            -mcpu=arm1136jf_s \
+            -marm \
+            -mfloat-abi=soft \
+            -O2 \
+            -fno-strict-aliasing \
+            -fno-stack-protector \
+            -static \
+            frank_default_fs.c ../clock-probe/frank_v2_common.c \
+            -I../clock-probe \
+            -o frank_default_fs
+
+          file frank_default_fs
+          llvm-readelf -h frank_default_fs
+          llvm-readelf -A frank_default_fs || true
+          llvm-readelf -d frank_default_fs || true
+          llvm-readelf -r frank_default_fs || true
+          sha256sum frank_default_fs > frank_default_fs.sha256
+
+          strings frank_default_fs | grep -F 'Frank default-FS probe v1'
+          strings frank_default_fs | grep -F 'DEFAULT_FS_SET_PASS'
+          strings frank_default_fs | grep -F 'component=0 selector=0x00200152'
+          strings frank_default_fs | grep -F 'rate=%d default_fs=%'
+
+          # Guard the exact Sony selector and the two mapped payload values in source.
+          grep -Fq '#define FRANK_SEL_SE_DEFAULT_FS  0x00200152U' frank_default_fs.c
+          grep -Fq '#define FRANK_DEFAULT_FS_44100   4U' frank_default_fs.c
+          grep -Fq '#define FRANK_DEFAULT_FS_48000   5U' frank_default_fs.c
+          grep -Fq 'frank_rm_set_scalar' frank_default_fs.c
+
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp frank_default_fs frank_default_fs.sha256 frank_default_fs.c "$GITHUB_WORKSPACE/out/"
+
+      - name: Upload default-FS probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-default-fs-armv6
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
