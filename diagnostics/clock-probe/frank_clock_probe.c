@@ -8,39 +8,84 @@
 #include <time.h>
 #include <unistd.h>
 
-static void sleep_ms(unsigned ms) {
+static void sleep_ms(unsigned ms)
+{
     struct timespec t;
     t.tv_sec = (time_t)(ms / 1000U);
     t.tv_nsec = (long)(ms % 1000U) * 1000000L;
     while (nanosleep(&t, &t) != 0 && errno == EINTR) {}
 }
 
-static uint64_t mono_ns(void) {
+static uint64_t mono_ns(void)
+{
     struct timespec t;
     if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) return 0;
     return (uint64_t)t.tv_sec * 1000000000ULL + (uint64_t)t.tv_nsec;
 }
 
-static int normalize_raw_ptr(uint32_t raw, uint32_t *off) {
+static int normalize_raw_ptr(uint32_t raw, uint32_t *off)
+{
     if (!off) return -1;
     if (raw < FRANK_PCM_RING_SIZE) {
         *off = raw;
         return 0;
     }
-    if (raw >= FRANK_DSP_RING_BASE &&
-        raw < FRANK_DSP_RING_BASE + FRANK_PCM_RING_SIZE) {
+    if (raw >= FRANK_DSP_RING_BASE && raw < FRANK_DSP_RING_BASE + FRANK_PCM_RING_SIZE) {
         *off = raw - FRANK_DSP_RING_BASE;
         return 0;
     }
     return -1;
 }
 
-static void usage(const char *p) {
+static void usage(const char *p)
+{
     fprintf(stderr,
         "Usage: %s [--sink 0..7] [--duration-ms 200..5000] [--interval-ms 10..200]\n", p);
 }
 
-int main(int argc, char **argv) {
+static int init_probe(struct frank_runtime *rt)
+{
+    puts("[init] exact module identities");
+    if (frank_verify_exact_modules() != 0) {
+        fputs("PROBE_INIT_FAIL stage=identity\n", stderr);
+        return -1;
+    }
+
+    puts("[init] runtime module sections");
+    if (frank_load_runtime_sections(rt) != 0) {
+        fputs("PROBE_INIT_FAIL stage=sections\n", stderr);
+        return -1;
+    }
+
+    puts("[init] /dev/kmem");
+    if (frank_kmem_open(rt) != 0) {
+        fputs("PROBE_INIT_FAIL stage=kmem\n", stderr);
+        return -1;
+    }
+
+    /* Deliberately do NOT call frank_load_osai_map() or
+     * frank_validate_effectsound_globals() here.  The probe never maps/writes
+     * the PCM ring and does not need /dev/usr_static_mem.  Avoiding that
+     * unrelated validation also makes it safe to observe an already-running
+     * v3H producer without contending for extra Sony resources. */
+    puts("[init] resolve _AudGet/_AudSet");
+    if (frank_resolve_audio_handlers(rt) != 0) {
+        fputs("PROBE_INIT_FAIL stage=handlers\n", stderr);
+        return -1;
+    }
+
+    puts("[init] /dev/rm");
+    if (frank_rm_open(rt) != 0) {
+        fputs("PROBE_INIT_FAIL stage=rm\n", stderr);
+        return -1;
+    }
+
+    puts("PROBE_INIT_PASS");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
     struct frank_runtime rt;
     int sink = 0;
     unsigned duration_ms = 1200;
@@ -60,13 +105,13 @@ int main(int argc, char **argv) {
     rt.rm_fd = -1;
 
     for (i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--sink") && i + 1 < argc) {
+        if (!strcmp(argv[i], "--sink") && i + 1 < argc)
             sink = atoi(argv[++i]);
-        } else if (!strcmp(argv[i], "--duration-ms") && i + 1 < argc) {
+        else if (!strcmp(argv[i], "--duration-ms") && i + 1 < argc)
             duration_ms = (unsigned)atoi(argv[++i]);
-        } else if (!strcmp(argv[i], "--interval-ms") && i + 1 < argc) {
+        else if (!strcmp(argv[i], "--interval-ms") && i + 1 < argc)
             interval_ms = (unsigned)atoi(argv[++i]);
-        } else {
+        else {
             usage(argv[0]);
             return 2;
         }
@@ -79,25 +124,16 @@ int main(int argc, char **argv) {
     }
 
     comp = (uint16_t)(FRANK_AUDMIX_FIRST_COMPONENT + sink);
+    puts("Frank clock probe v1.1 -- read-only EffectSound WP/RP sampler -- M16.R.0257");
 
-    puts("Frank clock probe v1 -- read-only EffectSound WP/RP sampler -- M16.R.0257");
-
-    if (frank_verify_exact_modules() != 0 ||
-        frank_load_runtime_sections(&rt) != 0 ||
-        frank_kmem_open(&rt) != 0 ||
-        frank_load_osai_map(&rt) != 0 ||
-        frank_validate_effectsound_globals(&rt) != 0 ||
-        frank_resolve_audio_handlers(&rt) != 0 ||
-        frank_rm_open(&rt) != 0) {
-        fprintf(stderr, "PROBE_INIT_FAIL\n");
+    if (init_probe(&rt) != 0)
         goto out;
-    }
 
     printf("[probe] sink=%d component=%u duration_ms=%u interval_ms=%u\n",
            sink, (unsigned)comp, duration_ms, interval_ms);
 
-    /* Best-effort direct CommDram check. This may be unavailable through /dev/kmem
-     * on this kernel/ioremap layout; failure is informative and not fatal. */
+    /* Best effort only. CommDram may be an ioremap region that /dev/kmem
+     * cannot map on this kernel. Failure is expected and non-fatal. */
     if (frank_get_raw_wp_rp(&rt, comp, &raw_wp, &raw_rp) == 0 &&
         normalize_raw_ptr(raw_wp, &raw_wp_off) == 0 &&
         normalize_raw_ptr(raw_rp, &raw_rp_off) == 0) {
@@ -109,13 +145,13 @@ int main(int argc, char **argv) {
         puts("[raw-shm] unavailable; using validated GET0x14A domain translation");
     }
 
-    /* Wait for the unmodified v3H process to put this component in PLAY. */
     for (;;) {
         if (frank_get_raw_state(&rt, comp, &st) != 0) {
-            fprintf(stderr, "PROBE_STATE_READ_FAIL\n");
+            fputs("PROBE_STATE_READ_FAIL\n", stderr);
             goto out;
         }
-        if (st == FRANK_STATE_PLAY_RAW || st == FRANK_STATE_RESUME_RAW) break;
+        if (st == FRANK_STATE_PLAY_RAW || st == FRANK_STATE_RESUME_RAW)
+            break;
         if (waited >= 3000U) {
             fprintf(stderr, "PROBE_WAIT_PLAY_TIMEOUT state=%u(%s)\n",
                     st, frank_state_name(st));
@@ -126,13 +162,13 @@ int main(int argc, char **argv) {
     }
 
     if (frank_get_wp_rp(&rt, comp, &wp0, &rp0) != 0) {
-        fprintf(stderr, "PROBE_GET_WP_RP_FAIL_START\n");
+        fputs("PROBE_GET_WP_RP_FAIL_START\n", stderr);
         goto out;
     }
     prev_rp = rp0;
     t0 = mono_ns();
     if (!t0) {
-        fprintf(stderr, "PROBE_CLOCK_FAIL\n");
+        fputs("PROBE_CLOCK_FAIL\n", stderr);
         goto out;
     }
 
@@ -141,6 +177,9 @@ int main(int argc, char **argv) {
     {
         unsigned elapsed_target = 0;
         unsigned sample = 0;
+        unsigned print_every = 200U / interval_ms;
+        if (print_every == 0) print_every = 1;
+
         while (elapsed_target < duration_ms) {
             uint32_t delta;
             sleep_ms(interval_ms);
@@ -166,11 +205,11 @@ int main(int argc, char **argv) {
                         sample, prev_rp, rp, delta);
                 goto out;
             }
+
             total += delta;
             prev_rp = rp;
 
-            if (sample == 1 || elapsed_target >= duration_ms ||
-                (sample % (200U / interval_ms ? 200U / interval_ms : 1U)) == 0) {
+            if (sample == 1 || elapsed_target >= duration_ms || sample % print_every == 0) {
                 printf("[sample] t~%ums wp=%05" PRIx32 " rp=%05" PRIx32
                        " delta=%u total=%" PRIu64 "\n",
                        elapsed_target, wp, rp, (unsigned)delta, total);
@@ -180,7 +219,7 @@ int main(int argc, char **argv) {
 
     t1 = mono_ns();
     if (!t1 || t1 <= t0) {
-        fprintf(stderr, "PROBE_CLOCK_FAIL_END\n");
+        fputs("PROBE_CLOCK_FAIL_END\n", stderr);
         goto out;
     }
 
