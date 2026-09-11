@@ -3,7 +3,15 @@
 # FrankenSony AirPlay Classic TEST4 runtime launcher.
 # Self-locating: no /mnt/sdX1 assumptions.
 
-BASE=$(CDPATH= cd "$(dirname "$0")" 2>/dev/null && pwd)
+case "$0" in
+    */*) SELF_DIR=${0%/*} ;;
+    *)   SELF_DIR=. ;;
+esac
+BASE=$(CDPATH= cd "$SELF_DIR" 2>/dev/null && pwd)
+if [ -z "$BASE" ]; then
+    echo "PREFLIGHT_FAIL: unable to resolve launcher directory from $0"
+    exit 1
+fi
 SHAIRPORT="$BASE/shairport-sync"
 FEEDER="$BASE/frank_airplay_feeder_v4a"
 CONF="$BASE/shairport-sync.conf"
