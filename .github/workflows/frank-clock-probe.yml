@@ -1,0 +1,65 @@
+name: Frank EffectSound Clock Probe ARMv6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-clock-probe.yml'
+      - 'diagnostics/clock-probe/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm file
+
+      - name: Build read-only clock probe
+        run: |
+          set -eux
+          cd diagnostics/clock-probe
+          zig cc \
+            -target arm-linux-musleabi \
+            -mcpu=arm1136jf_s \
+            -marm \
+            -mfloat-abi=soft \
+            -O2 \
+            -fno-strict-aliasing \
+            -fno-stack-protector \
+            -static \
+            frank_clock_probe.c frank_v2_common.c \
+            -o frank_clock_probe
+
+          file frank_clock_probe
+          llvm-readelf -h frank_clock_probe
+          llvm-readelf -A frank_clock_probe || true
+          llvm-readelf -d frank_clock_probe || true
+          llvm-readelf -r frank_clock_probe || true
+          sha256sum frank_clock_probe > frank_clock_probe.sha256
+
+          strings frank_clock_probe | grep -F 'Frank clock probe v1'
+          strings frank_clock_probe | grep -F 'CLOCK_PROBE_RESULT'
+          strings frank_clock_probe | grep -F 'raw-shm'
+
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp frank_clock_probe frank_clock_probe.sha256 frank_clock_probe.c frank_v2_common.c frank_v2_common.h "$GITHUB_WORKSPACE/out/"
+
+      - name: Upload clock probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-clock-probe-armv6
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
