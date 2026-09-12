@@ -1,0 +1,113 @@
+name: Frank Gate A v5 FunctionStatus ARMv6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-func-status-v5.yml'
+      - 'diagnostics/function-status-probe/frank_func_status_mem.c'
+      - 'diagnostics/function-status-probe/README.md'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm file
+
+      - name: Build and audit read-only Gate A v5
+        run: |
+          set -eux
+          cd diagnostics/function-status-probe
+
+          zig cc \
+            -target arm-linux-gnueabi.2.12 \
+            -mcpu=arm1136jf_s \
+            -marm \
+            -mfloat-abi=soft \
+            -O2 \
+            -fno-strict-aliasing \
+            -fno-stack-protector \
+            frank_func_status_mem.c \
+            -o frank_func_status_mem
+
+          file frank_func_status_mem
+          llvm-readelf -h frank_func_status_mem
+          llvm-readelf -A frank_func_status_mem || true
+          llvm-readelf -d frank_func_status_mem
+          llvm-readelf --version-info frank_func_status_mem
+
+          file frank_func_status_mem | grep -F 'ARM'
+          strings frank_func_status_mem | grep -F 'GATE_A_V5=FUNCTION_STATUS_DYNAMIC_SYMBOL_READ'
+          strings frank_func_status_mem | grep -F 'PROCESS_WRITE_CAPABILITY=NONE'
+          strings frank_func_status_mem | grep -F 'PTRACE_USAGE=NONE'
+          strings frank_func_status_mem | grep -F 'HARDCODED_STATUS_ADDRESS=NONE'
+          strings frank_func_status_mem | grep -F '_u1_Func_Status'
+          strings frank_func_status_mem | grep -F 'ELF_IDENTITY=ELF32_ARM_ET_EXEC'
+          strings frank_func_status_mem | grep -F 'GATE_A_V5_READ_PASS'
+          strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=TV'
+          strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=AUDIO'
+
+          # Compile-time/source safety: no write/attach shortcut and no stale absolute address.
+          if grep -Eq 'O_WRONLY|O_RDWR|PTRACE_|ptrace\s*\(' frank_func_status_mem.c; then
+            echo 'FAIL: process/file write or ptrace capability found' >&2
+            exit 1
+          fi
+          if grep -Eiq '0x0*18e3823|26097699' frank_func_status_mem.c; then
+            echo 'FAIL: legacy FunctionStatus address is hardcoded' >&2
+            exit 1
+          fi
+          grep -Fq 'open(mem_path, O_RDONLY)' frank_func_status_mem.c
+          grep -Fq 'pread(mem_fd, &value, 1, (off_t)addr)' frank_func_status_mem.c
+          grep -Fq 'strcmp(name, TARGET_SYMBOL)' frank_func_status_mem.c
+          grep -Fq 'sym.st_value' frank_func_status_mem.c
+          grep -Fq 'SHT_SYMTAB' frank_func_status_mem.c
+
+          # This gate must remain independent of XIF/audio lifecycle/PCM.
+          for forbidden in \
+            '/usr/local/lib/libX2.so' \
+            'xXIF' \
+            'Party' \
+            'Playback' \
+            'pbk_party' \
+            'config_party' \
+            'req_party' \
+            'output_samples' \
+            'write_buffer' \
+            'PCM'; do
+            if strings frank_func_status_mem | grep -F "$forbidden"; then
+              echo "FAIL: forbidden active text in Gate A v5: $forbidden" >&2
+              exit 1
+            fi
+          done
+
+          # Keep old-runtime compatibility narrow.
+          llvm-readelf --version-info frank_func_status_mem | grep -F 'GLIBC_2.4'
+          if llvm-readelf --version-info frank_func_status_mem | grep -E 'GLIBC_2\.(1[3-9]|[2-9][0-9])'; then
+            echo 'FAIL: symbol version newer than Frank glibc baseline' >&2
+            exit 1
+          fi
+
+          sha256sum frank_func_status_mem > frank_func_status_mem.sha256
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp frank_func_status_mem frank_func_status_mem.sha256 README.md "$GITHUB_WORKSPACE/out/"
+
+      - name: Upload Gate A v5
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-func-status-v5-armv6
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
