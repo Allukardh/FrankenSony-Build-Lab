@@ -66,7 +66,7 @@ static void safe_write_hex(const char *label, uintptr_t value) {
     (void)write(STDERR_FILENO, buf, sizeof(buf));
 }
 
-static void host_boundary_stop(const char *name, int rc) {
+static __attribute__((noreturn)) void host_boundary_stop(const char *name, int rc) {
     safe_write_str("\nGATE_A_HOST_RUNTIME_BOUNDARY\n");
     safe_write_str("HOST_RUNTIME_BOUNDARY=");
     safe_write_str(name);
