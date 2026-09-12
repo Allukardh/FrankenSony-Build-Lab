@@ -20,6 +20,33 @@ It loads Sony's client library from the exact rootfs path:
 
 and uses only the `Info` interface needed for `info_function_of_syscon_get()`.
 
+## Standalone loader note — Gate A v2
+
+The first physical Gate A attempt reached `dlopen()` but failed cleanly before XIF initialization:
+
+```text
+undefined symbol: sqlite3_bind_int
+RC=10
+```
+
+Static audit explains the result: `libX2.so` contains PLT references to host-provided subsystems such as SQLite that are not declared in `libX2.so`'s own `DT_NEEDED` list. In normal Sony operation, `bdpprog` supplies those sibling dependencies in the process namespace. The Gate A `Info` path does not use SQLite or those unrelated graphics/media subsystems.
+
+Therefore the standalone status probe uses:
+
+```text
+RTLD_LAZY | RTLD_GLOBAL
+```
+
+instead of eager `RTLD_NOW`. This keeps unused host-only PLT entries unresolved while preserving normal global visibility for the XIF generated stubs. The exact Gate A call path was statically checked: its non-standard calls resolve inside `libX2.so`; normal C/C++ runtime calls come from the declared standard dependencies.
+
+A v2 run prints:
+
+```text
+LIBX2_BINDING=LAZY
+```
+
+before XIF initialization. Do not reuse an older Gate A executable that lacks that line.
+
 ## Safety / scope
 
 Gate A is deliberately incapable of exercising the active audio lifecycle. The executable contains no Playback/Party start, stop, frequency, buffer or sample-submission API.
@@ -37,7 +64,7 @@ The only filesystem metadata change in the runbook below is `chmod` on the USB c
 
 ## Before going to the Frank
 
-1. Extract this ZIP to the **root of a USB drive**.
+1. Extract this ZIP to the **root of a USB drive**, replacing any older Gate A copy.
 2. Keep these three files together:
 
 ```text
@@ -92,6 +119,7 @@ Select **TV** manually on the Frank before running this step.
 if [ "$N" -eq 1 ]; then
     chmod 755 "$P"
     "$P"
+    echo "RC=$?"
 else
     echo "GATE_A_ABORT: expected exactly one probe"
 fi
@@ -100,8 +128,10 @@ fi
 The important expected lines are:
 
 ```text
+LIBX2_BINDING=LAZY
 FRANK_FUNCTION=4 (TV)
 GATE_A_STATUS_PASS
+RC=0
 ```
 
 There may also be normal Sony/XIF diagnostic output around those lines. Preserve/copy the **complete terminal output**.
@@ -110,17 +140,20 @@ If the process crashes, reports `DLOPEN_FAIL`, `SYMBOL_FAIL`, `XIF_INIT_FAIL`, `
 
 ### 4. Frank manually on AUDIO — second read
 
-Without rebooting and without changing anything through software, manually select **AUDIO** on the Frank. Then execute the same already-located binary again:
+Only after the TV read succeeds, manually select **AUDIO** on the Frank. Then execute the same already-located binary again:
 
 ```sh
 "$P"
+echo "RC=$?"
 ```
 
 The important expected lines are:
 
 ```text
+LIBX2_BINDING=LAZY
 FRANK_FUNCTION=9 (AUDIO)
 GATE_A_STATUS_PASS
+RC=0
 ```
 
 Again preserve/copy the **complete terminal output**.
