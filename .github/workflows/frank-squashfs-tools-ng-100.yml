@@ -1,0 +1,61 @@
+name: Frank squashfs-tools-ng 1.0.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-squashfs-tools-ng-100.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout build lab
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential autoconf automake libtool pkg-config \
+            zlib1g-dev liblzma-dev liblzo2-dev liblz4-dev libzstd-dev
+
+      - name: Fetch exact upstream tag
+        run: |
+          set -eux
+          git clone --depth 1 --branch v1.0.0 \
+            https://github.com/AgentD/squashfs-tools-ng.git \
+            squashfs-tools-ng
+          git -C squashfs-tools-ng rev-parse HEAD | tee squashfs-tools-ng.commit
+
+      - name: Build exact tools
+        run: |
+          set -eux
+          cd squashfs-tools-ng
+          ./autogen.sh
+          ./configure
+          make -j2
+
+      - name: Audit and package
+        run: |
+          set -eux
+          mkdir -p out
+          for f in gensquashfs rdsquashfs sqfsdiff sqfs2tar tar2sqfs; do
+            p="squashfs-tools-ng/bin/$f"
+            test -x "$p"
+            file "$p"
+            ldd "$p" || true
+            cp "$p" out/
+          done
+          cp squashfs-tools-ng.commit out/
+          sha256sum out/* | tee out/SHA256SUMS
+
+      - name: Upload tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: squashfs-tools-ng-1.0.0-linux-x86_64
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
