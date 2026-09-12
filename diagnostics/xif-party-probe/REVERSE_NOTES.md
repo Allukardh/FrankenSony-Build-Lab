@@ -1,10 +1,10 @@
 # XIF PARTY / AudioIn reverse notes — M16.R.0257
 
-Status: static evidence for the native AirPlay ingress candidate.  These notes describe the exact M16.R.0257 baseline binaries and must not be reused as raw addresses on another firmware without revalidation.
+Status: static evidence for the native AirPlay ingress candidate. These notes describe the exact M16.R.0257 baseline binaries and must not be reused as raw addresses on another firmware without revalidation.
 
 ## Product invariant
 
-AirPlay is assigned to the user-selected **AUDIO** function.  It must never be audible while TV/ARC/optical or another Frank function is selected.  The intended design is to reuse Sony's software PARTY producer inside the native AudioIn/MPC playback path, not to inject PCM through EffectSound/AudMix.
+AirPlay is assigned to the user-selected **AUDIO** function. It must never be audible while TV/ARC/optical or another Frank function is selected. The intended design is to reuse Sony's software PARTY producer inside the native AudioIn/MPC playback path, not to inject PCM through EffectSound/AudMix.
 
 ## Function routing in `bdpprog`
 
@@ -13,7 +13,7 @@ AirPlay is assigned to the user-selected **AUDIO** function.  It must never be a
 - FunctionStatus `4` -> AudioIn table `2` (**TV**)
 - FunctionStatus `9` -> AudioIn table `1` (**AUDIO**)
 
-The AUDIO table was previously identified as the LINEIN/RCA table.  The AirPlay design does not change the front-panel/source selection; AUDIO remains the user-visible slot.
+The AUDIO table was previously identified as the LINEIN/RCA table. The AirPlay design does not change the front-panel/source selection; AUDIO remains the user-visible slot.
 
 ## PARTY playback construction in `bdpprog`
 
@@ -68,7 +68,7 @@ This is the key static isolation proof: PARTY remains in the AudioIn/MPC media m
 
 ## Physical-input switch wrapper
 
-`CLpAudioInMpcWrapper::mrSwitchAudioInput(PB_AUDIO_IN_SEL_E, ...)` @ `0x003FDADC` is the routine used by physical/USB branches to map the Sony input selection and send MPC command `39`.  The PARTY branch above does not enter this routine.
+`CLpAudioInMpcWrapper::mrSwitchAudioInput(PB_AUDIO_IN_SEL_E, ...)` @ `0x003FDADC` is the routine used by physical/USB branches to map the Sony input selection and send MPC command `39`. The PARTY branch above does not enter this routine.
 
 ## PARTY PCM format
 
@@ -88,11 +88,19 @@ The native XIF PARTY frequency enum is:
 - `1` = 44100 Hz
 - `2` = 48000 Hz
 
-Classic AirPlay therefore uses enum `1` / 44.1 kHz through the Sony PARTY API.  No manual EffectSound `SE_DEFAULT_FS` programming is part of this design.
+Classic AirPlay therefore uses enum `1` / 44.1 kHz through the Sony PARTY API. No manual EffectSound `SE_DEFAULT_FS` programming is part of this design.
 
 ## XIF client boundary (`libX2.so`)
 
-The original rootfs `libX2.so` exposes Sony's cross-process client layer.  Relevant exported interfaces include:
+The exact M16.R.0257 rootfs packfile places Sony's XIF client library at:
+
+```text
+/usr/local/lib/libX2.so
+```
+
+`/usr/lib/libX2.so` is not the Frank rootfs path. The CI now has an explicit guard against regressing to that stale path.
+
+Relevant exported interfaces include:
 
 - `xXIF::initialize()` / `finalize()`
 - `xXIF::GetIF<xXIF_CStubInfo>()`
@@ -128,22 +136,25 @@ Read-only default:
 
 Active commands require `--active`; `guarded-start` refuses unless the current official Syscon function is AUDIO(9), starts PARTY at 44.1 kHz, immediately re-reads the function, and performs native `PARTY STOP(0)` rollback if the source changed.
 
-CI run `34672883608` passed.  Exact generated probe:
+Corrected CI run `34673504112` passed. Exact generated probe:
 
 ```text
-SHA256 c783792a13c5a4d83f8acff3fc6e1373806b6438a0b86f3ccabc8a72e9d1167f
+SHA256 33e075ce14c87a8afccc5b8f806cf34fe41ea8b39c10882aa2364207f7e8b2d3
 ELF32 ARM / EABI5 / ARM1176 (ARMv6) / soft-float
 interpreter /lib/ld-linux.so.3
 NEEDED libc.so.6, libdl.so.2
 required symbol versions: GLIBC_2.4 only
+default libX2 path: /usr/local/lib/libX2.so
 ```
 
-The build gate explicitly fails if `req_party_output_samples_directly` appears in the lifecycle-only binary.
+The artifact was independently unpacked after CI and the internal `.sha256` matched byte-for-byte. The build gate explicitly fails if either the stale `/usr/lib/libX2.so` path or `req_party_output_samples_directly` appears in the lifecycle-only binary.
 
 ## Current conclusion
 
 Static architecture gate: **PASS** for using PARTY as a software producer inside native AudioIn playback while avoiding the RCA/other physical-input switch.
 
-Runtime lifecycle/source-isolation gate: **NOT YET EXECUTED**.
+Runtime Gate A (`status`, read-only): **NOT YET EXECUTED**.
+
+Runtime Gate B (PARTY lifecycle, no PCM): **NOT YET EXECUTED**.
 
 PCM/SOUND EFFECT physical-quality gate: **NOT YET EXECUTED**.
