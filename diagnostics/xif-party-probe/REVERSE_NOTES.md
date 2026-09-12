@@ -150,13 +150,13 @@ The same `GetIF<>` disassembly proves a subtle ownership rule:
 
 For `xXIF_CStubParty`, the object vptr points at `_ZTV15xXIF_CStubParty + 8`; relocation at the corresponding vtable slot `+0x14` resolves to `_ZN15xXIF_CStubPartyD0Ev` @ `0x00377694`, confirming that this virtual call is the deleting destructor.
 
-The Gate B bench now mirrors this exactly: Party `GetInterface()` failure uses `_ZN15xXIF_CStubPartyD0Ev` directly; successfully acquired Party interfaces use `xXIF::ReleaseIF()` during normal teardown.
+The Gate B bench mirrors this exactly: Party `GetInterface()` failure uses `_ZN15xXIF_CStubPartyD0Ev` directly; successfully acquired Party interfaces use `xXIF::ReleaseIF()` during normal teardown.
 
-## Future lifecycle probe (Gate B bench)
+## Gate B lifecycle bench — build/audit PASS, runtime blocked
 
 `frank_xif_party_probe` intentionally contains **no PCM injection call**.
 
-The bench has been refactored so its normal Gate B command is self-contained:
+Its normal Gate B command is self-contained:
 
 ```text
 AUDIO(9) guard
@@ -170,19 +170,30 @@ AUDIO(9) guard
  -> exit
 ```
 
-Normal invocation, only after Gate A passes and the canonical state authorizes Gate B:
+Future invocation, only after Gate A runtime passes and the canonical state authorizes Gate B:
 
 ```sh
 ./frank_xif_party_probe --active cycle
 ```
 
-The old successful `guarded-start` behavior that left PARTY running until a separate stop command is **SUPERSEDED** and no longer exists in the current source.
+The old successful `guarded-start` behavior that left PARTY running until a separate stop command is **SUPERSEDED** and no longer exists in current source.
 
 A separately explicit `--active emergency-stop` command exists only as recovery bench functionality; it is not part of the normal Gate B acceptance path.
 
-The Gate B workflow rejects any PCM submit symbol and audits the self-contained stop/source-after-stop invariants. Runtime Gate B remains unexecuted.
+Current audited build:
 
-## Dedicated read-only Gate A
+```text
+GitHub Actions run 34676624178
+artifact id 10292353007
+ZIP SHA256 b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+ELF SHA256 1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
+```
+
+Independent post-download audit confirmed ARMv6/EABI5/soft-float, interpreter `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, required start/verify/stop/verify markers, rollback stop path, and absence of both direct/shared PARTY PCM submission APIs.
+
+Runtime Gate B remains **NOT AUTHORIZED / NOT EXECUTED** until Gate A passes.
+
+## Dedicated read-only Gate A — accepted handoff READY
 
 Gate A uses the separate source:
 
@@ -198,11 +209,30 @@ Dedicated workflow:
 .github/workflows/frank-xif-gateA-status.yml
 ```
 
-The first status-only CI build (`run 34673691815`, artifact `10292135270`) produced a technically correct read-only ELF, but independent package audit found that its ZIP mistakenly contained the lifecycle bench `README.md`. The executable itself passed ELF/hash/forbidden-symbol audit; the **package is superseded as an operator handoff** because its documentation described the wrong tool.
+The first status-only CI build (`run 34673691815`, artifact `10292135270`) produced a technically correct read-only ELF, but independent package audit found that its ZIP mistakenly contained the lifecycle bench `README.md`. Its ELF was safe; the **package is SUPERSEDED as an operator handoff** because its documentation described the wrong tool.
 
-The workflow has been corrected to package `GATE_A_STATUS_README.md` as the artifact `README.md`. Only the rebuilt artifact may become the accepted Gate A handoff after independent post-download audit.
+The workflow was corrected to package `GATE_A_STATUS_README.md` as the artifact `README.md`.
 
-Runtime Gate A has not yet been executed.
+Accepted rebuild:
+
+```text
+GitHub Actions run 34676384918
+artifact id 10292128210
+ZIP SHA256 1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+ELF SHA256 071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+```
+
+Independent post-download audit confirmed ARMv6/EABI5/soft-float, `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, correct `/usr/local/lib/libX2.so` path, matching bundled hash/README, and absence of Party/Playback/lifecycle/PCM capability.
+
+Current operator handoff:
+
+```text
+Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
+frank_xif_gateA_status_2026-09-12.zip
+Drive file ID 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
+```
+
+Runtime Gate A has **NOT YET BEEN EXECUTED**.
 
 ## Current conclusion
 
@@ -210,8 +240,8 @@ Static architecture gate: **PASS** for using PARTY as a software producer inside
 
 XIF construction/ownership pattern: **PASS static**, including exact generic `GetIF<>` sequence and pre-registration cleanup distinction.
 
-Runtime Gate A (dedicated read-only XIF FunctionStatus): **NOT YET EXECUTED**.
+Gate A artifact/build audit: **PASS**; physical read-only FunctionStatus test pending.
 
-Runtime Gate B (self-contained PARTY lifecycle, no PCM): **NOT YET EXECUTED**.
+Gate B artifact/build audit: **PASS**; runtime blocked until Gate A runtime PASS.
 
 PCM/SOUND EFFECT physical-quality gate: **NOT YET EXECUTED**.
