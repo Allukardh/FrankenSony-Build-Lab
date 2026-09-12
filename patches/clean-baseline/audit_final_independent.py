@@ -75,8 +75,9 @@ def main(zpath, expected_rootfs, expected_bdpprog, rdsquashfs='/mnt/data/sqfs100
   heart=subprocess.check_output([rdsquashfs,'-c','res/demo_sound/Heartily Demo.mp3',str(rp)])
   print('Heartily Demo SHA',sha(heart))
   desc=subprocess.check_output([rdsquashfs,'-d','-p','/tmp/root',str(rp)],text=True)
-  assert 'slink bin/t 0777 0 0 /usr/sbin/telnetd' in desc
-  print('/bin/t symlink: PASS')
+  assert 'slink telnetd 0777 0 0 /usr/sbin/telnetd' in desc
+  assert 'slink bin/t 0777 0 0 /usr/sbin/telnetd' not in desc
+  print('/telnetd symlink: PASS; stale /bin/t absent')
  print('ZIP SHA',sha(zpath.read_bytes()),'size',zpath.stat().st_size)
  print('INDEPENDENT AUDIT: PASS')
 if __name__=='__main__':
