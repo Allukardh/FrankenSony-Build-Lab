@@ -16,19 +16,38 @@ This index connects canonical conclusions to the repository artifacts that suppo
 
 Protocol conclusion and frozen hashes live in `docs/CANONICAL_STATE.md`.
 
+### Historical Classic workflows
+
+These workflows are preserved for reproducibility/history; their presence does not make them the active path:
+
+```text
+.github/workflows/frank-shairport-551-classic.yml
+.github/workflows/frank-shairport-551-classic-test3.yml
+.github/workflows/frank-shairport-551-classic-test4.yml
+.github/workflows/frank-shairport-551-classic-test5.yml
+```
+
+`frank-shairport-551-classic-test5.yml` corresponds to the accepted transport breakthrough stage. Earlier variants remain evidence only.
+
 ## EffectSound / clock laboratory evidence
 
 ### Clock probe
 
 - `diagnostics/clock-probe/` — sample-consumption/clock measurement tooling and related evidence.
+- `.github/workflows/frank-clock-probe.yml` — reproducible ARM build/audit for the clock probe.
 
 ### Sony default sample rate
 
 - `diagnostics/default-fs/` — probe/build evidence for the Sony `SE_DEFAULT_FS` selection used to validate native 44.1 kHz.
+- `.github/workflows/frank-default-fs.yml` — reproducible build/audit for that probe.
 
 ### Historical feeder
 
 - `runtime/frank_airplay_feeder_v4b.c` — EffectSound-era AirPlay feeder source. Preserve for lab/history only; product architecture is superseded.
+- `.github/workflows/frank-feeder-v4b.yml` — historical feeder build.
+- `.github/workflows/frank-feeder-v4c.yml` — historical follow-up feeder build.
+
+The feeder workflows are **not** current product architecture.
 
 ## PARTY / native AudioIn architecture
 
@@ -41,7 +60,7 @@ Protocol conclusion and frozen hashes live in `docs/CANONICAL_STATE.md`.
 ### Dedicated read-only Gate A
 
 - `diagnostics/xif-party-probe/frank_xif_gateA_status.c` — physically read-only FunctionStatus probe source.
-- `.github/workflows/frank-xif-gateA-status.yml` — builds/audits Gate A and rejects active PARTY/Playback/sample references.
+- `.github/workflows/frank-xif-gateA-status.yml` — **CURRENT** build/audit workflow for Gate A; rejects active PARTY/Playback/sample references.
 
 At the current pause point:
 
@@ -56,7 +75,31 @@ runtime: NOT YET EXECUTED
 
 - `.github/workflows/frank-xif-party-probe.yml` — ARMv6/glibc-compatible build and lifecycle-probe audit.
 
-The lifecycle probe is bench infrastructure only until `docs/CANONICAL_STATE.md` authorizes Gate B.
+This is **bench infrastructure / future Gate B**, not current runtime authorization.
+
+## Workflow status summary
+
+```text
+CURRENT NEXT GATE
+  frank-xif-gateA-status.yml
+
+FUTURE / BENCH
+  frank-xif-party-probe.yml
+
+VALIDATED SUPPORTING EVIDENCE
+  frank-shairport-551-classic-test5.yml
+  frank-clock-probe.yml
+  frank-default-fs.yml
+
+HISTORICAL / SUPERSEDED PRODUCT ROUTE
+  frank-shairport-551-classic.yml
+  frank-shairport-551-classic-test3.yml
+  frank-shairport-551-classic-test4.yml
+  frank-feeder-v4b.yml
+  frank-feeder-v4c.yml
+```
+
+Do not infer project state merely by browsing workflow filenames; consult `docs/CANONICAL_STATE.md` first.
 
 ## External exact binaries / firmware
 
