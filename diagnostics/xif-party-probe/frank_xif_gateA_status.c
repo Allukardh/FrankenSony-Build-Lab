@@ -1,8 +1,10 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <ucontext.h>
 #include <unistd.h>
@@ -11,6 +13,8 @@
 #define XIF_STATIC_SERVICE_LIST 1U
 #define FRANK_FUNCTION_TV 4
 #define FRANK_FUNCTION_AUDIO 9
+#define HOST_BOUNDARY_SRM_RC 90
+#define HOST_BOUNDARY_SMSG_RC 91
 
 typedef int (*fn_xif_initialize)(void);
 typedef int (*fn_xif_finalize)(void);
@@ -56,6 +60,76 @@ static void safe_write_hex(const char *label, uintptr_t value) {
     }
     buf[2 + sizeof(uintptr_t) * 2] = '\n';
     (void)write(STDERR_FILENO, buf, sizeof(buf));
+}
+
+static void host_boundary_stop(const char *name, int rc) {
+    safe_write_str("\nGATE_A_HOST_RUNTIME_BOUNDARY\n");
+    safe_write_str("HOST_RUNTIME_BOUNDARY=");
+    safe_write_str(name);
+    safe_write_str("\nHOST_RUNTIME_EMULATION=NOT_ATTEMPTED\n");
+    if (rc == HOST_BOUNDARY_SRM_RC)
+        safe_write_str("HOST_RUNTIME_RC=90\n");
+    else if (rc == HOST_BOUNDARY_SMSG_RC)
+        safe_write_str("HOST_RUNTIME_RC=91\n");
+    safe_write_str("GATE_A_HOST_RUNTIME_BOUNDARY_END\n");
+    _exit(rc);
+}
+
+/*
+ * Minimal bdpprog host ABI surface for the standalone libX2 diagnostic.
+ *
+ * These names are intentionally exported with the exact C++ mangled symbols
+ * that libX2 imports from the Sony host executable.  Only wrappers whose
+ * bdpprog implementations are statically proven trivial are reproduced.
+ * Complex Sony runtime services are NOT emulated: they stop the probe with a
+ * deterministic marker/RC so that Gate A remains a boundary diagnostic rather
+ * than a guessed reimplementation of Sony IPC/shared-memory semantics.
+ */
+__attribute__((used, visibility("default")))
+int frank_sPL_InitializeMutex(void *mutex, void *attr)
+    __asm__("_Z19sPL_InitializeMutexP11sPL_Mutex_tP12sMutexAttr_t");
+
+int frank_sPL_InitializeMutex(void *mutex, void *attr) {
+    (void)attr;
+    safe_write_str("HOST_SHIM=sPL_InitializeMutex\n");
+    (void)pthread_mutex_init((pthread_mutex_t *)mutex, NULL);
+    /* Sony bdpprog ignores pthread_mutex_init's return and returns 0. */
+    return 0;
+}
+
+__attribute__((used, visibility("default")))
+void *frank_sPL_Malloc(unsigned int size)
+    __asm__("_Z10sPL_Mallocj");
+
+void *frank_sPL_Malloc(unsigned int size) {
+    return malloc((size_t)size);
+}
+
+__attribute__((used, visibility("default")))
+void frank_sPL_Free(void *ptr)
+    __asm__("_Z8sPL_FreePv");
+
+void frank_sPL_Free(void *ptr) {
+    free(ptr);
+}
+
+__attribute__((used, visibility("default"), noreturn))
+int frank_sRM_GetGlobalUniqueMsgGrpName(char *buf, int len)
+    __asm__("_Z29sRM_GetGlobalUniqueMsgGrpNamePci");
+
+int frank_sRM_GetGlobalUniqueMsgGrpName(char *buf, int len) {
+    (void)buf;
+    (void)len;
+    host_boundary_stop("sRM_GetGlobalUniqueMsgGrpName", HOST_BOUNDARY_SRM_RC);
+}
+
+__attribute__((used, visibility("default"), noreturn))
+int frank_sMsg_CreateMsgQueue(unsigned int size)
+    __asm__("_ZN4sMsg14CreateMsgQueueEj");
+
+int frank_sMsg_CreateMsgQueue(unsigned int size) {
+    (void)size;
+    host_boundary_stop("sMsg::CreateMsgQueue", HOST_BOUNDARY_SMSG_RC);
 }
 
 static void crash_handler(int sig, siginfo_t *si, void *ctxv) {
@@ -127,12 +201,14 @@ static int load_api(struct api *a, const char *path) {
     memset(a, 0, sizeof(*a));
     printf("LIBX2=%s\n", path);
     printf("LIBX2_BINDING=LAZY\n");
+    printf("GATE_A_HOST_SHIM_BOUNDARY=1\n");
 
     /*
      * libX2.so was built as a bdpprog sibling dependency and contains PLT
-     * references to host-provided libraries that are not all listed in its
-     * own DT_NEEDED set. Gate A uses only the Info/XIF path, so lazy binding
-     * avoids resolving unrelated Sony UI/media imports at dlopen time.
+     * references to host-provided libraries/symbols that are not all listed in
+     * its own DT_NEEDED set.  Gate A uses lazy binding plus a minimal exported
+     * host ABI: trivial wrappers are reproduced exactly; complex Sony runtime
+     * services terminate at an explicit diagnostic boundary.
      */
     set_stage("DLOPEN_LIBX2");
     a->h = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
