@@ -98,7 +98,7 @@ The exact M16.R.0257 rootfs packfile places Sony's XIF client library at:
 /usr/local/lib/libX2.so
 ```
 
-`/usr/lib/libX2.so` is not the Frank rootfs path. The CI now has an explicit guard against regressing to that stale path.
+`/usr/lib/libX2.so` is not the Frank rootfs path. CI has an explicit guard against regressing to that stale path.
 
 Relevant exported interfaces include:
 
@@ -124,36 +124,67 @@ Info      index 21  identity 0.0  communication_type 1  endpoint STAR
 
 So the standalone backend can remain a client of the already-running `bdpprog`, leaving Sony ownership of playback/MPC intact.
 
+## Exact generated `GetIF<>` construction pattern
+
+A fresh disassembly audit of `xXIF::GetIF<xXIF_CStubInfo>()` @ `libX2.so:0x0029DB54` closed the manual Party-construction question.
+
+For the static service-list path (`list = 1`) the generated helper:
+
+1. finds the 104-byte service record;
+2. reads endpoint from record `+0x20` and communication type from `+0x1c`;
+3. allocates the generated stub with `operator new`;
+4. calls the generated **one-argument constructor** `(endpoint)`;
+5. calls `xXIF_CStub::postConstructor(errorHandler, communicationType)`;
+6. calls `xXIF_CStub::GetInterface()`.
+
+This is the exact sequence used by the manual Party client. The exported 4-argument Party constructor exists, but it is not required to reproduce the observed generic `GetIF<>` path.
+
+### Pre-registration cleanup distinction
+
+The same `GetIF<>` disassembly proves a subtle ownership rule:
+
+- after successful `GetInterface()`, normal cleanup uses `xXIF::ReleaseIF()`;
+- if `GetInterface()` itself fails before registration completes, `GetIF<>` invokes the generated stub's **deleting destructor directly** rather than calling `ReleaseIF()`.
+
+`xXIF::ReleaseIF()` @ `0x0032C898` performs bookkeeping first and then dispatches the deleting destructor through vtable offset `+0x14`.
+
+For `xXIF_CStubParty`, the object vptr points at `_ZTV15xXIF_CStubParty + 8`; relocation at the corresponding vtable slot `+0x14` resolves to `_ZN15xXIF_CStubPartyD0Ev` @ `0x00377694`, confirming that this virtual call is the deleting destructor.
+
+The Gate B bench now mirrors this exactly: Party `GetInterface()` failure uses `_ZN15xXIF_CStubPartyD0Ev` directly; successfully acquired Party interfaces use `xXIF::ReleaseIF()` during normal teardown.
+
 ## Future lifecycle probe (Gate B bench)
 
 `frank_xif_party_probe` intentionally contains **no PCM injection call**.
 
-It can acquire `Info`, `Playback` and `Party`, configure PARTY to 44.1 kHz, start a listener only while the function is AUDIO(9), re-read the source and issue the native `PARTY STOP(0)` path.
-
-Corrected lifecycle build CI run `34673504112` passed. Exact generated probe:
+The bench has been refactored so its normal Gate B command is self-contained:
 
 ```text
-SHA256 33e075ce14c87a8afccc5b8f806cf34fe41ea8b39c10882aa2364207f7e8b2d3
-ELF32 ARM / EABI5 / ARM1176 (ARMv6) / soft-float
-interpreter /lib/ld-linux.so.3
-NEEDED libc.so.6, libdl.so.2
-required symbol versions: GLIBC_2.4 only
-default libX2 path: /usr/local/lib/libX2.so
+AUDIO(9) guard
+ -> configure PARTY 44.1 kHz
+ -> start listener
+ -> settle
+ -> verify source remains AUDIO(9)
+ -> PARTY STOP(0)
+ -> settle
+ -> verify source remains AUDIO(9)
+ -> exit
 ```
 
-The artifact was independently unpacked after CI and the internal `.sha256` matched byte-for-byte. The build gate explicitly fails if either the stale `/usr/lib/libX2.so` path or `req_party_output_samples_directly` appears in the lifecycle-only binary.
+Normal invocation, only after Gate A passes and the canonical state authorizes Gate B:
 
-**Important:** this lifecycle binary is not the Gate A runtime artifact and is not yet approved for Gate B physical use. Its successful `guarded-start` path currently leaves PARTY running until a separate stop command. Before Gate B, it must be changed to a self-contained:
-
-```text
-start -> verify source -> stop -> verify source
+```sh
+./frank_xif_party_probe --active cycle
 ```
 
-cycle.
+The old successful `guarded-start` behavior that left PARTY running until a separate stop command is **SUPERSEDED** and no longer exists in the current source.
+
+A separately explicit `--active emergency-stop` command exists only as recovery bench functionality; it is not part of the normal Gate B acceptance path.
+
+The Gate B workflow rejects any PCM submit symbol and audits the self-contained stop/source-after-stop invariants. Runtime Gate B remains unexecuted.
 
 ## Dedicated read-only Gate A
 
-Gate A now uses the separate source:
+Gate A uses the separate source:
 
 ```text
 frank_xif_gateA_status.c
@@ -167,22 +198,20 @@ Dedicated workflow:
 .github/workflows/frank-xif-gateA-status.yml
 ```
 
-Current CI identity at the documentation pause point:
+The first status-only CI build (`run 34673691815`, artifact `10292135270`) produced a technically correct read-only ELF, but independent package audit found that its ZIP mistakenly contained the lifecycle bench `README.md`. The executable itself passed ELF/hash/forbidden-symbol audit; the **package is superseded as an operator handoff** because its documentation described the wrong tool.
 
-```text
-GitHub Actions run 34673691815
-artifact id 10292135270
-artifact ZIP digest sha256:72a8ca79876fa63dcf5a317f9306f04ad6200dd2995b127ca6def9aa6021ab44
-```
+The workflow has been corrected to package `GATE_A_STATUS_README.md` as the artifact `README.md`. Only the rebuilt artifact may become the accepted Gate A handoff after independent post-download audit.
 
-Build/static audit: **PASS**. Independent post-download ELF/hash audit and physical runtime: **NOT YET EXECUTED**.
+Runtime Gate A has not yet been executed.
 
 ## Current conclusion
 
 Static architecture gate: **PASS** for using PARTY as a software producer inside native AudioIn playback while avoiding the RCA/other physical-input switch.
 
+XIF construction/ownership pattern: **PASS static**, including exact generic `GetIF<>` sequence and pre-registration cleanup distinction.
+
 Runtime Gate A (dedicated read-only XIF FunctionStatus): **NOT YET EXECUTED**.
 
-Runtime Gate B (PARTY lifecycle, no PCM): **NOT YET EXECUTED**.
+Runtime Gate B (self-contained PARTY lifecycle, no PCM): **NOT YET EXECUTED**.
 
 PCM/SOUND EFFECT physical-quality gate: **NOT YET EXECUTED**.
