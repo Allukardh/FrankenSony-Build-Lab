@@ -35,7 +35,7 @@ jobs:
           set -eux
           cd squashfs-tools-ng
           ./autogen.sh
-          ./configure
+          ./configure --disable-shared --enable-static
           make -j2
 
       - name: Audit and package
@@ -43,9 +43,11 @@ jobs:
           set -eux
           mkdir -p out
           for f in gensquashfs rdsquashfs sqfsdiff sqfs2tar tar2sqfs; do
-            p="squashfs-tools-ng/bin/$f"
+            p="squashfs-tools-ng/$f"
+            test -f "$p"
             test -x "$p"
             file "$p"
+            file "$p" | grep -F 'ELF 64-bit'
             ldd "$p" || true
             cp "$p" out/
           done
