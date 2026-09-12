@@ -60,20 +60,22 @@ The feeder workflows are **not** current product architecture.
 ### Dedicated read-only Gate A — CURRENT NEXT PHYSICAL GATE
 
 - `diagnostics/xif-party-probe/frank_xif_gateA_status.c` — physically read-only FunctionStatus probe source.
-- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md` — operator documentation packaged with Gate A.
+- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md` — self-contained operator runbook packaged with Gate A.
 - `.github/workflows/frank-xif-gateA-status.yml` — current build/audit workflow; rejects active PARTY/Playback/sample references.
 
-Accepted Gate A build:
+Final accepted Gate A operator build:
 
 ```text
-CI run:      34676384918
-artifact id: 10292128210
-ZIP SHA256:  1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+CI run:      34677160780
+artifact id: 10292054197
+ZIP SHA256:  1f1db7418799c31a5020320876048c8a15397cd187d137f31e8bed95a62d2f9e
 ELF SHA256:  071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
 runtime:     NOT YET EXECUTED
 ```
 
-Independent post-download audit passed. Current Drive handoff:
+Independent post-download audit passed. The operator README includes dynamic `/mnt/*` USB discovery and the two read-only observations required for TV and AUDIO.
+
+Current Drive handoff, overwritten in place to preserve its stable ID:
 
 ```text
 Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
@@ -81,24 +83,24 @@ frank_xif_gateA_status_2026-09-12.zip
 Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
 ```
 
-The earlier CI package from run `34673691815` / artifact `10292135270` is **SUPERSEDED as an operator package** because it included the lifecycle bench README even though its ELF was status-only and safe. Do not use that old package for Gate A.
+Earlier Gate A packages are superseded as operator handoffs. The status-only ELF itself remained byte-identical across the corrected package rebuilds.
 
 ### Gate B lifecycle build — BUILT/AUDITED, RUNTIME BLOCKED
 
-- `.github/workflows/frank-xif-party-probe.yml` — ARMv6/glibc-compatible build and lifecycle audit.
+- `.github/workflows/frank-xif-party-probe.yml` — ARMv6/glibc-compatible lifecycle build/audit; trigger scope is limited to executable inputs rather than reverse-note edits.
 - `diagnostics/xif-party-probe/frank_xif_party_probe.c` — self-contained AUDIO guard -> 44.1 -> start -> verify -> stop -> verify cycle.
 
-Current independently audited Gate B build:
+Final CI after workflow-trigger cleanup:
 
 ```text
-CI run:      34676624178
-artifact id: 10292353007
-ZIP SHA256:  b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+CI run:      34677050588
+artifact id: 10292877505
+ZIP SHA256:  ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
 ELF SHA256:  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
 runtime:     NOT AUTHORIZED / NOT EXECUTED
 ```
 
-Audit confirms ARMv6/EABI5/soft-float, `GLIBC_2.4` only, self-contained normal stop/source-after-stop markers and absence of both direct/shared PARTY PCM submission APIs.
+The final ELF is byte-for-byte identical to the previously independently audited Gate B executable. Audit confirms ARMv6/EABI5/soft-float, `GLIBC_2.4` only, self-contained normal stop/source-after-stop markers and absence of both direct/shared PARTY PCM submission APIs.
 
 The Gate B artifact stays in GitHub Actions until Gate A runtime passes; it is deliberately not placed in the operator transfer folder yet.
 
