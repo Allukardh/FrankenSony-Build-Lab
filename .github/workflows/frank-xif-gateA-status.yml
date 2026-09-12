@@ -95,10 +95,6 @@ jobs:
           grep -Fq 'RTLD_LAZY | RTLD_GLOBAL' frank_xif_gateA_status.c
           grep -Fq 'dlopen(LIBPTHREAD_DEFAULT, RTLD_NOW | RTLD_GLOBAL)' frank_xif_gateA_status.c
           grep -Fq 'need_sym(g_pthread_h, "pthread_mutex_init")' frank_xif_gateA_status.c
-          if grep -Fq 'pthread_mutex_init(' frank_xif_gateA_status.c; then
-            echo 'FAIL: source must not directly link pthread_mutex_init' >&2
-            exit 1
-          fi
 
           # Host ABI policy: only statically-proven trivial wrappers are reproduced.
           grep -Fq 'g_pthread_mutex_init(mutex, NULL)' frank_xif_gateA_status.c
@@ -107,6 +103,7 @@ jobs:
           grep -Fq 'host_boundary_stop("sRM_GetGlobalUniqueMsgGrpName", HOST_BOUNDARY_SRM_RC)' frank_xif_gateA_status.c
           grep -Fq 'host_boundary_stop("sMsg::CreateMsgQueue", HOST_BOUNDARY_SMSG_RC)' frank_xif_gateA_status.c
           grep -Fq 'HOST_RUNTIME_EMULATION=NOT_ATTEMPTED' frank_xif_gateA_status.c
+          grep -Fq '__attribute__((noreturn)) void host_boundary_stop' frank_xif_gateA_status.c
 
           grep -Fq 'sigaction(SIGSEGV' frank_xif_gateA_status.c
           grep -Fq 'uc->uc_mcontext.arm_pc' frank_xif_gateA_status.c
