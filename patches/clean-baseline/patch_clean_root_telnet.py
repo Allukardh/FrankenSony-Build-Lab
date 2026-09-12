@@ -9,7 +9,11 @@ INVOKE_TELNETD_VA=0x0101C094
 MAIN_OFF=0x00F5E424
 STUB_OFF=0x00A9F9B0
 OLD_CMD=b'/usr/sbin/telnetd &'
-NEW_CMD=b'/bin/t -l /bin/sh &'
+# Exactly 19 bytes, matching Sony's original command. The rootfs must contain:
+#   /telnetd -> /usr/sbin/telnetd
+# Keeping basename "telnetd" is required because this target is a BusyBox
+# multicall binary and dispatches the applet from argv[0].
+NEW_CMD=b'/telnetd -l/bin/sh&'
 PUSH=0xE92D401F
 
 def arm_b(src,target,link=False):
