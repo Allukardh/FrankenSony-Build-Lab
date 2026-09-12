@@ -12,60 +12,96 @@ The executable is:
 frank_xif_gateA_status
 ```
 
-It loads Sony's client library from the exact rootfs path:
+It loads Sony's client library from:
 
 ```text
 /usr/local/lib/libX2.so
 ```
 
-and uses only the `Info` interface needed for `info_function_of_syscon_get()`.
+and contains no PARTY/Playback lifecycle or PCM submission capability.
 
-## Standalone loader note — Gate A v2
+## Runtime history that led to this diagnostic build
 
-The first physical Gate A attempt reached `dlopen()` but failed cleanly before XIF initialization:
+### v1 — eager loader stopped at dlopen
+
+The first physical TV attempt used eager symbol binding and failed before XIF initialization:
 
 ```text
-undefined symbol: sqlite3_bind_int
+DLOPEN_FAIL ... undefined symbol: sqlite3_bind_int
 RC=10
 ```
 
-Static audit explains the result: `libX2.so` contains PLT references to host-provided subsystems such as SQLite that are not declared in `libX2.so`'s own `DT_NEEDED` list. In normal Sony operation, `bdpprog` supplies those sibling dependencies in the process namespace. The Gate A `Info` path does not use SQLite or those unrelated graphics/media subsystems.
+Static audit showed that `libX2.so` was built for Sony's broader `bdpprog` process namespace and contains PLT references to sibling host libraries that are not all listed in `libX2.so`'s own `DT_NEEDED` set.
 
-Therefore the standalone status probe uses:
+### v2 — lazy loader entered libX2, then SIGSEGV
+
+The second physical TV attempt switched only to:
 
 ```text
 RTLD_LAZY | RTLD_GLOBAL
 ```
 
-instead of eager `RTLD_NOW`. This keeps unused host-only PLT entries unresolved while preserving normal global visibility for the XIF generated stubs. The exact Gate A call path was statically checked: its non-standard calls resolve inside `libX2.so`; normal C/C++ runtime calls come from the declared standard dependencies.
-
-A v2 run prints:
+It passed `dlopen()` but then terminated with:
 
 ```text
+LIBX2=/usr/local/lib/libX2.so
 LIBX2_BINDING=LAZY
+Segmentation fault
+RC=139
 ```
 
-before XIF initialization. Do not reuse an older Gate A executable that lacks that line.
+This proves the loader boundary itself was crossed. The crash occurred during the first XIF initialization path before any FunctionStatus result, PARTY lifecycle or PCM operation.
+
+Static reverse of `xXIF::initialize()` shows that it initializes Sony XIF shared-allocator/callback infrastructure and several mutexes before normal interface acquisition. The current build therefore adds **process-local crash instrumentation only** so the next physical run can identify the exact ARM fault PC/LR/offset rather than changing another hypothesis blindly.
+
+## Current diagnostic output
+
+The current Gate A still uses lazy loading and additionally prints stage markers such as:
+
+```text
+GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
+STAGE=DLOPEN_LIBX2
+DLOPEN_OK ...
+STAGE=DLSYM_XIF_API
+LIBX2_BASE=...
+XIF_INIT_PTR=...
+STAGE=XIF_INITIALIZE
+```
+
+If the process faults, the installed signal handler prints a block like:
+
+```text
+GATE_A_CRASH_CAUGHT
+CRASH_SIGNAL=...
+CRASH_STAGE=...
+CRASH_ADDR=...
+CRASH_PC=...
+CRASH_LR=...
+CRASH_SP=...
+LIBX2_BASE=...
+CRASH_LIBX2_OFFSET=...
+CRASH_LR_LIBX2_OFFSET=...
+GATE_A_CRASH_END
+```
+
+These values are diagnostic only; they do not modify Sony source/audio state.
 
 ## Safety / scope
 
-Gate A is deliberately incapable of exercising the active audio lifecycle. The executable contains no Playback/Party start, stop, frequency, buffer or sample-submission API.
-
-It does not:
+Gate A is deliberately incapable of exercising the active audio lifecycle. It does not:
 
 - change the selected Frank source;
 - start PARTY;
-- configure an audio frequency;
+- configure PARTY frequency;
 - send PCM;
 - stop playback;
-- write NAND/MTD/UBI or any persistent state.
+- write NAND/MTD/UBI or persistent configuration.
 
-The only filesystem metadata change in the runbook below is `chmod` on the USB copy of the probe if needed after extraction.
+The crash handler only reports process-local register/fault information and exits the probe.
 
-## Before going to the Frank
+## Before the Frank
 
-1. Extract this ZIP to the **root of a USB drive**, replacing any older Gate A copy.
-2. Keep these three files together:
+Extract this ZIP to the **root of the USB drive**, replacing all older Gate A files. Keep together:
 
 ```text
 README.md
@@ -73,23 +109,11 @@ frank_xif_gateA_status
 frank_xif_gateA_status.sha256
 ```
 
-3. If convenient on the computer, verify the executable against the bundled `.sha256` file before inserting the USB into the Frank.
+## Runtime procedure — TV only until a clean read succeeds
 
-## Runtime procedure — Gate A
+Keep the Frank manually on **TV**. Do not switch to AUDIO unless the TV run reaches `GATE_A_STATUS_PASS`.
 
-Open the normal root telnet shell on the Frank. The commands below deliberately discover the USB mount dynamically; do not assume `sda1`, `sdb1`, etc.
-
-### 1. Read-only library precheck
-
-```sh
-ls -l /usr/local/lib/libX2.so
-```
-
-If that exact file is missing, **do not execute the probe**. Preserve the output and stop at Gate A.
-
-### 2. Locate exactly one probe on mounted media
-
-Paste:
+Locate one probe dynamically:
 
 ```sh
 N=0
@@ -103,78 +127,39 @@ echo "GATE_A_CANDIDATES=$N"
 echo "GATE_A_PATH=$P"
 ```
 
-Expected:
-
-```text
-GATE_A_CANDIDATES=1
-```
-
-If the count is anything other than `1`, **do not run the binary**. Fix the USB/mount ambiguity first.
-
-### 3. Frank manually on TV — first read
-
-Select **TV** manually on the Frank before running this step.
+Only if `GATE_A_CANDIDATES=1`:
 
 ```sh
-if [ "$N" -eq 1 ]; then
-    chmod 755 "$P"
-    "$P"
-    echo "RC=$?"
-else
-    echo "GATE_A_ABORT: expected exactly one probe"
-fi
+chmod 755 "$P"
+"$P"
+echo "RC=$?"
 ```
 
-The important expected lines are:
+Preserve the **complete output**.
+
+A successful TV read still requires:
 
 ```text
-LIBX2_BINDING=LAZY
 FRANK_FUNCTION=4 (TV)
 GATE_A_STATUS_PASS
 RC=0
 ```
 
-There may also be normal Sony/XIF diagnostic output around those lines. Preserve/copy the **complete terminal output**.
-
-If the process crashes, reports `DLOPEN_FAIL`, `SYMBOL_FAIL`, `XIF_INIT_FAIL`, `GETIF_INFO_FAIL`, `FUNCTION_GET_FAIL`, or returns a function other than `4`, stop. Do not proceed to Gate B.
-
-### 4. Frank manually on AUDIO — second read
-
-Only after the TV read succeeds, manually select **AUDIO** on the Frank. Then execute the same already-located binary again:
-
-```sh
-"$P"
-echo "RC=$?"
-```
-
-The important expected lines are:
-
-```text
-LIBX2_BINDING=LAZY
-FRANK_FUNCTION=9 (AUDIO)
-GATE_A_STATUS_PASS
-RC=0
-```
-
-Again preserve/copy the **complete terminal output**.
-
-If the result is not `9`, or any XIF/ABI error/crash occurs, stop at Gate A.
+If instead a `GATE_A_CRASH_CAUGHT` block appears, stop after that one execution and return the complete block for static symbolication. Do not rerun repeatedly and do not proceed to AUDIO.
 
 ## PASS definition
 
-Gate A passes only if both observations occur on the real Frank:
+Gate A passes only when both physical observations eventually complete normally:
 
 ```text
 TV    -> FunctionStatus 4
 AUDIO -> FunctionStatus 9
 ```
 
-with two successful `GATE_A_STATUS_PASS` completions and no crash/source change caused by the probe.
+with `GATE_A_STATUS_PASS` and `RC=0` for each. AUDIO is attempted only after TV succeeds.
 
-Gate A PASS authorizes only a project-state update. It does **not** itself authorize PCM. The separate Gate B lifecycle test remains blocked until the canonical GitHub state records this runtime result.
+Gate A PASS does not authorize PCM by itself. Gate B remains separately gated.
 
 ## Integrity
 
-Verify `frank_xif_gateA_status` against the bundled `frank_xif_gateA_status.sha256` before use.
-
-The authoritative artifact identity and current project gate are maintained in `docs/CANONICAL_STATE.md`.
+Verify `frank_xif_gateA_status` against the bundled `frank_xif_gateA_status.sha256` before use. The authoritative artifact identity and current gate are maintained in `docs/CANONICAL_STATE.md`.
