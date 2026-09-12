@@ -3,208 +3,196 @@
 **Canonical scope:** AirPlay work validated under the current ChatGPT-led engineering process.  
 **Device:** Sony BDV-E2100 “Frank”.  
 **Installed device state:** custom M16.R.0260 (**LEGACY-UNAUDITED** as a firmware implementation).  
-**Static audio reverse baseline:** exact M16.R.0257 binaries/modules, with runtime checks where already performed.  
-**Current priority:** AirPlay Classic product-quality integration through the native Sony audio path.
+**Static reverse baseline:** exact M16.R.0257 binaries/modules plus real-device runtime checks.  
+**Current priority:** AirPlay Classic through the native Sony audio path.
 
-> This file is the restart point. If a new chat/session has only this repository, continue from here rather than rebuilding history from archived chats.
+> This is the restart point. In a new session, read this file and the latest `docs/worklog/` entry before retrieving archived chats.
 
-## 1. What is already closed
+## 1. Closed results
 
 ### AirPlay Classic transport — PASS
 
-**[RUNTIME✓] [PHYSICAL✓]** Shairport Sync 5.5.1 Classic transport is stable on the Frank.
+**[RUNTIME✓] [PHYSICAL✓]** Shairport Sync 5.5.1 Classic is stable on Frank. Connect/play, pause/resume, seek/track navigation and reconnect passed. The decisive old-platform fix was mbedTLS entropy via `/dev/urandom`.
 
-Validated behavior:
-
-- discovery/session establishment works;
-- Apple-Challenge works;
-- music plays;
-- pause/resume works;
-- seek/track navigation works;
-- disconnect/reconnect works;
-- no spontaneous disconnect problem was observed in the accepted TEST5 run.
-
-The decisive platform fix was forcing mbedTLS entropy to `/dev/urandom` on the Frank's old Linux environment. Do not reopen mDNS QU, TLS/PIN, Apple-Challenge or play-lock hypotheses without new evidence.
-
-Frozen accepted TEST5 Shairport artifact:
+Frozen accepted TEST5 artifact:
 
 ```text
 SHA256 c965e31d643fd78150f105475b509fa759e55a22e02cae751320e1e2532afb5e
 ```
 
-Frozen test configuration:
+Frozen TEST5 configuration:
 
 ```text
 SHA256 1e2f48999b9eb642bac0ec8b44c4057a0d777306e912001f186a3189508301db
 ```
 
-### 44.1 kHz support — PASS
+Do not reopen Classic protocol/mDNS/TLS/PIN/Apple-Challenge hypotheses without contradictory evidence.
 
-**[FIRMWARE✓] [RUNTIME✓]** The Sony audio stack supports native 44.1 kHz. `SE_DEFAULT_FS` on MainDisp uses selector `0x00200152`; value `4` selects 44.1 kHz and value `5` selects 48 kHz. Runtime clock probing confirmed approximately 44.1 kframes/s after the official 44.1 selection.
+### Native 44.1 kHz — PASS
 
-Therefore, do not explain AirPlay quality problems by the obsolete claim that the Frank is internally locked to 48 kHz.
+**[FIRMWARE✓] [RUNTIME✓]** Sony `SE_DEFAULT_FS` selector `0x00200152` accepts value `4` for 44.1 kHz and runtime clock probing measured approximately 44.1 kframes/s. “Frank is fixed at 48 kHz” is superseded.
 
-### EffectSound/AudMix PCM route — LAB PASS, PRODUCT SUPERSEDED
+### EffectSound/AudMix — LAB PASS, PRODUCT SUPERSEDED
 
-**[PHYSICAL✓] [SUPERSEDED]** The RM/AudMix/EffectSound route can carry PCM to the DSP and remains useful as a laboratory probe. TEST6.1 also proved that simply giving it correct 44.1 kHz does not make it a native source: quality degraded and Sony SOUND EFFECT/SOUND MODE behavior did not match the golden path.
+**[PHYSICAL✓] [SUPERSEDED]** EffectSound can carry PCM and remains useful for laboratory work, but TEST6.1 did not behave like a native source under Sony SOUND EFFECT/speaker processing. Do not use it as final AirPlay ingress.
 
-Do not use this route as the final AirPlay backend.
-
-### Golden product reference
-
-The acceptance reference remains:
+Golden product reference remains:
 
 ```text
-iPhone
-  -> AirPlay on LG OLED C2
-  -> ARC/optical
-  -> native Frank input
-  -> Sony SOUND EFFECT / speaker processing
-  -> speakers
+iPhone -> LG OLED C2 AirPlay -> ARC/optical -> native Frank input -> Sony processing -> speakers
 ```
 
-The final backend must converge before the Sony processing policy, not after it.
+## 2. Current product architecture — PARTY inside native AudioIn/MPC
 
-## 2. Current architecture — PARTY as native software AudioIn ingress
-
-The current static reverse has moved beyond the older “PARTY is only a promising candidate” state.
-
-### Static chain now proved
-
-**[FIRMWARE✓] [KERNEL✓]**
+Static reverse now proves:
 
 ```text
 PB_MEDIA_AUDIO_PARTY = 29
   -> pb_start_media_playback()
-  -> global SOUND EFFECT playback policy is configured
+  -> global SOUND EFFECT policy configured
   -> pb_start_audio_in_playback()
-  -> stream metadata = LPCM / stereo / 16-bit / PARTY sample rate
+  -> LPCM / stereo / 16-bit / PARTY sample rate
   -> normal playback manager ownership
   -> CLpAudioInMediaManager
-  -> PARTY branch detected
-  -> physical input switch is deliberately skipped
-  -> native AudioIn/MPC path continues
+  -> PARTY branch
+  -> physical input switch deliberately skipped
+  -> native AudioIn/MPC continues
 ```
 
-Important consequences:
+Consequences:
 
-- PARTY is not the EffectSound/AudMix auxiliary injection route;
-- PARTY enters normal AudioIn playback ownership;
-- PARTY uses software LPCM and does not need the physical RCA/LINEIN connector;
-- Sony's PARTY PCM is 4 bytes/frame: interleaved S16 stereo, matching Classic AirPlay decoded stereo PCM;
-- native 44.1 kHz is supported;
-- PARTY is therefore the strongest native ingress architecture currently known.
+- PARTY is not the late EffectSound/AudMix route;
+- PARTY is a Sony software AudioIn producer;
+- PARTY PCM is interleaved S16 stereo, 4 bytes/frame;
+- 44.1 kHz is a native PARTY rate;
+- PARTY does not require physical RCA/LINEIN selection;
+- `bdpprog` remains playback/MPC owner.
 
-Detailed reverse anchors are maintained beside the probe in:
-
-`diagnostics/xif-party-probe/REVERSE_NOTES.md`
+Detailed anchors: `diagnostics/xif-party-probe/REVERSE_NOTES.md`.
 
 ## 3. Source policy
 
-**[DESIGN]** AirPlay belongs exclusively to the user-selected **AUDIO** function.
+**[DESIGN]** AirPlay belongs exclusively to user-selected **AUDIO**.
 
-Static routing anchors:
+Static routing:
 
 ```text
 FunctionStatus 4 = TV
 FunctionStatus 9 = AUDIO
 ```
 
-The backend must never auto-switch the Frank merely because an AirPlay client connects. It may maintain session state in the background, but audio output is allowed only while the operator has selected AUDIO.
+No automatic source switching. When the user is outside AUDIO, future backend code must not make AirPlay audible and must not accumulate stale PCM for a later burst.
 
-The PARTY listener start path itself does not call a FunctionStatus setter. Runtime source isolation will still be tested before PCM is permitted.
+## 4. XIF client boundary
 
-## 4. XIF boundary
-
-`/usr/local/lib/libX2.so` is the Sony cross-process client library used to talk to the already-running `bdpprog` ownership domain.
-
-The static XIF registry contains the exact services needed by the current plan, including:
-
-```text
-Party
-Playback
-Info
-Event
-```
-
-The preferred backend design is therefore a client of Sony's existing playback owner, not a second MPC owner created from scratch.
-
-### Correct library path
-
-The exact rootfs path is:
+Correct Sony client library path:
 
 ```text
 /usr/local/lib/libX2.so
 ```
 
-The earlier `/usr/lib/libX2.so` assumption was caught before runtime and is superseded.
+The earlier `/usr/lib/libX2.so` assumption is superseded.
 
-### Generated Sony `GetIF<>` pattern — PASS static
+The preferred standalone backend is an XIF client of the already-running Sony owner. Static registry contains `Info`, `Playback`, `Party`, `Event`.
 
-**[FIRMWARE✓]** A fresh audit of `libX2.so` confirmed the generic generated-stub acquisition sequence used by `GetIF<>`:
+Generated Sony `GetIF<>` acquisition pattern is statically closed:
 
 ```text
 getClientInfo(service)
-  -> operator new
-  -> generated 1-arg stub constructor(endpoint)
-  -> postConstructor(errorHandler, communicationType)
-  -> GetInterface()
+ -> operator new
+ -> generated 1-arg stub constructor(endpoint)
+ -> postConstructor(errorHandler, communicationType)
+ -> GetInterface()
 ```
 
-The manual Party acquisition in the lifecycle bench now mirrors that exact sequence.
+Cleanup rule:
 
-Cleanup was also corrected to match Sony ownership:
+- successfully acquired interface -> `xXIF::ReleaseIF()`;
+- `GetInterface()` failure before registration -> generated deleting destructor directly.
 
-- successful interface acquisition -> normal `xXIF::ReleaseIF()`;
-- pre-registration `GetInterface()` failure -> generated Party deleting destructor directly, not `ReleaseIF()`.
-
-See `diagnostics/xif-party-probe/REVERSE_NOTES.md` for the exact addresses/vtable proof.
-
-## 5. Probe gates
+## 5. Runtime gates
 
 ### Static architecture gate — PASS
 
-**[FIRMWARE✓] [KERNEL✓]** PARTY has been statically proved as a software producer inside native AudioIn playback while avoiding physical-input selection.
+**[FIRMWARE✓] [KERNEL✓]** PARTY is statically validated as the strongest native software ingress candidate.
 
-### Gate A — read-only XIF status — BUILD/AUDIT PASS, RUNTIME PENDING
+### Gate A — read-only XIF FunctionStatus
 
-**Purpose:** prove the standalone XIF client boundary and real FunctionStatus values without any PARTY lifecycle or PCM activity.
+Purpose: prove the standalone XIF `Info` boundary and runtime FunctionStatus values with no PARTY lifecycle and no PCM.
 
-Dedicated source:
+#### Physical precheck — PASS
+
+Real Frank root shell showed:
 
 ```text
-diagnostics/xif-party-probe/frank_xif_gateA_status.c
+-rwxrwxr-x    1 root root 4744648 Jan  1  1970 /usr/local/lib/libX2.so
+GATE_A_CANDIDATES=1
+GATE_A_PATH=/mnt/sda1/frank_xif_gateA_status
 ```
 
-The executable contains only the XIF `Info` path needed to read `info_function_of_syscon_get()`; it contains no Party/Playback/start/stop/frequency/sample API.
+#### Gate A v1 runtime — STOPPED CLEANLY AT LOADER BOUNDARY
 
-Current accepted operator build:
+First TV execution of the original eager-binding probe:
 
 ```text
-GitHub Actions run: 34677160780
-artifact id:        10292054197
+LIBX2=/usr/local/lib/libX2.so
+DLOPEN_FAIL /usr/local/lib/libX2.so: /usr/local/lib/libX2.so: undefined symbol: sqlite3_bind_int
+RC=10
+```
+
+No XIF initialization or source query occurred. No PARTY/PCM call occurred.
+
+Static explanation:
+
+- `libX2.so` has SQLite and other host-provided imports as `R_ARM_JUMP_SLOT`/PLT references;
+- those imports are not all declared in `libX2.so`'s own `DT_NEEDED` set;
+- normal `bdpprog` declares `libX2.so` and `libsqlite3.so.0` as sibling dependencies, so Sony's host process provides the wider namespace;
+- Gate A's exact `initialize -> GetIF<Info> -> info_function_of_syscon_get -> ReleaseIF -> finalize` path does not use SQLite/graphics/media host subsystems;
+- all non-standard functions on the Gate A path resolve inside `libX2.so`; remaining runtime calls are standard C/C++ dependencies.
+
+Therefore eager `RTLD_NOW` was the wrong standalone loader policy for this narrow client.
+
+#### Gate A v2 — BUILD/AUDIT PASS, PHYSICAL TV READ NEXT
+
+Correction:
+
+```text
+RTLD_LAZY | RTLD_GLOBAL
+```
+
+The v2 executable prints:
+
+```text
+LIBX2_BINDING=LAZY
+```
+
+Current accepted v2 build:
+
+```text
+GitHub Actions run: 34700674723
+artifact id:        10299399133
 artifact ZIP SHA256:
-1f1db7418799c31a5020320876048c8a15397cd187d137f31e8bed95a62d2f9e
+2608ebd5ecf9a9d8c3685c3a48023899b0ba56649992d2a5fe6ae7245d5675db
 
 frank_xif_gateA_status SHA256:
-071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+c5a538f80cbb7dcc19b9541f956833ee13a1780607c25306262a6ba63f7d1fd7
 ```
 
-**[BUILD✓] Independent post-download audit passed:**
+Independent post-download audit: **PASS**
 
 - ELF32 ARM / EABI5;
-- CPU `arm1136jf-s`, ARMv6;
-- soft-float;
+- `arm1136jf-s`, ARMv6, soft-float;
 - interpreter `/lib/ld-linux.so.3`;
-- `NEEDED`: only `libc.so.6` and `libdl.so.2`;
-- required symbol versions: `GLIBC_2.4` only;
-- exact default path `/usr/local/lib/libX2.so` present;
+- `NEEDED`: `libc.so.6`, `libdl.so.2` only;
+- `GLIBC_2.4` only;
+- exact `/usr/local/lib/libX2.so` path;
+- `LIBX2_BINDING=LAZY` present;
 - stale `/usr/lib/libX2.so` absent;
-- Party / Playback / start / stop / frequency / PCM submission strings absent;
-- bundled `.sha256` matches the executable exactly;
-- bundled README is an operator-complete status-only runbook, including dynamic `/mnt/*` USB discovery and TV -> AUDIO procedure.
+- no Party/Playback/start/stop/frequency/buffer/PCM capability;
+- bundled hash matches;
+- bundled README documents the v1 loader result and v2 procedure.
 
-Drive handoff — these bytes match the build above:
+Drive handoff was replaced **in place** and keeps the same ID:
 
 ```text
 Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
@@ -212,113 +200,73 @@ frank_xif_gateA_status_2026-09-12.zip
 Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
 ```
 
-The executable SHA stayed identical across the status-only package rebuilds. Earlier Gate A ZIPs are superseded as operator packages; use only the Drive handoff identified above/current run.
-
-**[OPEN] Runtime Gate A has NOT been executed.**
-
-Physical discriminant when the operator is available:
-
-1. Frank manually on **TV** -> run status-only probe -> expected `FRANK_FUNCTION=4 (TV)`;
-2. manually switch Frank to **AUDIO**;
-3. run the same probe -> expected `FRANK_FUNCTION=9 (AUDIO)`;
-4. any crash, ABI error or mismatch -> stop at Gate A and return to static analysis.
-
-No PARTY start/stop/frequency programming or PCM belongs in Gate A.
-
-### Gate B — lifecycle/source isolation, zero PCM — BUILD/AUDIT PASS, RUNTIME BLOCKED BY GATE A
-
-The lifecycle source is self-contained:
+**Current physical discriminant:** replace the old USB copy with v2, keep Frank manually on TV and run again. Expected:
 
 ```text
-diagnostics/xif-party-probe/frank_xif_party_probe.c
+LIBX2_BINDING=LAZY
+FRANK_FUNCTION=4 (TV)
+GATE_A_STATUS_PASS
+RC=0
 ```
 
-Normal future command:
+Only after TV succeeds, manually switch to AUDIO and repeat; expected `FRANK_FUNCTION=9 (AUDIO)` and `RC=0`.
 
-```text
---active cycle
-```
+Any loader/symbol/XIF error or unexpected function value stops Gate A.
 
-Intended sequence:
+### Gate B — lifecycle/source isolation, zero PCM
+
+Lifecycle logic remains designed as:
 
 ```text
 AUDIO(9) guard
-  -> configure PARTY 44.1 kHz
-  -> start listener
-  -> settle
-  -> verify source still AUDIO(9)
-  -> PARTY STOP(0)
-  -> settle
-  -> verify source still AUDIO(9)
-  -> exit
+ -> PARTY 44.1 kHz
+ -> start
+ -> verify AUDIO(9)
+ -> PARTY STOP(0)
+ -> verify AUDIO(9)
+ -> exit
 ```
 
-The old `guarded-start` success path that left PARTY running until a separate stop is **SUPERSEDED** and no longer exists.
+However, the earlier Gate B artifact used the same eager `RTLD_NOW` loader assumption now disproved by Gate A v1. **That Gate B artifact is therefore superseded for physical use even though its lifecycle logic/build audit was otherwise valid.**
 
-Final CI after narrowing workflow triggers to executable inputs:
+Do not stage or run Gate B yet. After Gate A passes, apply/audit the same standalone loader correction to Gate B before physical execution.
 
-```text
-GitHub Actions run: 34677050588
-artifact id:        10292877505
-artifact ZIP SHA256:
-ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
+### Gate C — minimal native PCM / SOUND EFFECT
 
-frank_xif_party_probe SHA256:
-1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
-```
+Not built or executed. Only after Gate A and corrected Gate B pass.
 
-The Gate B ELF from this final run is byte-for-byte identical to the independently audited prior lifecycle build. **[BUILD✓]** Audit confirms:
+## 6. Closed routes / non-goals for current gate
 
-- ELF32 ARM / EABI5 / ARMv6 / `arm1136jf-s`;
-- interpreter `/lib/ld-linux.so.3`;
-- only `libc.so.6` + `libdl.so.2` required;
-- `GLIBC_2.4` only;
-- self-contained source-before/start/source-while/stop/source-after markers present;
-- rollback stop path present;
-- stale `/usr/lib/libX2.so` absent;
-- `req_party_output_samples_directly` and shared-array PCM submission APIs absent.
+Do not reopen without new evidence:
 
-Gate B is **not authorized for physical execution yet** and is deliberately not staged in Drive `FROM_CHATGPT`. Gate A must pass first and its runtime result must be committed here.
-
-### Gate C — PCM / SOUND EFFECT product gate
-
-**NOT EXECUTED.** Only after Gate A and Gate B pass should a narrow PARTY PCM feed be built. The first physical PCM test must verify not just sound, but correct Sony SOUND EFFECT behavior and speaker distribution against the golden path.
-
-## 6. What must not be reopened
-
-Unless new evidence specifically contradicts them:
-
-- AirPlay Classic protocol/mDNS/TLS/PIN investigation;
+- AirPlay Classic protocol/mDNS/TLS/PIN;
 - Apple-Challenge entropy issue;
-- EffectSound as product architecture;
+- EffectSound as final product architecture;
 - “Frank only supports 48 kHz”;
 - TEST7 EffectSound variants;
-- manual second ownership of MPC before proving the XIF/Party route fails;
-- physical RCA/LINEIN selection as a requirement for PARTY.
+- manual second MPC ownership before XIF/PARTY is disproved;
+- physical RCA selection as a PARTY requirement.
 
 ## 7. Legacy firmware boundary
 
-M16.R.0260 is installed and provides the current working access environment, but its historical 0258/0259/0260 modifications were created under the former DeepSeek/Cherry workflow and are **not canonized as trusted engineering**.
-
-After AirPlay is declared complete, perform a clean audit/rebuild of that firmware work under current methodology. See `docs/legacy/README.md`.
+M16.R.0260 is installed and useful as the current access environment, but historical 0258/0259/0260 changes from the former DeepSeek/Cherry workflow are **LEGACY-UNAUDITED**. Audit/rebuild them only after AirPlay acceptance.
 
 ## 8. Exact next action
 
-All useful static/build/documentation work that does not require the real device is closed at this point.
-
-Resume with the **physical read-only Gate A only**:
-
 ```text
-1. Obtain the current handoff ZIP from Drive 00_TRANSFER/FROM_CHATGPT:
-   frank_xif_gateA_status_2026-09-12.zip
-2. Follow the bundled README; it discovers the USB mount dynamically.
-3. With Frank manually on TV, execute Gate A and capture complete output.
-   Expected FunctionStatus = 4.
-4. Manually switch Frank to AUDIO and execute the same Gate A again.
-   Expected FunctionStatus = 9.
-5. Commit both outputs/results before authorizing Gate B runtime.
+1. Download the CURRENT Drive handoff:
+   00_TRANSFER/FROM_CHATGPT/frank_xif_gateA_status_2026-09-12.zip
+2. Replace the older Gate A files on the USB root with the v2 files.
+3. Keep Frank manually on TV.
+4. Locate the single probe again (or reuse P only after confirming the USB replacement).
+5. Run v2 and capture complete output + RC.
+6. Expected TV result:
+   LIBX2_BINDING=LAZY
+   FRANK_FUNCTION=4 (TV)
+   GATE_A_STATUS_PASS
+   RC=0
+7. Only if TV passes, manually select AUDIO and run the same v2 binary again.
+8. Commit both runtime results before any Gate B work.
 ```
 
-Do **not** execute the Gate B lifecycle probe before this file records Gate A runtime PASS.
-
-No need to retrieve chats 03/04/05 before continuing; their validated conclusions have been promoted into this repository. Raw history remains indexed through `docs/ARCHIVE_INDEX.md` if a specific nuance is needed.
+Latest physical log: `docs/worklog/2026-09-12-gateA-runtime.md`.
