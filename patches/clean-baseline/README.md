@@ -2,7 +2,7 @@
 
 These scripts reproduce and audit the project-controlled clean-root baseline for Frank without committing proprietary Sony binaries.
 
-Current canonical evidence: `docs/worklog/2026-09-12-clean-baseline-0258-physical-r1-fail-r2-fix.md`.
+Current authority: `docs/worklog/2026-09-12-clean-baseline-0258-r3-deepseek-telnet-forensics.md`.
 
 ## Scope
 
@@ -10,85 +10,114 @@ The functional rootfs delta is intentionally minimal:
 
 ```text
 official M16.R.0257-derived firmware
-+ minimal persistent telnet hook in bdpprog
-+ equal-length direct-root telnet command
-+ /telnetd -> /usr/sbin/telnetd
++ proven 16-byte persistent launch hook in bdpprog
++ short wrapper command inside Sony's original 19-byte string allocation
++ /bin/franktel wrapper invoking the physically proven telnetd argv
 ```
 
 No region-free change, Sony-host block, Force-UPG/fast-init edit, key-debug kernel patch, or unrelated historical 0258/0259/0260 experiment belongs to this baseline.
 
-## Important physical-test correction
+## What the historical 0259/0260 actually did
 
-The first 0258 build used:
+The physically stable direct-root command was:
+
+```text
+/usr/sbin/telnetd -l /bin/sh &
+```
+
+It worked, but it was longer than Sony's original 19-byte command allocation. In the preserved `rootfs_v2` `bdpprog`, it overwrote the beginning of the adjacent diagnostic string:
+
+```text
+official:
+/usr/sbin/telnetd &\0telnetd invoked ok\0...
+
+historical 0259/0260:
+/usr/sbin/telnetd -l /bin/sh &\0oked ok\0...
+```
+
+The collateral bytes were diagnostic text, which explains why the historical telnet was physically stable despite the dirty overwrite.
+
+## Rejected 0258 attempts
+
+r1:
 
 ```text
 /bin/t -l /bin/sh &
 /bin/t -> /usr/sbin/telnetd
 ```
 
-Physical serial proved the hook executed but BusyBox rejected basename/argv[0] `t`:
+Physical result: `t: applet not found`, because Sony's `/usr/sbin/telnetd` is BusyBox 1.17.2 multicall and dispatches from argv[0].
 
-```text
-t: applet not found
-```
-
-That package SHA256 `211964fbe78dff6edb2aa01ea3a84ae1ad3e6a83be4e5e2b199dae95cdb2da88` is **REJECTED**.
-
-The corrected same-version 0258 r2 uses:
+r2:
 
 ```text
 /telnetd -l/bin/sh&
 /telnetd -> /usr/sbin/telnetd
 ```
 
-Both Sony's original command and the corrected command are exactly 19 bytes. The following NUL is preserved.
+Physical result: connection refused. This compressed argv syntax was never historically validated and is rejected.
+
+## r3 clean design
+
+Keep the Sony BusyBox telnetd completely unchanged and preserve its historical argv exactly:
+
+```text
+bdpprog command slot:
+/bin/franktel &
+
+rootfs wrapper /bin/franktel:
+#!/bin/sh
+exec /usr/sbin/telnetd -l /bin/sh
+```
+
+Properties:
+
+- `bdpprog` mutation stays entirely inside Sony's original 19-byte command allocation;
+- unused bytes are NUL-filled;
+- the following NUL and `telnetd invoked ok` string remain byte-identical to official;
+- `/usr/sbin/telnetd` remains the exact official Sony/BusyBox file;
+- telnetd receives the same `-l /bin/sh` argv physically proven in 0259/0260;
+- no `/bin/t` or `/telnetd` alias is required.
 
 ## Pipeline
 
 1. `patch_clean_root_telnet.py`
    - accepts only the exact official M16.R.0257 `bdpprog` SHA256;
-   - validates the hook/cave preimage;
-   - emits the proven 16-byte code hook;
-   - replaces `/usr/sbin/telnetd &` with equal-length `/telnetd -l/bin/sh&`;
-   - requires `/telnetd -> /usr/sbin/telnetd` in the rebuilt rootfs.
+   - validates code/string preimages;
+   - emits the proven 16-byte launch hook;
+   - installs `/bin/franktel &` only inside the original 19-byte command slot;
+   - asserts the adjacent log string remains unchanged.
 
-2. Rebuild SquashFS with the audited squashfs-tools-ng 1.0.0 route, preserving filesystem semantics/hardlinks and adding only the symlink above plus patched `bdpprog`.
+2. Rebuild SquashFS from the official rootfs with squashfs-tools-ng 1.0.0, compressor `gzip`, preserving hardlinks through the `sqfs2tar -r .` -> tar -> `tar2sqfs -c gzip` route. Add only patched `bdpprog` and executable `/bin/franktel`.
 
-3. `repack_mtk_clean.py`
-   - accepts only the exact official extracted `4.bin`;
-   - verifies official rootfs identity;
-   - replaces partition ID 17;
-   - updates BIT/PITIT offsets/sizes;
-   - recomputes inner XOR-u32;
-   - reparses the result before writing it.
+3. `repack_mtk_clean.py` updates rootfs partition ID 17, BIT/PITIT and MediaTek inner XOR.
 
-4. `build_clean_sony.py`
-   - accepts the exact archived Sony M16.R.0257 ZIP and validates official members by SHA256;
-   - embeds the new `4.bin`;
-   - stamps updater metadata M16.R.0258 consistently in main and motherboard BIN/ID;
-   - recomputes raw XOR-u64 checksums/sizes;
-   - clones official ZIP member order/compression metadata.
+4. `build_clean_sony.py` rebuilds the exact Sony container from the archived official 0257 ZIP and stamps updater metadata `M16.R.0258` consistently.
 
-5. `audit_final_independent.py`
-   - independently reopens the final ZIP;
-   - validates version/checksum/size, MediaTek structure, exact rootfs and corrected `bdpprog`;
-   - verifies official `bdpdrv.ko`, Heartily Demo preservation, `/telnetd` symlink and absence of stale `/bin/t`.
+5. `audit_final_independent.py` reopens the final ZIP and verifies the wrapper bytes, original Sony telnetd identity, exact patch boundaries, official `bdpdrv.ko`, Heartily Demo, BIT/PITIT and both Sony checksum layers.
 
-## Corrected clean-root bdpprog
+## Current r3 identities
 
 ```text
-SHA256 d58e31b7a39bada49016b6689780f02dee21cca4e1c70c623af54843c2ce4d4b
-MD5    731a8d3145c655ea6144fdafc9744884
-```
+bdpprog
+MD5    ef89fe9653bb4f509a9d320c3ac53a00
+SHA256 b76e1876e380d0ccaccf1cbe576875307b6293ebe876dc3197532561c699879b
 
-## Current offline-audited 0258 r2 artifact
+rootfs
+SHA256 446d36b96e0a26eef76ca885a109b50b7ec0327534db050559000c0d4cdcf20
+size   77,791,232
 
-```text
+4.bin
+SHA256 06ddf8bb3b59ccc8a120dd4227348bf8653adf33e2afdde3343eefc41c58bd53
+size   80,972,848
+inner XOR-u32 0x0d9f8d55
+
 UPDATA_M16R0258_CLEAN_ROOT.zip
-SHA256 43e0046ac24d5f8d2359ee574cf2cb6799e1a818393ae8ba3b9799b1063528e4
-MD5    125a651aa973098946c745129c9faf0b
+SHA256 54383dfacf1b82c239bbdc57802d04b68bf72847e0d16ea62e88ec7aa936a9d0
+MD5    758dab309f2e17cf98173c7a5814b6b8
+size   107,023,773
 ```
 
-Classification: **r2 offline build/audit PASS; physical Frank root/key-debug acceptance pending**.
+Classification: **r3 offline build/audit PASS; physical Frank telnet acceptance pending**.
 
-The UI/runtime is intentionally allowed to remain Sony M16.R.0257. Updater metadata 0258 identifies this clean-baseline deployment. Do not consume 0259 for rebuild-only corrections; reserve it for a meaningful future feature deployment.
+The UI/runtime remains Sony M16.R.0257-derived. Rebuild-only corrections stay under updater metadata 0258; reserve 0259 for the next meaningful feature deployment.
