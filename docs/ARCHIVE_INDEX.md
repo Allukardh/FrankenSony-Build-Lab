@@ -35,6 +35,9 @@ Preserved conversation exports:
 - `Reversa Frank 03.md` — Drive file ID `1X2o7Qqc7udOQXO9qaRsF3B7fd9v5v6jg`
 - `Reversa Frank 04.md` — Drive file ID `1zKITkLPNCJWNkjCTlN8gMvlrakXzOdhf`
 - `Reversa Frank 05.md` — Drive file ID `1BlrnPPHUT-Jx4RlWxHAl-lDqHytZpPS0`
+- `Reversa Frank 06.md` — Drive file ID `1fwjJ3Oya2gFsPw-Sq-fmfz279NI07LuS`
+
+`Reversa Frank 06.md` ends with the reviewed pivot from the legacy-unaudited M16.R.0260 runtime to a clean official-M16.R.0257-derived baseline carrying only persistent direct-root telnet. That pivot has been promoted into `docs/worklog/2026-09-12-clean-baseline-pivot.md`; the raw chat remains secondary evidence, not authority.
 
 Future full-chat exports may be added here as immutable historical snapshots if the platform forces a conversation rollover. Normal continuation should not require them because `docs/CANONICAL_STATE.md` and `docs/worklog/` are updated incrementally.
 
