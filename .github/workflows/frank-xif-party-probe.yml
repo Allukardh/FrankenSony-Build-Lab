@@ -58,7 +58,13 @@ jobs:
           strings frank_xif_party_probe | grep -F 'SOURCE_INVARIANT_FAIL'
           strings frank_xif_party_probe | grep -F 'ROLLBACK_PARTY_STOP'
           strings frank_xif_party_probe | grep -F 'PARTY_FREQ_44100'
-          strings frank_xif_party_probe | grep -F '/usr/lib/libX2.so'
+          strings frank_xif_party_probe | grep -F '/usr/local/lib/libX2.so'
+
+          # Prevent regression to the incorrect path found during rootfs audit.
+          if strings frank_xif_party_probe | grep -F '/usr/lib/libX2.so'; then
+            echo 'FAIL: stale /usr/lib/libX2.so path present' >&2
+            exit 1
+          fi
 
           # No PCM injection method is allowed in this lifecycle-only gate.
           if strings frank_xif_party_probe | grep -F 'req_party_output_samples_directly'; then
@@ -66,6 +72,7 @@ jobs:
             exit 1
           fi
 
+          grep -Fq '#define LIBX2_DEFAULT "/usr/local/lib/libX2.so"' frank_xif_party_probe.c
           grep -Fq '#define FRANK_FUNCTION_AUDIO 9' frank_xif_party_probe.c
           grep -Fq '#define FRANK_FUNCTION_TV 4' frank_xif_party_probe.c
           grep -Fq '#define PARTY_FREQ_44100 1' frank_xif_party_probe.c
