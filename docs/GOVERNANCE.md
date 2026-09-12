@@ -1,0 +1,80 @@
+# Frank project governance
+
+This file defines how evidence becomes project truth.
+
+## Authority and source precedence
+
+1. **Current GitHub `main` documentation + referenced exact artifacts** are canonical.
+2. Runtime evidence from the real Frank can supersede an earlier static interpretation when both measure the same behavior.
+3. Exact firmware/kernel/static reverse remains authoritative for ABI, offsets and code paths when runtime does not contradict it.
+4. Google Drive is an artifact transport/archive channel, not a second source of truth.
+5. Old chats, archived MDs, Cherry/DeepSeek transcripts and SQLite are historical evidence only. They can be mined for clues, commands or artifacts, but nothing is promoted without review.
+
+A new session should not require the user to bring chats 03/04/05 again. Read `README.md`, `docs/CANONICAL_STATE.md`, then the linked evidence needed by the active gate.
+
+## Evidence classes
+
+- **[FIRMWARE✓]** exact static/disassembly evidence from the identified binary.
+- **[KERNEL✓]** exact evidence from the identified module/driver/kernel.
+- **[BUILD✓]** reproducible build/CI/ELF audit result.
+- **[RUNTIME✓]** observed on the real Frank with a discriminating test.
+- **[PHYSICAL✓]** audible/physical/product behavior observed on the real device.
+- **[DESIGN]** current engineering choice based on the evidence above.
+- **[OPEN]** unresolved hypothesis or missing link.
+- **[SUPERSEDED]** previously useful route/conclusion that must not drive current work.
+- **[LEGACY-UNAUDITED]** historical installed state or artifact that exists but is not trusted until independently reviewed.
+
+## Permanent engineering rules
+
+1. Define the discriminant before running variants.
+2. After two reasonable attempts without a new discriminant, stop that hypothesis.
+3. `ioctl == 0` or API success does not prove DSP consumption or correct product behavior.
+4. Silence alone does not refute an architecture.
+5. Separate: call accepted → state changed → DSP consumed → physical output → product behavior correct.
+6. Preserve hashes, Build IDs, offsets, CI logs and exact binaries supporting important conclusions.
+7. Do not resurrect a superseded route merely because a new error appears elsewhere.
+8. Prefer the native Sony lifecycle to a shorter auxiliary path when product behavior requires Sony processing.
+9. Never copy offsets/ABIs to another firmware/device without revalidation.
+10. Keep the current gate narrow. Do not combine lifecycle, PCM feed and product-quality validation into one first test.
+
+## Risk levels
+
+### GREEN
+
+Static reverse, documentation, CI/build work, source patches, artifact hashing and read-only/non-persistent discriminating probes.
+
+### YELLOW
+
+Unexpected or contradictory result. Stop, preserve output, inspect the evidence and add instrumentation before changing architecture.
+
+### RED
+
+Flash/NAND/UBI writes, destructive recovery work, soldering/hardware change, or broad ABI changes that can destabilize the running Sony software. Require explicit operator authorization and rollback plan.
+
+## Documentation transaction rule
+
+A technical gate is not complete until the repository records:
+
+- what was tested;
+- exact artifact/hash when relevant;
+- expected discriminant;
+- observed result;
+- classification (PASS / FAIL / OPEN / SUPERSEDED);
+- the resulting next gate.
+
+`docs/CANONICAL_STATE.md` should always contain the exact restart point. Detailed reverse belongs beside the relevant code/probe (for example `diagnostics/xif-party-probe/REVERSE_NOTES.md`) and is linked from the canonical state rather than duplicated everywhere.
+
+## Google Drive policy
+
+Drive remains useful for:
+
+- official firmware ZIP/BIN images;
+- rootfs/module/binary dumps too large or inappropriate for Git;
+- temporary build artifacts handed from ChatGPT to the operator;
+- device logs/dumps delivered back for analysis.
+
+Do not maintain a competing canonical changelog on Drive. Once evidence is reviewed, the conclusion and its artifact reference belong in GitHub.
+
+## Legacy firmware policy
+
+The currently installed custom M16.R.0260 is a **starting condition**, not a trusted reference implementation. Historical 0258/0259/0260 work created under the previous DeepSeek/Cherry workflow will be audited and, where useful, reimplemented under the current methodology. Until then it is explicitly `LEGACY-UNAUDITED` except for facts independently revalidated during current work.
