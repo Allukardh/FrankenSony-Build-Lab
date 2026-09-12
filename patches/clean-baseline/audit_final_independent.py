@@ -13,6 +13,11 @@ SUBST=bytes.fromhex(
 '7F 3E F3 99 62 4E E9 C8 6C 68 1F 47 42 26 9D E5 7C 72 3A 2B E6 F5 D2 90 05 D1 DD C9 AF B7 A2 B3')
 PITIT_MAGIC=bytes([0x69,0x54,0x49,0x50])*2; PITIT_END=0x69544950; BIT_MAGIC=struct.pack('<I',0x8530ABCD)*5; BIT_END=0x8530EFEF
 VER=b'M16.R.0258'
+WRAPPER=b'#!/bin/sh\nexec /usr/sbin/telnetd -l /bin/sh\n'
+OFFICIAL_TELNETD_SHA256='d84cd07f50c84a3538fff1aeb3f64aa355b8cfaf015de230e2756a9968c42e24'
+OFFICIAL_BDPDRV_SHA256='d7ca981cf229876da7fd7be88c59cdf1bb144abce0823a357a3ba297b3887905'
+HEARTILY_SHA256='595235b694dd941105f2415e991c2b9c26913bc5952394603f12e2ebd0f93b53'
+
 def sha(b):return hashlib.sha256(b).hexdigest()
 def de(b): return b.translate(SUBST)
 def xu64(b):
@@ -63,21 +68,33 @@ def main(zpath, expected_rootfs, expected_bdpprog, rdsquashfs='/mnt/data/sqfs100
  for q in range(0,L-64,4):x^=struct.unpack_from('<I',f,q)[0]
  assert x==struct.unpack_from('<I',f,L-12)[0];print(f'inner XOR: PASS 0x{x:08x}')
  po,pit,bit,rf=parse4(f); pid,ro,rs,_,_=rf
- root=f[ro:ro+rs]
- assert root==er
+ root=f[ro:ro+rs]; assert root==er
  print(f'BIT/PITIT/rootfs: PASS rootfs_off=0x{ro:x} rootfs_size={rs} rootfs_sha={sha(root)}')
  with tempfile.TemporaryDirectory() as td:
   rp=Path(td)/'rootfs.bin';rp.write_bytes(root)
-  bdp=subprocess.check_output([rdsquashfs,'-c','usr/local/bin/bdpprog',str(rp)])
-  assert bdp==eb;print('final bdpprog exact candidate: PASS',sha(bdp))
-  drv=subprocess.check_output([rdsquashfs,'-c','lib/modules/2.6.35/BDP/bdpdrv.ko',str(rp)])
-  print('final bdpdrv.ko SHA',sha(drv))
-  heart=subprocess.check_output([rdsquashfs,'-c','res/demo_sound/Heartily Demo.mp3',str(rp)])
-  print('Heartily Demo SHA',sha(heart))
+  def cat(path): return subprocess.check_output([rdsquashfs,'-c',path,str(rp)])
+  bdp=cat('usr/local/bin/bdpprog'); assert bdp==eb
+  print('final bdpprog exact candidate: PASS',sha(bdp))
+  wrapper=cat('bin/franktel'); assert wrapper==WRAPPER
+  print('/bin/franktel wrapper exact: PASS')
+  tel=cat('usr/sbin/telnetd'); assert sha(tel)==OFFICIAL_TELNETD_SHA256
+  print('original Sony/BusyBox telnetd unchanged: PASS',sha(tel))
+  drv=cat('lib/modules/2.6.35/BDP/bdpdrv.ko'); assert sha(drv)==OFFICIAL_BDPDRV_SHA256
+  heart=cat('res/demo_sound/Heartily Demo.mp3'); assert sha(heart)==HEARTILY_SHA256
+  print('official bdpdrv.ko + Heartily Demo: PASS')
   desc=subprocess.check_output([rdsquashfs,'-d','-p','/tmp/root',str(rp)],text=True)
-  assert 'slink telnetd 0777 0 0 /usr/sbin/telnetd' in desc
+  assert 'file bin/franktel 0755 0 0 ' in desc
+  assert 'slink telnetd 0777 0 0 /usr/sbin/telnetd' not in desc
   assert 'slink bin/t 0777 0 0 /usr/sbin/telnetd' not in desc
-  print('/telnetd symlink: PASS; stale /bin/t absent')
+  # Exact patch boundary safety: known 16-byte hook, wrapper command wholly inside
+  # Sony's original 19-byte allocation, adjacent diagnostic string untouched.
+  assert bdp[0x00A9F9B0:0x00A9F9BC].hex()=='1f402de9b6d115eb9afa12ea'
+  assert bdp[0x00F5E424:0x00F5E428].hex()=='6105edea'
+  p=0x01715C26
+  assert bdp[p:p+15]==b'/bin/franktel &'
+  assert bdp[p+15:p+20]==b'\0'*5
+  assert bdp[p+20:p+39]==b'telnetd invoked ok\0'
+  print('hook/string-slot/adjacent-log boundary: PASS')
  print('ZIP SHA',sha(zpath.read_bytes()),'size',zpath.stat().st_size)
  print('INDEPENDENT AUDIT: PASS')
 if __name__=='__main__':
