@@ -1,7 +1,11 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <ucontext.h>
+#include <unistd.h>
 
 #define LIBX2_DEFAULT "/usr/local/lib/libX2.so"
 #define XIF_STATIC_SERVICE_LIST 1U
@@ -23,6 +27,91 @@ struct api {
     fn_info_function_get info_function_get;
 };
 
+static volatile const char *g_stage = "startup";
+static volatile uintptr_t g_libx2_base = 0;
+
+static size_t safe_len(const char *s) {
+    size_t n = 0;
+    if (!s) return 0;
+    while (s[n]) n++;
+    return n;
+}
+
+static void safe_write_str(const char *s) {
+    if (!s) return;
+    (void)write(STDERR_FILENO, s, safe_len(s));
+}
+
+static void safe_write_hex(const char *label, uintptr_t value) {
+    static const char hex[] = "0123456789abcdef";
+    char buf[2 + (sizeof(uintptr_t) * 2) + 1];
+    size_t i;
+
+    safe_write_str(label);
+    buf[0] = '0';
+    buf[1] = 'x';
+    for (i = 0; i < sizeof(uintptr_t) * 2; i++) {
+        unsigned int shift = (unsigned int)((sizeof(uintptr_t) * 2 - 1 - i) * 4);
+        buf[2 + i] = hex[(value >> shift) & 0xfU];
+    }
+    buf[2 + sizeof(uintptr_t) * 2] = '\n';
+    (void)write(STDERR_FILENO, buf, sizeof(buf));
+}
+
+static void crash_handler(int sig, siginfo_t *si, void *ctxv) {
+    ucontext_t *uc = (ucontext_t *)ctxv;
+    uintptr_t pc = 0;
+    uintptr_t lr = 0;
+    uintptr_t sp = 0;
+    uintptr_t fault = si ? (uintptr_t)si->si_addr : 0;
+    uintptr_t base = g_libx2_base;
+
+#if defined(__arm__)
+    if (uc) {
+        pc = (uintptr_t)uc->uc_mcontext.arm_pc;
+        lr = (uintptr_t)uc->uc_mcontext.arm_lr;
+        sp = (uintptr_t)uc->uc_mcontext.arm_sp;
+    }
+#endif
+
+    safe_write_str("\nGATE_A_CRASH_CAUGHT\n");
+    safe_write_hex("CRASH_SIGNAL=", (uintptr_t)sig);
+    safe_write_str("CRASH_STAGE=");
+    safe_write_str((const char *)g_stage);
+    safe_write_str("\n");
+    safe_write_hex("CRASH_ADDR=", fault);
+    safe_write_hex("CRASH_PC=", pc);
+    safe_write_hex("CRASH_LR=", lr);
+    safe_write_hex("CRASH_SP=", sp);
+    safe_write_hex("LIBX2_BASE=", base);
+    if (base && pc >= base)
+        safe_write_hex("CRASH_LIBX2_OFFSET=", pc - base);
+    if (base && lr >= base)
+        safe_write_hex("CRASH_LR_LIBX2_OFFSET=", lr - base);
+    safe_write_str("GATE_A_CRASH_END\n");
+    _exit(128 + sig);
+}
+
+static int install_crash_handlers(void) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = crash_handler;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = SA_SIGINFO;
+
+    if (sigaction(SIGSEGV, &sa, NULL) != 0) return -1;
+    if (sigaction(SIGBUS,  &sa, NULL) != 0) return -1;
+    if (sigaction(SIGILL,  &sa, NULL) != 0) return -1;
+    if (sigaction(SIGABRT, &sa, NULL) != 0) return -1;
+    return 0;
+}
+
+static void set_stage(const char *stage) {
+    g_stage = stage;
+    printf("STAGE=%s\n", stage);
+    fflush(stdout);
+}
+
 static void *need_sym(void *h, const char *name) {
     dlerror();
     void *p = dlsym(h, name);
@@ -41,28 +130,39 @@ static int load_api(struct api *a, const char *path) {
 
     /*
      * libX2.so was built as a bdpprog sibling dependency and contains PLT
-     * references to host-provided libraries (for example SQLite/graphics)
-     * that are not listed in libX2.so's own DT_NEEDED set.  The Gate A Info
-     * path does not use those unrelated subsystems.  RTLD_LAZY therefore
-     * matches the narrow standalone-client use: resolve only symbols that are
-     * actually called, while keeping libX2 global for its generated stubs.
+     * references to host-provided libraries that are not all listed in its
+     * own DT_NEEDED set. Gate A uses only the Info/XIF path, so lazy binding
+     * avoids resolving unrelated Sony UI/media imports at dlopen time.
      */
+    set_stage("DLOPEN_LIBX2");
     a->h = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
     if (!a->h) {
         fprintf(stderr, "DLOPEN_FAIL %s: %s\n", path, dlerror());
         return -1;
     }
+    printf("DLOPEN_OK handle=%p\n", a->h);
 
 #define LOAD(field, name) do { \
     a->field = (void *)need_sym(a->h, name); \
     if (!a->field) return -1; \
 } while (0)
+    set_stage("DLSYM_XIF_API");
     LOAD(initialize, "_ZN4xXIF10initializeEv");
     LOAD(finalize, "_ZN4xXIF8finalizeEv");
     LOAD(getif_info, "_ZN4xXIF5GetIFI14xXIF_CStubInfoEEiPKcPPT_P18xXIF_CErrorHandlerj");
     LOAD(release_if, "_ZN4xXIF9ReleaseIFEP10xXIF_CStub");
     LOAD(info_function_get, "_ZN14xXIF_CStubInfo27info_function_of_syscon_getEP18XIF_FunctionStatusPi");
 #undef LOAD
+
+    Dl_info di;
+    memset(&di, 0, sizeof(di));
+    if (dladdr((void *)a->initialize, &di) != 0 && di.dli_fbase) {
+        g_libx2_base = (uintptr_t)di.dli_fbase;
+        printf("LIBX2_BASE=%p\n", di.dli_fbase);
+    }
+    printf("XIF_INIT_PTR=%p\n", (void *)a->initialize);
+    printf("GETIF_INFO_PTR=%p\n", (void *)a->getif_info);
+    fflush(stdout);
     return 0;
 }
 
@@ -74,7 +174,11 @@ static const char *function_name(int fn) {
 
 static int read_function(struct api *a, int *fn) {
     void *info = NULL;
+
+    set_stage("GETIF_INFO");
     int rc = a->getif_info("Info", &info, NULL, XIF_STATIC_SERVICE_LIST);
+    printf("GETIF_INFO_RETURN rc=%d ptr=%p\n", rc, info);
+    fflush(stdout);
     if (rc != 0 || !info) {
         fprintf(stderr, "GETIF_INFO_FAIL rc=%d ptr=%p\n", rc, info);
         return 20;
@@ -82,8 +186,16 @@ static int read_function(struct api *a, int *fn) {
 
     int value = -1;
     int server_rc = -9999;
+    set_stage("INFO_FUNCTION_GET");
     int xif_rc = a->info_function_get(info, &value, &server_rc);
+    printf("INFO_FUNCTION_GET_RETURN xif=%d server=%d value=%d\n",
+           xif_rc, server_rc, value);
+    fflush(stdout);
+
+    set_stage("RELEASE_INFO");
     int release_rc = a->release_if(info);
+    printf("RELEASE_INFO_RETURN rc=%d\n", release_rc);
+    fflush(stdout);
 
     if (release_rc != 0)
         fprintf(stderr, "RELEASE_INFO_WARN rc=%d\n", release_rc);
@@ -114,10 +226,19 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (install_crash_handlers() != 0) {
+        fprintf(stderr, "CRASH_HANDLER_INSTALL_FAIL\n");
+        return 3;
+    }
+    printf("GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR\n");
+
     struct api a;
     if (load_api(&a, lib) != 0) return 10;
 
+    set_stage("XIF_INITIALIZE");
     int init_rc = a.initialize();
+    printf("XIF_INITIALIZE_RETURN rc=%d\n", init_rc);
+    fflush(stdout);
     if (init_rc != 0) {
         fprintf(stderr, "XIF_INIT_FAIL rc=%d\n", init_rc);
         dlclose(a.h);
@@ -127,9 +248,14 @@ int main(int argc, char **argv) {
     int fn = -1;
     int rc = read_function(&a, &fn);
 
+    set_stage("XIF_FINALIZE");
     int fin_rc = a.finalize();
+    printf("XIF_FINALIZE_RETURN rc=%d\n", fin_rc);
+    fflush(stdout);
     if (fin_rc != 0)
         fprintf(stderr, "XIF_FINALIZE_WARN rc=%d\n", fin_rc);
+
+    set_stage("DLCLOSE_LIBX2");
     dlclose(a.h);
 
     if (rc != 0) return rc;
