@@ -37,8 +37,17 @@ static void *need_sym(void *h, const char *name) {
 static int load_api(struct api *a, const char *path) {
     memset(a, 0, sizeof(*a));
     printf("LIBX2=%s\n", path);
+    printf("LIBX2_BINDING=LAZY\n");
 
-    a->h = dlopen(path, RTLD_NOW | RTLD_GLOBAL);
+    /*
+     * libX2.so was built as a bdpprog sibling dependency and contains PLT
+     * references to host-provided libraries (for example SQLite/graphics)
+     * that are not listed in libX2.so's own DT_NEEDED set.  The Gate A Info
+     * path does not use those unrelated subsystems.  RTLD_LAZY therefore
+     * matches the narrow standalone-client use: resolve only symbols that are
+     * actually called, while keeping libX2 global for its generated stubs.
+     */
+    a->h = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
     if (!a->h) {
         fprintf(stderr, "DLOPEN_FAIL %s: %s\n", path, dlerror());
         return -1;
