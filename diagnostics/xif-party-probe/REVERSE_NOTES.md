@@ -124,19 +124,13 @@ Info      index 21  identity 0.0  communication_type 1  endpoint STAR
 
 So the standalone backend can remain a client of the already-running `bdpprog`, leaving Sony ownership of playback/MPC intact.
 
-## Lifecycle-only probe gate
+## Future lifecycle probe (Gate B bench)
 
-`frank_xif_party_probe` intentionally contains **no PCM injection call** yet.
+`frank_xif_party_probe` intentionally contains **no PCM injection call**.
 
-Read-only default:
+It can acquire `Info`, `Playback` and `Party`, configure PARTY to 44.1 kHz, start a listener only while the function is AUDIO(9), re-read the source and issue the native `PARTY STOP(0)` path.
 
-```sh
-./frank_xif_party_probe status
-```
-
-Active commands require `--active`; `guarded-start` refuses unless the current official Syscon function is AUDIO(9), starts PARTY at 44.1 kHz, immediately re-reads the function, and performs native `PARTY STOP(0)` rollback if the source changed.
-
-Corrected CI run `34673504112` passed. Exact generated probe:
+Corrected lifecycle build CI run `34673504112` passed. Exact generated probe:
 
 ```text
 SHA256 33e075ce14c87a8afccc5b8f806cf34fe41ea8b39c10882aa2364207f7e8b2d3
@@ -149,11 +143,45 @@ default libX2 path: /usr/local/lib/libX2.so
 
 The artifact was independently unpacked after CI and the internal `.sha256` matched byte-for-byte. The build gate explicitly fails if either the stale `/usr/lib/libX2.so` path or `req_party_output_samples_directly` appears in the lifecycle-only binary.
 
+**Important:** this lifecycle binary is not the Gate A runtime artifact and is not yet approved for Gate B physical use. Its successful `guarded-start` path currently leaves PARTY running until a separate stop command. Before Gate B, it must be changed to a self-contained:
+
+```text
+start -> verify source -> stop -> verify source
+```
+
+cycle.
+
+## Dedicated read-only Gate A
+
+Gate A now uses the separate source:
+
+```text
+frank_xif_gateA_status.c
+```
+
+That binary acquires only the `Info` XIF interface and reads `info_function_of_syscon_get()`. It contains no `Party`, `Playback`, start, stop, sample-rate or PCM-send capability.
+
+Dedicated workflow:
+
+```text
+.github/workflows/frank-xif-gateA-status.yml
+```
+
+Current CI identity at the documentation pause point:
+
+```text
+GitHub Actions run 34673691815
+artifact id 10292135270
+artifact ZIP digest sha256:72a8ca79876fa63dcf5a317f9306f04ad6200dd2995b127ca6def9aa6021ab44
+```
+
+Build/static audit: **PASS**. Independent post-download ELF/hash audit and physical runtime: **NOT YET EXECUTED**.
+
 ## Current conclusion
 
 Static architecture gate: **PASS** for using PARTY as a software producer inside native AudioIn playback while avoiding the RCA/other physical-input switch.
 
-Runtime Gate A (`status`, read-only): **NOT YET EXECUTED**.
+Runtime Gate A (dedicated read-only XIF FunctionStatus): **NOT YET EXECUTED**.
 
 Runtime Gate B (PARTY lifecycle, no PCM): **NOT YET EXECUTED**.
 
