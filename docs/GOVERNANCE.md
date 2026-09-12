@@ -37,19 +37,30 @@ A new session should not require the user to bring chats 03/04/05 again. Read `R
 9. Never copy offsets/ABIs to another firmware/device without revalidation.
 10. Keep the current gate narrow. Do not combine lifecycle, PCM feed and product-quality validation into one first test.
 
-## Risk levels
+## Operational authority
 
-### GREEN
+The former GREEN / YELLOW / RED zoning belonged to the old multi-agent DeepSeek/Cherry orchestration and is deliberately **not** part of the current process.
 
-Static reverse, documentation, CI/build work, source patches, artifact hashing and read-only/non-persistent discriminating probes.
+ChatGPT has standing authority to proceed autonomously with normal engineering work that is reversible or non-persistent, including:
 
-### YELLOW
+- static reverse and binary analysis;
+- documentation;
+- source changes and refactors;
+- CI/build workflows;
+- hashes and artifact audits;
+- read-only inspection;
+- narrow non-persistent probes whose failure mode is understood and does not write persistent device state.
 
-Unexpected or contradictory result. Stop, preserve output, inspect the evidence and add instrumentation before changing architecture.
+Stop and obtain explicit operator authorization before actions that can persistently alter or materially endanger the Frank, including:
 
-### RED
+- firmware flashing or installing a new firmware image;
+- NAND/MTD/UBI writes or destructive filesystem operations;
+- bootloader/fast-init persistent writes not already covered by an explicitly approved procedure;
+- soldering or hardware modification;
+- destructive recovery steps;
+- any action whose rollback is not clear from current evidence.
 
-Flash/NAND/UBI writes, destructive recovery work, soldering/hardware change, or broad ABI changes that can destabilize the running Sony software. Require explicit operator authorization and rollback plan.
+An unexpected result in ordinary engineering work is not a separate “zone”: preserve the output, reassess the hypothesis and do not escalate to a more invasive action merely to force progress.
 
 ## Documentation transaction rule
 
