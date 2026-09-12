@@ -53,37 +53,62 @@ The feeder workflows are **not** current product architecture.
 
 ### Primary reverse/probe directory
 
-- `diagnostics/xif-party-probe/REVERSE_NOTES.md` — detailed static anchors across `bdpprog`, `liblp.so`, `bdpdrv.ko` and `libX2.so`.
-- `diagnostics/xif-party-probe/frank_xif_party_probe.c` — lifecycle-capable XIF probe bench source; not Gate A runtime artifact.
-- `diagnostics/xif-party-probe/README.md` — scope/invariants for the lifecycle probe.
+- `diagnostics/xif-party-probe/REVERSE_NOTES.md` — detailed static anchors across `bdpprog`, `liblp.so`, `bdpdrv.ko` and `libX2.so`, including the exact generated `GetIF<>` construction/cleanup pattern.
+- `diagnostics/xif-party-probe/frank_xif_party_probe.c` — lifecycle-capable Gate B bench source; not Gate A runtime artifact.
+- `diagnostics/xif-party-probe/README.md` — current Gate B lifecycle invariants and execution boundary.
 
-### Dedicated read-only Gate A
+### Dedicated read-only Gate A — CURRENT NEXT PHYSICAL GATE
 
 - `diagnostics/xif-party-probe/frank_xif_gateA_status.c` — physically read-only FunctionStatus probe source.
-- `.github/workflows/frank-xif-gateA-status.yml` — **CURRENT** build/audit workflow for Gate A; rejects active PARTY/Playback/sample references.
+- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md` — operator documentation packaged with Gate A.
+- `.github/workflows/frank-xif-gateA-status.yml` — current build/audit workflow; rejects active PARTY/Playback/sample references.
 
-At the current pause point:
+Accepted Gate A build:
 
 ```text
-Gate A CI run: 34673691815
-artifact id: 10292135270
-artifact ZIP digest: sha256:72a8ca79876fa63dcf5a317f9306f04ad6200dd2995b127ca6def9aa6021ab44
-runtime: NOT YET EXECUTED
+CI run:      34676384918
+artifact id: 10292128210
+ZIP SHA256:  1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+ELF SHA256:  071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+runtime:     NOT YET EXECUTED
 ```
 
-### Lifecycle build audit
+Independent post-download audit passed. Current Drive handoff:
 
-- `.github/workflows/frank-xif-party-probe.yml` — ARMv6/glibc-compatible build and lifecycle-probe audit.
+```text
+Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
+frank_xif_gateA_status_2026-09-12.zip
+Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
+```
 
-This is **bench infrastructure / future Gate B**, not current runtime authorization.
+The earlier CI package from run `34673691815` / artifact `10292135270` is **SUPERSEDED as an operator package** because it included the lifecycle bench README even though its ELF was status-only and safe. Do not use that old package for Gate A.
+
+### Gate B lifecycle build — BUILT/AUDITED, RUNTIME BLOCKED
+
+- `.github/workflows/frank-xif-party-probe.yml` — ARMv6/glibc-compatible build and lifecycle audit.
+- `diagnostics/xif-party-probe/frank_xif_party_probe.c` — self-contained AUDIO guard -> 44.1 -> start -> verify -> stop -> verify cycle.
+
+Current independently audited Gate B build:
+
+```text
+CI run:      34676624178
+artifact id: 10292353007
+ZIP SHA256:  b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+ELF SHA256:  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
+runtime:     NOT AUTHORIZED / NOT EXECUTED
+```
+
+Audit confirms ARMv6/EABI5/soft-float, `GLIBC_2.4` only, self-contained normal stop/source-after-stop markers and absence of both direct/shared PARTY PCM submission APIs.
+
+The Gate B artifact stays in GitHub Actions until Gate A runtime passes; it is deliberately not placed in the operator transfer folder yet.
 
 ## Workflow status summary
 
 ```text
-CURRENT NEXT GATE
+CURRENT NEXT PHYSICAL GATE
   frank-xif-gateA-status.yml
 
-FUTURE / BENCH
+BUILT / BLOCKED UNTIL GATE A PASS
   frank-xif-party-probe.yml
 
 VALIDATED SUPPORTING EVIDENCE
@@ -105,7 +130,7 @@ Do not infer project state merely by browsing workflow filenames; consult `docs/
 
 Exact Sony binaries, firmware images, rootfs dumps and other large/proprietary artifacts remain outside Git and are delivered through Google Drive when needed. Their relevant SHA-256/Build ID must be recorded in the reverse note or canonical state that consumes them.
 
-The repository should never depend on the Drive folder layout as a documentation structure.
+The repository should not depend on the Drive folder layout as its source of truth; `docs/ARCHIVE_INDEX.md` provides stable IDs for historical raw material when needed.
 
 ## Historical Cherry/DeepSeek evidence
 
