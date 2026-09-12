@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/frank-xif-party-probe.yml'
-      - 'diagnostics/xif-party-probe/**'
+      - 'diagnostics/xif-party-probe/frank_xif_party_probe.c'
+      - 'diagnostics/xif-party-probe/README.md'
   workflow_dispatch:
 
 jobs:
