@@ -180,16 +180,16 @@ The old successful `guarded-start` behavior that left PARTY running until a sepa
 
 A separately explicit `--active emergency-stop` command exists only as recovery bench functionality; it is not part of the normal Gate B acceptance path.
 
-Current audited build:
+Final CI after workflow-trigger cleanup:
 
 ```text
-GitHub Actions run 34676624178
-artifact id 10292353007
-ZIP SHA256 b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+GitHub Actions run 34677050588
+artifact id 10292877505
+ZIP SHA256 ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
 ELF SHA256 1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
 ```
 
-Independent post-download audit confirmed ARMv6/EABI5/soft-float, interpreter `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, required start/verify/stop/verify markers, rollback stop path, and absence of both direct/shared PARTY PCM submission APIs.
+The ELF is byte-for-byte identical to the previously independently audited lifecycle executable. Audit confirms ARMv6/EABI5/soft-float, interpreter `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, required start/verify/stop/verify markers, rollback stop path, and absence of both direct/shared PARTY PCM submission APIs.
 
 Runtime Gate B remains **NOT AUTHORIZED / NOT EXECUTED** until Gate A passes.
 
@@ -209,22 +209,22 @@ Dedicated workflow:
 .github/workflows/frank-xif-gateA-status.yml
 ```
 
-The first status-only CI build (`run 34673691815`, artifact `10292135270`) produced a technically correct read-only ELF, but independent package audit found that its ZIP mistakenly contained the lifecycle bench `README.md`. Its ELF was safe; the **package is SUPERSEDED as an operator handoff** because its documentation described the wrong tool.
+The status-only ELF remained byte-identical across packaging corrections. The final operator package adds a self-contained runbook without altering the executable.
 
-The workflow was corrected to package `GATE_A_STATUS_README.md` as the artifact `README.md`.
-
-Accepted rebuild:
+Final accepted operator build:
 
 ```text
-GitHub Actions run 34676384918
-artifact id 10292128210
-ZIP SHA256 1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+GitHub Actions run 34677160780
+artifact id 10292054197
+ZIP SHA256 1f1db7418799c31a5020320876048c8a15397cd187d137f31e8bed95a62d2f9e
 ELF SHA256 071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
 ```
 
-Independent post-download audit confirmed ARMv6/EABI5/soft-float, `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, correct `/usr/local/lib/libX2.so` path, matching bundled hash/README, and absence of Party/Playback/lifecycle/PCM capability.
+Independent post-download audit confirms ARMv6/EABI5/soft-float, `/lib/ld-linux.so.3`, only `libc.so.6` + `libdl.so.2`, `GLIBC_2.4` only, correct `/usr/local/lib/libX2.so` path, matching bundled hash, and absence of Party/Playback/lifecycle/PCM capability.
 
-Current operator handoff:
+The bundled README now also contains the complete operator procedure: dynamic `/mnt/*` USB discovery, exact-one-candidate guard, read-only libX2 precheck, TV observation, manual source change, AUDIO observation, expected outputs and abort conditions.
+
+Current operator handoff, overwritten in place so its Drive ID remains stable:
 
 ```text
 Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
