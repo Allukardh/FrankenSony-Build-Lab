@@ -53,6 +53,10 @@ jobs:
           file frank_xif_gateA_status | grep -F 'ARM'
           strings frank_xif_gateA_status | grep -F '/usr/local/lib/libX2.so'
           strings frank_xif_gateA_status | grep -F 'LIBX2_BINDING=LAZY'
+          strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR'
+          strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_CAUGHT'
+          strings frank_xif_gateA_status | grep -F 'CRASH_LIBX2_OFFSET='
+          strings frank_xif_gateA_status | grep -F 'STAGE=XIF_INITIALIZE'
           strings frank_xif_gateA_status | grep -F 'GATE_A_STATUS_PASS'
           strings frank_xif_gateA_status | grep -F 'FRANK_FUNCTION=%d'
 
@@ -61,15 +65,17 @@ jobs:
             exit 1
           fi
 
-          # Gate A v2 must use lazy binding: libX2 carries unrelated host-provided
-          # PLT references that are normally satisfied by bdpprog sibling deps.
           grep -Fq 'RTLD_LAZY | RTLD_GLOBAL' frank_xif_gateA_status.c
           if grep -Fq 'RTLD_NOW | RTLD_GLOBAL' frank_xif_gateA_status.c; then
             echo 'FAIL: RTLD_NOW regression would eagerly resolve unrelated host symbols' >&2
             exit 1
           fi
 
-          # Gate A must be physically incapable of starting/configuring/stopping PARTY or sending samples.
+          grep -Fq 'sigaction(SIGSEGV' frank_xif_gateA_status.c
+          grep -Fq 'uc->uc_mcontext.arm_pc' frank_xif_gateA_status.c
+          grep -Fq 'CRASH_LIBX2_OFFSET=' frank_xif_gateA_status.c
+
+          # Gate A must remain physically incapable of PARTY lifecycle or PCM.
           for forbidden in \
             'Party' \
             'Playback' \
