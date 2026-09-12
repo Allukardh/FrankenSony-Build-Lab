@@ -2,12 +2,13 @@
 
 **Canonical scope:** current ChatGPT-led engineering process.  
 **Device:** Sony BDV-E2100 “Frank”.  
-**Installed device state:** custom M16.R.0260 (**LEGACY-UNAUDITED**).  
-**Trusted static baseline:** exact official M16.R.0257 binaries/modules plus independently revalidated runtime evidence.  
+**Installed device state before next physical test:** custom M16.R.0260 (**LEGACY-UNAUDITED**).  
+**Trusted binary baseline:** exact archived Sony M16.R.0257 artifacts plus independently revalidated runtime evidence.  
+**Offline-built clean updater:** M16.R.0258 metadata carrying a M16.R.0257-derived runtime plus only persistent direct-root telnet.  
 **Product goal:** AirPlay Classic through the native Sony audio path, exclusively on user-selected AUDIO.  
-**Active gate now:** replace the legacy-unaudited 0260 engineering baseline with a clean official-0257-derived firmware carrying only persistent direct-root telnet.
+**Active gate now:** perform the normal Sony UI/CD update with the independently audited clean-baseline artifact and pass root + key-debug cold-boot acceptance before Gate A v5 resumes.
 
-> This is the restart point. In a new session read this file, then the latest `docs/worklog/` entry. Do not jump directly to Gate A v5 until the clean-baseline gate below is complete.
+> Restart point: read this file, then `docs/worklog/2026-09-12-clean-baseline-build-pass.md`. The offline build/audit is complete. Do not return to AirPlay Gate A until the clean baseline physically passes on Frank.
 
 ## 1. Closed product-level results
 
@@ -31,7 +32,7 @@ Do not reopen Classic protocol/mDNS/TLS/PIN/Apple-Challenge hypotheses without c
 
 ### EffectSound/AudMix — LAB PASS, PRODUCT SUPERSEDED
 
-**[PHYSICAL✓] [SUPERSEDED]** EffectSound can carry PCM but does not behave like a native source under Sony SOUND EFFECT/speaker processing. It is laboratory evidence only, not final AirPlay ingress.
+**[PHYSICAL✓] [SUPERSEDED]** EffectSound can carry PCM but does not behave like a native source under Sony SOUND EFFECT/speaker processing. It remains laboratory evidence only.
 
 Golden reference:
 
@@ -77,7 +78,7 @@ FunctionStatus 9 = AUDIO
 
 No automatic source switching. Outside AUDIO, future backend code must not make AirPlay audible and must not accumulate stale PCM for a later burst.
 
-The intended native architecture is:
+Target architecture:
 
 ```text
 AUDIO selected manually
@@ -91,57 +92,13 @@ TV/ARC/optical must remain isolated while AirPlay is connected in the background
 
 ## 4. Standalone XIF investigation — CLOSED AS SIMPLE PROCESS MODEL
 
-Correct Sony client library path:
+Correct Sony client library:
 
 ```text
 /usr/local/lib/libX2.so
 ```
 
-Static registry/API reverse remains useful, but an arbitrary independent process cannot initialize `libX2.so` as if it were Sony's already initialized `bdpprog` host.
-
-### Gate A v1
-
-Real TV run with eager binding:
-
-```text
-DLOPEN_FAIL ... undefined symbol: sqlite3_bind_int
-RC=10
-```
-
-### Gate A v2
-
-`RTLD_LAZY | RTLD_GLOBAL` crossed the loader but entered XIF initialization and segfaulted:
-
-```text
-STAGE=XIF_INITIALIZE
-Segmentation fault
-RC=139
-```
-
-### Gate A v3
-
-Physical mapping proved:
-
-```text
-LIBX2_BASE=0x40163000
-XIF_INIT_PTR=0x4048f92c
-0x4048f92c - 0x40163000 = 0x0032C92C
-```
-
-`0x0032C92C` is exactly static `xXIF::initialize()` in the M16.R.0257 `libX2.so`.
-
-### Gate A v4 host-boundary diagnostic — PHYSICAL PASS
-
-Accepted artifact:
-
-```text
-CI run        34702719216
-artifact      10300334959
-ZIP SHA256    23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
-ELF SHA256    6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
-```
-
-Real Frank reached:
+Gate A v4 physically reached the predicted genuine host-runtime boundary without crashing:
 
 ```text
 STAGE=XIF_INITIALIZE
@@ -152,13 +109,18 @@ HOST_RUNTIME_RC=90
 RC=90
 ```
 
-**[PHYSICAL✓] diagnostic PASS:** no crash; the exact predicted genuine `bdpprog` host boundary was reached. `RC=90` is the probe's deliberate stop, not a Sony error.
+Accepted v4 artifact:
 
-Decision: **do not extend the standalone-XIF shim** and do not invent `sRM`/`sMsg` semantics.
+```text
+CI run        34702719216
+artifact      10300334959
+ZIP SHA256    23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+ELF SHA256    6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
+```
 
-Detailed architecture note: `docs/airplay/HOST_CONTEXT_BRIDGE.md`.
+Decision: do not extend the standalone-XIF shim and do not invent `sRM`/`sMsg` semantics. See `docs/airplay/HOST_CONTEXT_BRIDGE.md`.
 
-## 5. Direct FunctionStatus surface and Gate A v5
+## 5. Direct FunctionStatus / Gate A v5
 
 Official M16.R.0257 `bdpprog` exports:
 
@@ -171,29 +133,13 @@ d_rw_registry                              0x00795C58
 d_ifcon_set_function_syscon                0x00798A54
 ```
 
-A safer replacement Gate A was therefore designed around one-byte read-only observation of `_u1_Func_Status`.
-
-### v5 design — BUILD/SOURCE READY, RUNTIME ON HOLD
-
-Repository source:
+Gate A v5 is source/build ready and read-only:
 
 ```text
 diagnostics/function-status-probe/frank_func_status_mem.c
 diagnostics/function-status-probe/README.md
 .github/workflows/frank-func-status-v5.yml
 ```
-
-v5:
-
-1. finds exactly one running `bdpprog`;
-2. opens `/proc/<pid>/exe` read-only;
-3. validates ELF32 little-endian ARM `ET_EXEC`;
-4. parses the running executable's own `SHT_SYMTAB`;
-5. resolves exactly one `_u1_Func_Status` dynamically;
-6. verifies a readable mapping;
-7. opens `/proc/<pid>/mem` with `O_RDONLY`;
-8. reads exactly one byte;
-9. reports TV=4, AUDIO=9 or OTHER.
 
 Safety invariants:
 
@@ -203,129 +149,220 @@ PTRACE_USAGE=NONE
 HARDCODED_STATUS_ADDRESS=NONE
 ```
 
-No XIF, Party, Playback or PCM capability is present.
+It resolves `_u1_Func_Status` from the running executable's own symbol table and reads one byte from `/proc/<pid>/mem` O_RDONLY.
 
-**Do not run v5 on the current legacy 0260.** The project deliberately paused runtime Gate A after identifying the installed executable as an unaudited third variant and chose a clean-baseline reset first.
+**Runtime remains blocked until the clean-baseline physical acceptance gate passes.**
 
-## 6. Installed M16.R.0260 identity — reason for the pivot
+## 6. Why the legacy M16.R.0260 was rejected
 
-On the real Frank the same executable bytes were observed through all three paths:
+Real Frank currently exposes the same legacy executable through:
 
 ```text
 /usr/local/bin/bdpprog
 /mnt/rootfs_normal/usr/local/bin/bdpprog
-/proc/756/exe
+/proc/<pid>/exe
 ```
 
-MD5:
+Legacy installed MD5:
 
 ```text
 9ef93a4d6008baab837c77423dadfb1b
 ```
 
-This does not match either audited known binary:
+Audited official M16.R.0257 `bdpprog`:
 
 ```text
-Official M16.R.0257 bdpprog
 MD5    d8be7d03760d3fdf8b85c08fb50ad163
 SHA256 4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
-
-Historical preserved 16-byte telnet patch
-MD5    f62c07a4f95ac52c88c10dd9108c473a
-SHA256 8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
 ```
 
-Therefore the current 0260 `bdpprog` is a third **LEGACY-UNAUDITED** variant. The earlier plan to continue using 0260 merely as an access environment is superseded by the clean-baseline decision below.
+The installed 0260 was recovered as a historical `rootfs_v2` variant containing the valid 16-byte telnet hook plus the old overlong telnet-command corruption. It is therefore retained only as legacy evidence, not as a trusted engineering baseline.
 
-## 7. ACTIVE GATE — clean official M16.R.0257-derived baseline
+## 7. Clean baseline — OFFLINE BUILD/AUDIT PASS
 
-The operator explicitly chose to move now to a baseline controlled entirely by the current project rather than defer the legacy firmware cleanup until after AirPlay.
-
-Target:
+The operator approved a baseline controlled completely by the current project:
 
 ```text
-official M16.R.0257
-+ persistent telnet root only
+Sony M16.R.0257-derived runtime
++ persistent telnet root
 + direct root shell
 + no username/password prompt
-+ no unrelated legacy modifications
++ no unrelated legacy changes
 ```
 
-The clean baseline must not inherit, unless independently reimplemented later:
+### 7.1 Root delta
+
+A rootfs startup-script path was preferred initially, but no guaranteed startup hook in `rootfs_normal_1` was proven without expanding scope into proprietary initrd orchestration. The operator approved the historically proven `bdpprog` fallback.
+
+The clean `bdpprog` is regenerated from the exact official binary with strict preimage validation:
 
 ```text
-key-debug experiments
-Sony hosts/endpoint blocking
-region-free changes
-fast_init_param / Force UPG changes
-other accumulated 0258/0259/0260 experiments
+12-byte trampoline/cave at file offset 0x00A9F9B0
+4-byte main branch         file offset 0x00F5E424
 ```
 
-### Minimal telnet implementation candidate
-
-Historical review independently confirmed the preserved telnet hook changes only 16 bytes of `bdpprog` code: a four-byte branch at `main` plus a 12-byte trampoline/cave.
-
-To avoid the historical overlong telnet string patch, the current design candidate is exact-length:
+The original 19-byte command:
 
 ```text
-original command (19 bytes)
 /usr/sbin/telnetd &
+```
 
-candidate replacement (19 bytes)
+is replaced without growth by:
+
+```text
 /bin/t -l /bin/sh &
+```
 
-rootfs addition
+and the rootfs contains:
+
+```text
 /bin/t -> /usr/sbin/telnetd
 ```
 
-Classification: **[DESIGN / NOT YET REBUILT]**. It must be regenerated from official 0257, audited and fully manifested before acceptance.
-
-### Update method — fixed operational boundary
-
-Use the physically proven Sony update path:
+Clean-root `bdpprog` identity:
 
 ```text
-final update package
- -> burn to CD
- -> start update through the normal Frank UI
+SHA256 6560bda52a63ddd361ec8700033d41914855915d699d8c6302cd78569b08e557
+MD5    3a91fb71d0401629035b0188e316e109
 ```
 
-Do not write NAND/MTD/UBI through telnet as a shortcut.
+Exactly 30 byte positions differ from official: 16 hook bytes plus 14 differing values inside the equal-length command replacement. The historical overlong-string corruption is absent.
 
-The normal UI has historically continued to display M16.R.0257 while DeepSeek-built packages used internally bumped update metadata. That display behavior is not sufficient evidence for updater version semantics.
+### 7.2 SquashFS / MediaTek
 
-Historical archive contains the version/repack chain (`bump_version.py`, Sony/MediaTek repack scripts, 0259/0260 BIN/ID artifacts). Those materials are evidence leads only and must be audited against exact files.
-
-**No `0261` version choice is accepted yet.**
-
-## 8. Exact next action — OFFLINE CLEAN-BASELINE AUDIT/BUILD
-
-No device write is the next action.
-
-Perform, in order:
+The production rebuild favors filesystem semantics/hardlinks over compressed-size similarity.
 
 ```text
-1. identify/hash exact official M16.R.0257 update inputs;
-2. reproduce and validate extraction;
-3. recover/audit the MediaTek and Sony repack steps;
-4. compare the real 0257 -> 0259 -> 0260 version/ID changes;
-5. determine the updater-visible version/checksum semantics;
-6. implement only the minimal persistent-root telnet delta from official 0257;
-7. repack deterministically;
-8. produce a complete manifest/diff explaining every changed byte/file;
-9. choose only the minimum package version proven necessary;
-10. independently audit the final CD package before any flash.
+original rootfs SHA256  b357ee9df8ff369248f3fb050d51b6cb38c7f1fc2d7e86da91f2ec2fa1b674a1
+clean rootfs SHA256     e7d1a79777fb02ce3161b526bf52afe2acc8160268f9478680de05042c09cc6b
+clean rootfs size       77,983,744
 ```
 
-After the operator performs the UI flash, first verify:
+`Heartily Demo.mp3` is preserved. The old MinGW repack deletion is not inherited.
+
+Final MediaTek `4.bin`:
 
 ```text
-telnet <Frank IP>
- -> direct root #
- -> no username/password
+SHA256 fce7e6c05bf3d822087980343503ee4a36b4260880e3581ca376953b2af52260
+size   81,165,360
+rootfs partition id 17
+inner XOR-u32 0x563F7937
+BIT/PITIT/XoRS/SRoX validation PASS
+```
 
-bdpprog/rootfs/modules
- -> exact project-built baseline identities
+### 7.3 Minimum updater metadata version
+
+Fresh reverse of Sony `upg_check_version` proved that the incoming ID version is lexically compared against the compiled current main `M16.R.0257`. Therefore the minimum accepted newer metadata version is:
+
+```text
+M16.R.0258
+```
+
+0261 is unnecessary. Main and motherboard BIN/ID are consistently stamped 0258. Runtime application identity remains 0257-derived.
+
+### 7.4 Final offline-audited updater
+
+```text
+UPDATA_M16R0258_CLEAN_ROOT.zip
+size   107,218,140
+SHA256 211964fbe78dff6edb2aa01ea3a84ae1ad3e6a83be4e5e2b199dae95cdb2da88
+MD5    a5d6fd030413fc08fea17e48f31b611c
+```
+
+Members:
+
+```text
+f8e4599c813a3b61b695889842d2d35edfbab6a04cbaf265f92721df916e703b  UPDATE/MSB16-FW.BIN
+d2da8f5dd50a851a32f20703ef8e4dc998cf3300edb98d2be4741b869455ce92  UPDATE/MSB16-FW.ID
+303c85b29bd99f61a9e4759cc2fe8c8db2ebf8529e4bb56c7411452b68a23706  UPDATE/MSB16-FW_MB.BIN
+52c23ad3db47c72469935b20bb180f90295bf47e9009f088387379f01931374c  UPDATE/MSB16-FW_MB.ID
+```
+
+Independent validator reopened the final ZIP and passed version/checksum/size, outer/inner checksums, BIT/PITIT, exact embedded rootfs, exact clean `bdpprog`, official `bdpdrv.ko`, Heartily Demo and `/bin/t` symlink.
+
+Reproducible tooling:
+
+```text
+patches/clean-baseline/patch_clean_root_telnet.py
+patches/clean-baseline/repack_mtk_clean.py
+patches/clean-baseline/build_clean_sony.py
+patches/clean-baseline/audit_final_independent.py
+patches/clean-baseline/README.md
+```
+
+Detailed evidence: `docs/worklog/2026-09-12-clean-baseline-build-pass.md`.
+
+## 8. Key-debug forensic correction and physical acceptance gate
+
+Historical DeepSeek work caused the serial key-event avalanche during the Force-UPG / `fast_init_param` manipulation era. Later evidence proved that `fast_init_param+0x3E3` itself is **not** a simple persistent key-debug toggle: Force UPG was cleared while the avalanche remained.
+
+Exact M16.R.0257 reverse closes the actual runtime control:
+
+```text
+d_ifcon_set_key_dbg @ 0x007916D0
+rm_set subcommand   0x100
+argument size       1 byte
+0 = OFF
+1 = ON
+```
+
+Sony CLI commands:
+
+```text
+keycheck_on  -> KeySircs Check
+keycheck_fn  -> KeySircs Check Finish
+```
+
+The `keycheck_fn` branch explicitly reaches `d_ifcon_set_key_dbg(0)`. Official `cliprog` sends newline-terminated commands to `/dev/drvcli`.
+
+The clean firmware deliberately retains the official `bdpdrv.ko` unchanged:
+
+```text
+SHA256 d7ca981cf229876da7fd7be88c59cdf1bb144abce0823a357a3ba297b3887905
+```
+
+No printk suppression and no DeepSeek writer-neutralization patch are present.
+
+### Next physical action
+
+Use only the physically proven path:
+
+```text
+final UPDATE package
+ -> burn/prepare through the same proven optical-media procedure
+ -> normal Sony UI update
+```
+
+Do not install by direct NAND/MTD/UBI writes.
+
+After update:
+
+1. Frank must boot/function normally.
+2. Telnet must appear persistently and open directly to root `#` without login/password.
+3. `/usr/local/bin/bdpprog` and `/mnt/rootfs_normal/usr/local/bin/bdpprog` must report MD5 `3a91fb71d0401629035b0188e316e109`.
+4. Observe serial for the old key-debug avalanche.
+5. If avalanche is already absent, make no key-debug change.
+6. If it remains, execute the statically proven Sony OFF path:
+
+```sh
+printf 'keycheck_fn\nquit\n' | /usr/local/bin/cliprog
+```
+
+`keycheck_fn` is **[FIRMWARE✓ / PHYSICAL PENDING]**. Never run `keycheck_on`.
+
+7. After avalanche is absent, perform a true cold AC power cycle and observe serial again.
+8. PASS only if the avalanche remains absent after cold boot.
+9. If it returns, stop. Do not patch `bdpdrv.ko`, suppress prints, or blindly reset NAND; identify the surviving persistent trigger first.
+
+Clean-baseline physical PASS requires:
+
+```text
+normal Sony UI/CD update              PASS
+Frank normal boot/function            PASS
+persistent direct-root telnet         PASS
+clean bdpprog identity                PASS
+official bdpdrv.ko identity           PASS
+key-debug absent after cold AC boot   PASS
 ```
 
 Only then resume Gate A v5:
@@ -335,10 +372,6 @@ TV -> 4
 manual AUDIO selection
 AUDIO -> 9
 ```
-
-Gate B and all PCM work remain blocked until that source guard passes on the clean baseline.
-
-Latest continuity checkpoint: `docs/worklog/2026-09-12-clean-baseline-pivot.md`.
 
 ## 9. Native Sony PARTY service CLI — future Gate B candidate
 
@@ -351,11 +384,9 @@ playback party get_party_state
 playback party party_set_sample_rate
 ```
 
-This remains the preferred Gate B control-plane direction after Gate A, but no PARTY CLI command is authorized/executed by the current gate.
+This remains the preferred Gate B control-plane direction after Gate A. No PARTY CLI command is authorized/executed by the current gate.
 
-## 10. Native USB service CLI — static evidence retained
-
-Fresh reverse reconfirms:
+## 10. Native USB service CLI — retained backup evidence
 
 ```text
 runtime CLI device       /dev/drvcli
@@ -369,21 +400,19 @@ success prompt            USB-CLI Enabled / Command>
 
 Historical exact M16.R.0257 evidence additionally supports 115200 8N1, no RTS/CTS, noncanonical/no-echo, `VMIN=1`, `VTIME=0`.
 
-Persistent USB-CLI registry state is not part of the clean-baseline root requirement and must not be imported blindly from 0260.
+Persistent USB-CLI registry state is not part of the clean baseline and must not be imported from 0260.
 
-## 11. Frank shell/runbook constraints learned physically
+## 11. Frank shell/runbook constraints
 
-The current service shell is sparse. During the 0260 identity investigation:
+The service shell is sparse. Physically observed on legacy 0260:
 
 ```text
-cksum / od / tr were unavailable
-`busybox` command itself was unavailable
-/usr/bin/md5sum was available
+cksum / od / tr unavailable
+`busybox` command unavailable
+/usr/bin/md5sum available
 ```
 
-Do not assume applets exist; inventory required utilities first.
-
-Do not paste `exit` into the interactive telnet shell as an abort primitive. It exits the shell serving the telnet connection and appears as a dropped terminal. Use conditional guards that return control without terminating the session.
+Do not assume applets exist. Do not paste `exit` into an interactive telnet command block; it exits the shell serving the connection.
 
 ## 12. Closed routes / non-goals
 
@@ -398,4 +427,5 @@ Do not reopen without contradictory evidence:
 - “just preload another Sony .so” for XIF host runtime;
 - inventing `sRM`/`sMsg` semantics;
 - old pre-v4 Gate B artifact for physical use;
-- treating legacy 0258/0259/0260 changes as trusted merely because the current 0260 boots.
+- treating legacy 0258/0259/0260 changes as trusted merely because legacy 0260 boots;
+- using direct `dd`/NAND writes as an installation shortcut for the clean baseline.
