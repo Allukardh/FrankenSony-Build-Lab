@@ -178,13 +178,13 @@ diagnostics/xif-party-probe/frank_xif_gateA_status.c
 
 The executable contains only the XIF `Info` path needed to read `info_function_of_syscon_get()`; it contains no Party/Playback/start/stop/frequency/sample API.
 
-Current accepted build:
+Current accepted operator build:
 
 ```text
-GitHub Actions run: 34676384918
-artifact id:        10292128210
+GitHub Actions run: 34677160780
+artifact id:        10292054197
 artifact ZIP SHA256:
-1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+1f1db7418799c31a5020320876048c8a15397cd187d137f31e8bed95a62d2f9e
 
 frank_xif_gateA_status SHA256:
 071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
@@ -202,9 +202,9 @@ frank_xif_gateA_status SHA256:
 - stale `/usr/lib/libX2.so` absent;
 - Party / Playback / start / stop / frequency / PCM submission strings absent;
 - bundled `.sha256` matches the executable exactly;
-- bundled README describes only the status-only Gate A.
+- bundled README is an operator-complete status-only runbook, including dynamic `/mnt/*` USB discovery and TV -> AUDIO procedure.
 
-Drive handoff:
+Drive handoff — these bytes match the build above:
 
 ```text
 Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
@@ -212,7 +212,7 @@ frank_xif_gateA_status_2026-09-12.zip
 Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
 ```
 
-The earlier run `34673691815` / artifact `10292135270` produced the same technically correct ELF but packaged the lifecycle bench README by mistake. That **package is SUPERSEDED as an operator handoff**.
+The executable SHA stayed identical across the status-only package rebuilds. Earlier Gate A ZIPs are superseded as operator packages; use only the Drive handoff identified above/current run.
 
 **[OPEN] Runtime Gate A has NOT been executed.**
 
@@ -227,7 +227,7 @@ No PARTY start/stop/frequency programming or PCM belongs in Gate A.
 
 ### Gate B — lifecycle/source isolation, zero PCM — BUILD/AUDIT PASS, RUNTIME BLOCKED BY GATE A
 
-The lifecycle source is now self-contained:
+The lifecycle source is self-contained:
 
 ```text
 diagnostics/xif-party-probe/frank_xif_party_probe.c
@@ -255,19 +255,19 @@ AUDIO(9) guard
 
 The old `guarded-start` success path that left PARTY running until a separate stop is **SUPERSEDED** and no longer exists.
 
-Current audited Gate B build:
+Final CI after narrowing workflow triggers to executable inputs:
 
 ```text
-GitHub Actions run: 34676624178
-artifact id:        10292353007
+GitHub Actions run: 34677050588
+artifact id:        10292877505
 artifact ZIP SHA256:
-b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
 
 frank_xif_party_probe SHA256:
 1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
 ```
 
-**[BUILD✓] Independent post-download audit passed:**
+The Gate B ELF from this final run is byte-for-byte identical to the independently audited prior lifecycle build. **[BUILD✓]** Audit confirms:
 
 - ELF32 ARM / EABI5 / ARMv6 / `arm1136jf-s`;
 - interpreter `/lib/ld-linux.so.3`;
@@ -278,7 +278,7 @@ frank_xif_party_probe SHA256:
 - stale `/usr/lib/libX2.so` absent;
 - `req_party_output_samples_directly` and shared-array PCM submission APIs absent.
 
-Gate B is **not authorized for physical execution yet**. Gate A must pass first and its runtime result must be committed here.
+Gate B is **not authorized for physical execution yet** and is deliberately not staged in Drive `FROM_CHATGPT`. Gate A must pass first and its runtime result must be committed here.
 
 ### Gate C — PCM / SOUND EFFECT product gate
 
@@ -304,15 +304,14 @@ After AirPlay is declared complete, perform a clean audit/rebuild of that firmwa
 
 ## 8. Exact next action
 
-The engineering work that can be completed without the operator is closed at this point.
+All useful static/build/documentation work that does not require the real device is closed at this point.
 
 Resume with the **physical read-only Gate A only**:
 
 ```text
 1. Obtain the current handoff ZIP from Drive 00_TRANSFER/FROM_CHATGPT:
    frank_xif_gateA_status_2026-09-12.zip
-2. Verify/use the bundled status-only executable whose SHA256 is:
-   071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+2. Follow the bundled README; it discovers the USB mount dynamically.
 3. With Frank manually on TV, execute Gate A and capture complete output.
    Expected FunctionStatus = 4.
 4. Manually switch Frank to AUDIO and execute the same Gate A again.
