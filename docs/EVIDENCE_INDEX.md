@@ -33,8 +33,9 @@ Product route through EffectSound is superseded.
 Primary notes:
 
 - `diagnostics/xif-party-probe/REVERSE_NOTES.md` — static AudioIn/PARTY/XIF anchors.
-- `docs/airplay/HOST_CONTEXT_BRIDGE.md` — current post-v4 host-context architecture evidence.
-- `docs/worklog/2026-09-12-gateA-runtime.md` — physical Gate A sequence.
+- `docs/airplay/HOST_CONTEXT_BRIDGE.md` — post-v4 host-context architecture evidence.
+- `docs/worklog/2026-09-12-gateA-runtime.md` — physical Gate A v1-v4 sequence.
+- `docs/worklog/2026-09-12-clean-baseline-pivot.md` — installed 0260 identity and clean-baseline pivot.
 
 Static accepted conclusions:
 
@@ -102,9 +103,9 @@ Classification: **[PHYSICAL✓] diagnostic PASS**. No crash, FunctionStatus, AUD
 
 Do not extend the shim by fabricating `sRM` or `sMsg` semantics.
 
-## Gate A replacement candidate — direct `bdpprog` function state
+## Gate A replacement — dynamic direct `bdpprog` FunctionStatus read
 
-Exact official M16.R.0257 symbols:
+Official M16.R.0257 symbols:
 
 ```text
 _u1_Func_Status                         0x018E3823 size 1
@@ -113,31 +114,110 @@ info_function_of_syscon_set             0x0057DE90
 _playback_get_function_flash_value_syscon 0x00564B1C
 ```
 
-The direct state byte is now the preferred read-only source-guard candidate.
+Current v5 source/build definition:
 
-### Exact external binaries
+- `diagnostics/function-status-probe/frank_func_status_mem.c`
+- `diagnostics/function-status-probe/README.md`
+- `.github/workflows/frank-func-status-v5.yml`
 
-Official M16.R.0257 `bdpprog`:
+The implementation resolves `_u1_Func_Status` from the actual running executable's `SHT_SYMTAB`, verifies a readable mapping, opens `/proc/<pid>/mem` `O_RDONLY`, and reads one byte. It does not hardcode the legacy address.
+
+Source/workflow safety markers:
 
 ```text
-size    25946932
-SHA256  4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
+PROCESS_WRITE_CAPABILITY=NONE
+PTRACE_USAGE=NONE
+HARDCODED_STATUS_ADDRESS=NONE
+```
+
+No XIF, process write, ptrace, PARTY lifecycle or PCM path is present.
+
+Classification: **[BUILD/SOURCE READY, RUNTIME ON HOLD]**. It was not physically executed before the clean-baseline pivot.
+
+## Installed M16.R.0260 `bdpprog` — physical identity result
+
+Real-device paths:
+
+```text
+/usr/local/bin/bdpprog
+/mnt/rootfs_normal/usr/local/bin/bdpprog
+/proc/756/exe
+```
+
+All three returned:
+
+```text
+MD5 9ef93a4d6008baab837c77423dadfb1b
+```
+
+This differs from both exact audited references:
+
+### Official M16.R.0257 `bdpprog`
+
+```text
+size     25946932
+MD5      d8be7d03760d3fdf8b85c08fb50ad163
+SHA256   4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
 Drive ID 1OI6pMk4rptjCSX9c0kJo6JUTOa0Ztfvh
 ```
 
-Historical preserved `bdpprog_patched`:
+### Historical preserved known telnet patch
 
 ```text
-size    25946932
-SHA256  8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
+size     25946932
+MD5      f62c07a4f95ac52c88c10dd9108c473a
+SHA256   8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
 Drive ID 1-2ANRzxq79dFuPhTYV3wlLqP1UTH55gA
 ```
 
-Byte comparison: only 16 changed bytes, at file offsets `0x00A9F9B0` (12 bytes) and `0x00F5E424` (4 bytes), corresponding to VAs `0x00AA79B0` and `0x00F66424`. No section layout changed. Both binaries export `_u1_Func_Status @ 0x018E3823`.
+Byte comparison of the known historical patch: only 16 changed bytes, at file offsets `0x00A9F9B0` (12 bytes) and `0x00F5E424` (4 bytes), corresponding to VAs `0x00AA79B0` and `0x00F66424`. No section layout changed.
 
-This is supporting evidence only until the currently installed M16.R.0260 `bdpprog` SHA is read from the real device.
+Because installed 0260 is a third binary variant, the project stopped before using any 0257 absolute address against it and chose the clean-baseline reset.
 
-## Native Sony PARTY service CLI — current control-plane candidate
+## Clean official M16.R.0257-derived baseline — ACTIVE EVIDENCE WORK
+
+Raw historical sources indicate the archive contains:
+
+```text
+official 0257 update files
+0259/0260 BIN + 160-byte ID artifacts
+bump_version.py
+repack_sony.py
+repack_mtk.py
+historical bdpprog/telnet patch scripts
+```
+
+These are not automatically trusted implementations. They are evidence inputs for the current audit.
+
+Current design target:
+
+```text
+official 0257
++ persistent direct-root telnet only
++ no unrelated legacy modifications
+```
+
+Candidate exact-length telnet command change:
+
+```text
+/usr/sbin/telnetd &
+-> /bin/t -l /bin/sh &
+
+plus rootfs symlink:
+/bin/t -> /usr/sbin/telnetd
+```
+
+Update method retained from physically successful history:
+
+```text
+CD -> normal Frank UI firmware update
+```
+
+No NAND/MTD/UBI telnet write is part of the plan.
+
+Version selection remains OPEN until the real 0257/0259/0260 update metadata and ID/checksum transformations are compared. No `0261` assumption is accepted.
+
+## Native Sony PARTY service CLI — future control-plane candidate
 
 `playback_cli_attach_cmd_tbl()` @ `0x0058EC84` attaches the `playback` tree. Exact PARTY children include:
 
@@ -148,9 +228,9 @@ playback party get_party_state       -> 0x0058D2D0
 playback party party_set_sample_rate -> 0x0058D2A0 -> config_party_audio_frequency_set
 ```
 
-This is preferred for future Gate B investigation because the handlers run inside the native initialized `bdpprog` process.
+This remains preferred for future Gate B investigation because handlers run inside the native initialized `bdpprog` process.
 
-No PARTY CLI command has yet been physically authorized/executed in this phase.
+No PARTY CLI command has yet been physically executed in the current process.
 
 ## Native USB CLI evidence
 
@@ -166,13 +246,6 @@ handshake Snmk2bp, no CR/LF
 success: USB-CLI Enabled / Command>
 ```
 
-The hotplug path invokes native commands:
-
-```text
-Open /dev/ttyUSB0 w
-Close /dev/ttyUSB0 w
-```
-
 Historical raw source retained in Drive:
 
 ```text
@@ -182,7 +255,7 @@ Drive ID 1zvlSGsp_a73IBQdPoirvF0-qvOqQAind
 
 Its 115200/8N1/no-RTSCTS and registry mapping details are supporting evidence; promoted current conclusions live in `docs/airplay/HOST_CONTEXT_BRIDGE.md`.
 
-Persistent USB-CLI registry values must not be written/cleared without explicit authorization.
+Persistent USB-CLI registry values must not be imported into the clean baseline without a separate justified requirement.
 
 ## Gate B — BLOCKED / OLD ARTIFACT SUPERSEDED PHYSICALLY
 
@@ -195,14 +268,17 @@ ZIP SHA256  ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
 ELF SHA256  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
 ```
 
-Useful as source/build history only. Do not stage/run it. Gate B must be redesigned around the proven source guard and host-context control path.
+Useful as source/build history only. Do not stage/run it. Gate B must be redesigned around the proven source guard and host-context control path after Gate A passes on the clean baseline.
 
 ## Current workflow status
 
 ```text
-CURRENT PHYSICAL WORK
-  read-only bdpprog identity/environment precheck
-  then redesigned Gate A source-state observation
+CURRENT OFFLINE WORK
+  clean official-0257-derived root/telnet baseline
+  update-container + version/ID/checksum audit
+
+READY BUT RUNTIME HELD
+  dynamic FunctionStatus Gate A v5
 
 CLOSED DIAGNOSTIC
   frank-xif-gateA-status.yml v4 -> RC=90 host boundary PASS
