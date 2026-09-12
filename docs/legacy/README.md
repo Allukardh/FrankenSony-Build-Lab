@@ -4,11 +4,19 @@ This directory records what the current project intentionally does **not** trust
 
 ## Installed reality
 
-The Frank currently runs a custom firmware identified as **M16.R.0260**. It provides the working environment from which the present AirPlay engineering is being performed, including persistent access that makes current work practical.
+The Frank currently runs a custom firmware identified as **M16.R.0260**. It provides working persistent access, but it is not accepted as a trusted implementation baseline.
 
-That does **not** make the historical 0258/0259/0260 implementation canonical engineering.
+The real installed `bdpprog` was identified physically as:
 
-## Why it is quarantined
+```text
+MD5 9ef93a4d6008baab837c77423dadfb1b
+```
+
+through `/usr/local/bin/bdpprog`, `/mnt/rootfs_normal/usr/local/bin/bdpprog` and `/proc/756/exe`.
+
+That hash differs from both the official M16.R.0257 binary and the preserved known historical 16-byte telnet patch. This result triggered an early clean-baseline reset before AirPlay runtime Gate A continues.
+
+## Why 0258/0259/0260 remain quarantined
 
 Those builds were produced under the former DeepSeek/Cherry workflow, with accumulated experiments involving firmware repack, telnet/root behavior, fast-init/Force UPG, key-debug investigation, region settings, Sony endpoint blocking and other changes.
 
@@ -18,45 +26,76 @@ The historical records are valuable, but they contain a mixture of:
 - exploratory patches;
 - incomplete reversals;
 - later corrections;
-- changes whose final persistent state is not yet fully reconciled.
+- changes whose final persistent state is not fully reconciled.
 
-The current project therefore classifies that body of work as:
+The project therefore classifies that body of work as:
 
 ```text
 LEGACY-UNAUDITED
 ```
 
-## What may be reused before the audit
+## Clean baseline reset — ACTIVE NOW
 
-Only facts that are independently revalidated during current work may be promoted into canonical docs. Example: an exact rootfs library path or binary ABI observed in the M16.R.0257 baseline may be used for AirPlay if independently checked from the exact artifact.
+The operator explicitly chose not to wait until after AirPlay completion to clean the firmware baseline.
 
-Do not promote an old patch merely because the current 0260 boots with it.
-
-## Planned audit trigger
-
-After the operator declares:
+Current target:
 
 ```text
-airplay concluido
+official M16.R.0257
++ persistent telnet root only
++ direct root shell, no username/password
++ no unrelated legacy modifications
 ```
 
-perform a clean firmware audit/rebuild under current methodology.
+This is deliberately narrower than a full legacy-feature rebuild. It exists so continuing AirPlay work happens on a firmware whose intentional changes are known and reproducible.
 
-Expected future workstream:
+A minimal telnet design candidate is under audit:
 
-1. establish exact official 0257 baseline hashes and update layout;
-2. inventory the currently installed 0260 persistent changes;
-3. diff/classify every modification as required, useful, diagnostic, failed or removable;
-4. re-reverse/reimplement desired functionality rather than blindly copying legacy patches;
-5. remove debug/temporary behavior;
-6. reconcile fast-init/Force UPG state;
-7. re-evaluate Sony endpoint blocking;
-8. re-evaluate region-free independently;
-9. review persistent root/telnet security;
-10. produce a clean reproducible final firmware plus rollback/runbook/hashes.
+```text
+bdpprog: validated historical 16-byte hook structure
+command string:
+  /usr/sbin/telnetd &
+  -> /bin/t -l /bin/sh &
+rootfs:
+  /bin/t -> /usr/sbin/telnetd
+```
 
-## Source policy during that future audit
+The replacement string is the same 19-byte length as the original. This design is not accepted until regenerated from official 0257, repacked and diff-audited.
+
+## Update boundary
+
+The intended installation method is the physically proven normal Sony path:
+
+```text
+final package -> CD -> update from Frank UI
+```
+
+Do not use telnet to write NAND/MTD/UBI as a shortcut.
+
+The historical version-bump/repack scripts and 0259/0260 BIN/ID files may be mined as evidence, but the current project must independently establish updater-visible version/checksum semantics before selecting a new package version. `0261` is not assumed.
+
+See `docs/worklog/2026-09-12-clean-baseline-pivot.md`.
+
+## What may be reused from legacy work
+
+Only facts independently revalidated under the current process may be promoted. Examples include exact update-container structure, checksum algorithms, or code changes confirmed directly against exact artifacts.
+
+Do not copy an old patch merely because current 0260 boots with it.
+
+## Remaining legacy audit after AirPlay
+
+Once the clean 0257-derived root baseline is established and AirPlay Classic is complete, independently evaluate the rest of the former 0258/0259/0260 feature set:
+
+1. inventory historical persistent changes not part of the new clean baseline;
+2. classify each as required, useful, diagnostic, failed or removable;
+3. re-reverse/reimplement desired functionality rather than blindly copying patches;
+4. reconcile fast-init/Force UPG behavior;
+5. re-evaluate Sony endpoint/update policy;
+6. re-evaluate region-free behavior;
+7. remove debug/temporary behavior;
+8. perform security review;
+9. produce the eventual fully consolidated reproducible firmware with rollback/runbook/hashes.
+
+## Source policy
 
 Old Drive files, chats, archived MDs and Cherry SQLite may be mined as evidence leads. The final accepted implementation and documentation must live in this GitHub repository.
-
-Until that audit starts, do not expand this directory with speculative reconstructions of 0258/59/60. Keeping the quarantine small is intentional.
