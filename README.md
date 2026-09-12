@@ -7,12 +7,13 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 ## Start here
 
 1. [`docs/CANONICAL_STATE.md`](docs/CANONICAL_STATE.md) — exact current state, active hypothesis/gate and next action.
-2. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes, source precedence and engineering rules.
-3. [`docs/airplay/README.md`](docs/airplay/README.md) — AirPlay product requirements and current architecture.
-4. [`docs/airplay/HISTORY.md`](docs/airplay/HISTORY.md) — validated chronology from the AirPlay work.
-5. [`docs/airplay/DECISIONS.md`](docs/airplay/DECISIONS.md) — decisions and supersessions; prevents dead routes from returning.
-6. [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md) — where code, probes, workflows and reverse notes live.
-7. [`docs/legacy/README.md`](docs/legacy/README.md) — quarantine policy for the legacy 0258/0259/0260 work.
+2. [`docs/ROADMAP.md`](docs/ROADMAP.md) — ordered workstream after the current gate.
+3. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes, source precedence and engineering rules.
+4. [`docs/airplay/README.md`](docs/airplay/README.md) — AirPlay product requirements and current architecture.
+5. [`docs/airplay/HISTORY.md`](docs/airplay/HISTORY.md) — validated chronology from the AirPlay work.
+6. [`docs/airplay/DECISIONS.md`](docs/airplay/DECISIONS.md) — decisions and supersessions; prevents dead routes from returning.
+7. [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md) — where code, probes, workflows and reverse notes live.
+8. [`docs/legacy/README.md`](docs/legacy/README.md) — quarantine policy for the legacy 0258/0259/0260 work.
 
 ## Repository layout
 
@@ -21,7 +22,7 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 diagnostics/          narrow probes and reverse notes
 patches/              source/build patches used by validated AirPlay work
 runtime/              historical/bench runtime helpers; not all are product architecture
-docs/                 canonical state, decisions, history and evidence index
+docs/                 canonical state, roadmap, decisions, history and evidence index
 ```
 
 ## Current project boundary
@@ -32,6 +33,6 @@ The repository currently canonizes **AirPlay Classic engineering performed in th
 
 Do **not** reconstruct the project from old chats first. Read this README and `docs/CANONICAL_STATE.md`, then follow only the evidence links needed for the active gate. When a gate is validated or killed, update the repository before moving on.
 
-## Safety boundary
+## Operational boundary
 
-Static reverse, documentation, code and non-persistent read-only probes are normal engineering work. Flash/NAND writes, irreversible hardware operations, soldering, or unvalidated ABI-wide changes require an explicit risk review before execution.
+ChatGPT may proceed autonomously with normal reversible/non-persistent engineering work: reverse engineering, code, builds, CI, documentation, hashes, read-only inspection and narrow non-persistent probes. Explicit operator authorization is required before persistent/destructive changes to the Frank such as firmware flashing, NAND/MTD/UBI writes, soldering/hardware modification, or any action without a clear rollback.
