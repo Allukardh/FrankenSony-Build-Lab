@@ -52,11 +52,20 @@ jobs:
 
           file frank_xif_gateA_status | grep -F 'ARM'
           strings frank_xif_gateA_status | grep -F '/usr/local/lib/libX2.so'
+          strings frank_xif_gateA_status | grep -F 'LIBX2_BINDING=LAZY'
           strings frank_xif_gateA_status | grep -F 'GATE_A_STATUS_PASS'
           strings frank_xif_gateA_status | grep -F 'FRANK_FUNCTION=%d'
 
           if strings frank_xif_gateA_status | grep -F '/usr/lib/libX2.so'; then
             echo 'FAIL: stale libX2 path present' >&2
+            exit 1
+          fi
+
+          # Gate A v2 must use lazy binding: libX2 carries unrelated host-provided
+          # PLT references that are normally satisfied by bdpprog sibling deps.
+          grep -Fq 'RTLD_LAZY | RTLD_GLOBAL' frank_xif_gateA_status.c
+          if grep -Fq 'RTLD_NOW | RTLD_GLOBAL' frank_xif_gateA_status.c; then
+            echo 'FAIL: RTLD_NOW regression would eagerly resolve unrelated host symbols' >&2
             exit 1
           fi
 
