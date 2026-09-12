@@ -41,7 +41,6 @@ jobs:
             -fno-strict-aliasing \
             -fno-stack-protector \
             frank_xif_gateA_status.c \
-            -pthread \
             -ldl \
             -Wl,--export-dynamic \
             -o frank_xif_gateA_status
@@ -55,11 +54,13 @@ jobs:
 
           file frank_xif_gateA_status | grep -F 'ARM'
           strings frank_xif_gateA_status | grep -F '/usr/local/lib/libX2.so'
+          strings frank_xif_gateA_status | grep -F '/lib/libpthread.so.0'
+          strings frank_xif_gateA_status | grep -F 'FRANK_PTHREAD=%s'
+          strings frank_xif_gateA_status | grep -F 'PTHREAD_MUTEX_INIT_PTR=%p'
           strings frank_xif_gateA_status | grep -F 'LIBX2_BINDING=LAZY'
           strings frank_xif_gateA_status | grep -F 'GATE_A_HOST_SHIM_BOUNDARY=1'
           strings frank_xif_gateA_status | grep -F 'HOST_SHIM=sPL_InitializeMutex'
-          strings frank_xif_gateA_status | grep -F 'HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName' || \
-            strings frank_xif_gateA_status | grep -F 'sRM_GetGlobalUniqueMsgGrpName'
+          strings frank_xif_gateA_status | grep -F 'sRM_GetGlobalUniqueMsgGrpName'
           strings frank_xif_gateA_status | grep -F 'HOST_RUNTIME_EMULATION=NOT_ATTEMPTED'
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR'
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_CAUGHT'
@@ -75,8 +76,16 @@ jobs:
           llvm-readelf -Ws frank_xif_gateA_status | grep -F '_Z29sRM_GetGlobalUniqueMsgGrpNamePci'
           llvm-readelf -Ws frank_xif_gateA_status | grep -F '_ZN4sMsg14CreateMsgQueueEj'
 
-          # Frank's glibc 2.12 keeps pthread APIs in libpthread, so the shim must carry it explicitly.
-          llvm-readelf -d frank_xif_gateA_status | grep -F 'libpthread.so.0'
+          # Do not allow the modern cross-linker to bind pthread_mutex_init against modern libc.
+          # Frank's exact /lib/libpthread.so.0 (glibc 2.12.2) is loaded and resolved at runtime.
+          if llvm-readelf -Ws frank_xif_gateA_status | grep -E 'UND .*pthread_mutex_init'; then
+            echo 'FAIL: pthread_mutex_init must be resolved from Frank libpthread via dlsym, not linked directly' >&2
+            exit 1
+          fi
+          if llvm-readelf -d frank_xif_gateA_status | grep -F 'libpthread.so.0'; then
+            echo 'FAIL: unexpected link-time libpthread dependency; runtime dlopen is required' >&2
+            exit 1
+          fi
 
           if strings frank_xif_gateA_status | grep -F '/usr/lib/libX2.so'; then
             echo 'FAIL: stale libX2 path present' >&2
@@ -84,13 +93,15 @@ jobs:
           fi
 
           grep -Fq 'RTLD_LAZY | RTLD_GLOBAL' frank_xif_gateA_status.c
-          if grep -Fq 'RTLD_NOW | RTLD_GLOBAL' frank_xif_gateA_status.c; then
-            echo 'FAIL: RTLD_NOW regression would eagerly resolve unrelated host symbols' >&2
+          grep -Fq 'dlopen(LIBPTHREAD_DEFAULT, RTLD_NOW | RTLD_GLOBAL)' frank_xif_gateA_status.c
+          grep -Fq 'need_sym(g_pthread_h, "pthread_mutex_init")' frank_xif_gateA_status.c
+          if grep -Fq 'pthread_mutex_init(' frank_xif_gateA_status.c; then
+            echo 'FAIL: source must not directly link pthread_mutex_init' >&2
             exit 1
           fi
 
           # Host ABI policy: only statically-proven trivial wrappers are reproduced.
-          grep -Fq 'pthread_mutex_init((pthread_mutex_t *)mutex, NULL)' frank_xif_gateA_status.c
+          grep -Fq 'g_pthread_mutex_init(mutex, NULL)' frank_xif_gateA_status.c
           grep -Fq 'return malloc((size_t)size)' frank_xif_gateA_status.c
           grep -Fq 'free(ptr)' frank_xif_gateA_status.c
           grep -Fq 'host_boundary_stop("sRM_GetGlobalUniqueMsgGrpName", HOST_BOUNDARY_SRM_RC)' frank_xif_gateA_status.c
@@ -121,6 +132,7 @@ jobs:
           grep -Fq '#define FRANK_FUNCTION_TV 4' frank_xif_gateA_status.c
           grep -Fq '#define FRANK_FUNCTION_AUDIO 9' frank_xif_gateA_status.c
           grep -Fq '#define LIBX2_DEFAULT "/usr/local/lib/libX2.so"' frank_xif_gateA_status.c
+          grep -Fq '#define LIBPTHREAD_DEFAULT "/lib/libpthread.so.0"' frank_xif_gateA_status.c
 
           sha256sum frank_xif_gateA_status > frank_xif_gateA_status.sha256
           mkdir -p "$GITHUB_WORKSPACE/out"
