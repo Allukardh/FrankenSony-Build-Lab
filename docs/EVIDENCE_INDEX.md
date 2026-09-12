@@ -24,7 +24,7 @@ Primary repository evidence:
 - `docs/airplay/HOST_CONTEXT_BRIDGE.md`
 - `docs/worklog/2026-09-12-gateA-runtime.md`
 
-Accepted static conclusions:
+Accepted conclusions:
 
 ```text
 PB_MEDIA_AUDIO_PARTY = 29
@@ -80,12 +80,13 @@ HARDCODED_STATUS_ADDRESS=NONE
 
 It resolves `_u1_Func_Status` from the running executable symbol table and reads one byte from `/proc/<pid>/mem` O_RDONLY. Physical execution waits for clean-root + key-debug acceptance.
 
-## Legacy 0260 identity — rejected engineering baseline
+## Legacy 0260 identity — rejected as engineering baseline, retained as telnet evidence
 
 Physical Frank legacy executable:
 
 ```text
-MD5 9ef93a4d6008baab837c77423dadfb1b
+MD5    9ef93a4d6008baab837c77423dadfb1b
+SHA256 b55fccc65f3824b6d2a2302dafe6a25745f32d41f28752e12c2225a2785a5e38
 ```
 
 Official M16.R.0257 `bdpprog`:
@@ -97,7 +98,7 @@ SHA256   4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
 Drive ID 1OI6pMk4rptjCSX9c0kJo6JUTOa0Ztfvh
 ```
 
-Historical known 16-byte hook:
+Historical known 16-byte hook only:
 
 ```text
 MD5      f62c07a4f95ac52c88c10dd9108c473a
@@ -105,11 +106,43 @@ SHA256   8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
 Drive ID 1-2ANRzxq79dFuPhTYV3wlLqP1UTH55gA
 ```
 
-The legacy installed binary was the archived `rootfs_v2` variant: known code hook plus old overlong telnet-string corruption.
+Direct byte comparison proved the legacy working `rootfs_v2` differs from official by exactly 29 byte positions:
+
+```text
+12-byte known hook stub
+4-byte known main branch
+13 changed value positions from the overlong telnet command
+```
+
+The old overrun was localized to the adjacent diagnostic string, not executable code:
+
+```text
+official:
+/usr/sbin/telnetd &\0telnetd invoked ok\0...
+
+historical working 0259/0260:
+/usr/sbin/telnetd -l /bin/sh &\0oked ok\0...
+```
+
+Thus the physically proven direct-root argv is exactly `/usr/sbin/telnetd -l /bin/sh`.
+
+## Sony telnetd / BusyBox evidence
+
+Exact official `/usr/sbin/telnetd` extracted from 0257:
+
+```text
+size   584,608
+MD5    6c575c810179ec868590ffae3fe52d8a
+SHA256 d84cd07f50c84a3538fff1aeb3f64aa355b8cfaf015de230e2756a9968c42e24
+```
+
+It belongs to the BusyBox 1.17.2 multicall hardlink family. Therefore basename/argv[0] matters.
+
+This closes r1: `/bin/t -> /usr/sbin/telnetd` caused BusyBox to dispatch nonexistent applet `t`.
 
 ## Clean-baseline build/repack evidence
 
-Reproducible repository tooling:
+Reproducible tooling:
 
 ```text
 patches/clean-baseline/patch_clean_root_telnet.py
@@ -119,16 +152,17 @@ patches/clean-baseline/audit_final_independent.py
 patches/clean-baseline/README.md
 ```
 
-Historical build and decision checkpoints:
+Historical checkpoints:
 
 - `docs/worklog/2026-09-12-clean-baseline-pivot.md`
 - `docs/worklog/2026-09-12-clean-baseline-key-debug-acceptance.md`
-- `docs/worklog/2026-09-12-clean-baseline-build-pass.md` — first offline build, now superseded at the telnet invocation detail
-- `docs/worklog/2026-09-12-clean-baseline-0258-physical-r1-fail-r2-fix.md` — **current physical/build authority**
+- `docs/worklog/2026-09-12-clean-baseline-build-pass.md`
+- `docs/worklog/2026-09-12-clean-baseline-0258-physical-r1-fail-r2-fix.md`
+- `docs/worklog/2026-09-12-clean-baseline-0258-r3-deepseek-telnet-forensics.md` — **current build/forensic authority**
 
-## First 0258 physical flash — updater PASS, root invocation r1 REJECTED
+## 0258 r1 — physical REJECTED
 
-Normal Sony CD/UI update was physically accepted over legacy 0260. Serial proved the new package and hook actually ran:
+Physical serial:
 
 ```text
 [IPCD]CMD: /bin/t -l /bin/sh &
@@ -136,61 +170,102 @@ telnetd invoked ok
 t: applet not found
 ```
 
-Rejected package:
+Package:
 
 ```text
 SHA256 211964fbe78dff6edb2aa01ea3a84ae1ad3e6a83be4e5e2b199dae95cdb2da88
 MD5    a5d6fd030413fc08fea17e48f31b611c
 ```
 
-Cause: BusyBox multicall dispatch from basename/argv[0] `t`. This hash is permanently rejected.
+Permanent REJECTED.
 
-## Corrected clean 0258 r2 — current artifact identity
+## 0258 r2 — physical REJECTED
 
-Corrected root invocation:
+Design:
 
 ```text
 /telnetd -l/bin/sh&
 /telnetd -> /usr/sbin/telnetd
 ```
 
-Corrected `bdpprog`:
+Physical update completed normally but TCP/23 still refused connections. No serial failure string was captured, so do not invent a more specific root cause. The compressed `-l/bin/sh` syntax was not historically proven and r2 is rejected.
+
+Package:
 
 ```text
-MD5    731a8d3145c655ea6144fdafc9744884
-SHA256 d58e31b7a39bada49016b6689780f02dee21cca4e1c70c623af54843c2ce4d4b
-```
-
-Rootfs:
-
-```text
-SHA256 15a0e07929c0af6a127c27a8e461fe83d0ee5606ebe5167ee93c9bead1fe2e76
-size   77,983,744
-```
-
-MediaTek `4.bin`:
-
-```text
-SHA256 7c5f9a7e1c7eb8d1b43a226cf54efdb066ac1b46bbb1eb91ee8d3837317a8fec
-size   81,165,360
-inner XOR-u32 0x90504fed
-```
-
-Current package:
-
-```text
-UPDATA_M16R0258_CLEAN_ROOT.zip
 SHA256 43e0046ac24d5f8d2359ee574cf2cb6799e1a818393ae8ba3b9799b1063528e4
 MD5    125a651aa973098946c745129c9faf0b
 ```
 
-Independent audit checks outer Sony version/checksum/size, embedded `4.bin`, inner XOR, BIT/PITIT, exact rootfs, exact corrected `bdpprog`, official `bdpdrv.ko`, Heartily Demo preservation, `/telnetd` presence and stale `/bin/t` absence.
+Permanent REJECTED.
 
-Version policy: UI/runtime stays Sony 0257-derived; updater metadata 0258 identifies this clean-baseline deployment. 0259 is reserved for a meaningful later feature deployment rather than a rebuild-only correction.
+## 0258 r3 — current canonical candidate
 
-## Key-debug evidence — active acceptance gate
+Design preserves the exact DeepSeek/0259/0260-proven telnetd argv without the historical overflow.
 
-Historical DeepSeek work caused the serial avalanche during the Force-UPG / `fast_init_param` experimentation era. The avalanche survived the first clean 0258 rootfs replacement, so it is not explained by the legacy 0260 rootfs alone.
+`bdpprog` command slot:
+
+```text
+/bin/franktel &
+```
+
+Rootfs wrapper:
+
+```sh
+#!/bin/sh
+exec /usr/sbin/telnetd -l /bin/sh
+```
+
+Properties:
+
+- same physically proven 16-byte startup hook/timing;
+- command mutation stays inside Sony's original 19-byte allocation;
+- original following NUL is preserved;
+- adjacent `telnetd invoked ok` remains byte-identical;
+- Sony `/usr/sbin/telnetd` remains byte-identical official;
+- no `/bin/t` or `/telnetd` alias;
+- exact separate `-l` and `/bin/sh` argv are preserved.
+
+r3 `bdpprog`:
+
+```text
+MD5    ef89fe9653bb4f509a9d320c3ac53a00
+SHA256 b76e1876e380d0ccaccf1cbe576875307b6293ebe876dc3197532561c699879b
+```
+
+r3 rootfs:
+
+```text
+size   77,791,232
+SHA256 446d36b96e0a26eef76ca885a109b50b7ec0327534db050559000c0d4cdcf20b
+```
+
+r3 MediaTek `4.bin`:
+
+```text
+size   80,972,848
+SHA256 06ddf8bb3b59ccc8a120dd4227348bf8653adf33e2afdde3343eefc41c58bd53
+inner XOR-u32 0x0D9F8D55
+```
+
+Final r3 package:
+
+```text
+UPDATA_M16R0258_CLEAN_ROOT.zip
+size   107,023,773
+SHA256 54383dfacf1b82c239bbdc57802d04b68bf72847e0d16ea62e88ec7aa936a9d0
+MD5    758dab309f2e17cf98173c7a5814b6b8
+```
+
+Independent audit additionally verifies exact `/bin/franktel` bytes, exact official telnetd identity, exact hook boundaries and preservation of adjacent diagnostic text.
+
+Classification: **OFFLINE BUILD/AUDIT PASS / PHYSICAL PENDING**.
+
+Version policy: runtime/UI stays Sony 0257-derived; updater metadata stays 0258 for rebuild-only corrections. Reserve 0259 for a meaningful later feature deployment.
+
+## Key-debug evidence — active acceptance gate after root
+
+The serial avalanche survived clean-root replacement, so it is not explained by the legacy 0260 rootfs alone.
 
 Exact official-0257 reverse:
 
@@ -204,15 +279,15 @@ keycheck_on -> KeySircs Check          # never execute
 keycheck_fn -> KeySircs Check Finish   # native OFF path
 ```
 
-`bdpdrv.ko` remains official:
+Official `bdpdrv.ko`:
 
 ```text
 SHA256 d7ca981cf229876da7fd7be88c59cdf1bb144abce0823a357a3ba297b3887905
 ```
 
-Important separation: historical `diag pin=0/1` states came from deliberate physical strap/JIG/GPIO experiments; they are not evidence for the key-debug runtime flag. The archived proven diag surface is CXD90019 P183/GPIO4 at JL319.
+Historical `diag pin=0/1` came from deliberate physical strap/GPIO experiments and is not evidence for runtime key-debug state. Proven diag surface: CXD90019 P183/GPIO4 at JL319.
 
-Known `fast_init_param` offsets retained for **read-only** comparison after root:
+Known `fast_init_param` offsets retained for read-only comparison after root:
 
 ```text
 +0x149 D_DIAG_MODE
@@ -225,7 +300,7 @@ Do not write guessed values. Force UPG `+0x3E3` can be clear while key-debug rem
 
 ## Native Sony PARTY service CLI — future Gate B candidate
 
-`playback_cli_attach_cmd_tbl()` attaches native handlers including:
+Native handlers include:
 
 ```text
 playback party party_listener_start
@@ -234,7 +309,7 @@ playback party get_party_state
 playback party party_set_sample_rate
 ```
 
-Preferred future control plane because handlers execute in the initialized Sony host. Gate B remains blocked until Gate A passes on the clean baseline.
+Preferred future control plane after Gate A.
 
 ## Native USB CLI evidence
 
@@ -259,8 +334,10 @@ Drive ID 1zvlSGsp_a73IBQdPoirvF0-qvOqQAind
 
 ```text
 PHYSICAL NEXT
-  flash corrected M16.R.0258 r2 through Sony CD/UI
-  prove direct root telnet
+  flash M16.R.0258 r3 through Sony CD/UI
+  expect [IPCD]CMD: /bin/franktel &
+  prove direct-root telnet
+  verify bdpprog MD5 ef89fe9653bb4f509a9d320c3ac53a00
   collect persistent state read-only
   test native keycheck_fn OFF path
   cold-boot key-debug acceptance
@@ -273,10 +350,6 @@ AFTER GATE A
 
 CLOSED DIAGNOSTIC
   standalone XIF v4 host boundary
-
-VALIDATED SUPPORTING
-  Shairport 5.5.1 Classic TEST5
-  44.1 kHz clock/default-FS evidence
 ```
 
 ## Drive / archive policy
