@@ -83,7 +83,7 @@ ELF SHA256    b34167d7c05944a6c64ca265af3b24955cb83ad44f323cd563a275fc76ff35f1
 
 ## Static closure: `libX2.so` expects runtime symbols from `bdpprog`
 
-`xXIF::initialize()` @ `0x0032C92C` performs, in order, XIF string/shared-allocator/mutex/callback initialization.
+`xXIF::initialize()` @ `0x0032C92C` performs XIF string/shared-allocator/mutex/callback initialization.
 
 The first host-provided imports on that path were traced exactly:
 
@@ -147,20 +147,114 @@ These are host wrappers, not Sony shared-state protocols.
 
 Neither is safe to fake from partial semantics merely to force Gate A forward.
 
-## Gate A v4 — minimal host-ABI boundary diagnostic
+## Exact Frank pthread runtime — verified
 
-The next probe exports the exact mangled host names from the main executable (`--export-dynamic`). It reproduces only the three trivial wrappers above.
+M16.R.0257 rootfs contains:
 
-For the first complex runtime services it installs deliberate diagnostic traps:
+```text
+/lib/libpthread-2.12.2.so
+/lib/libpthread.so.0 -> libpthread-2.12.2.so
+```
+
+The exact extracted ARM/EABI5 library exports:
+
+```text
+pthread_mutex_init@@GLIBC_2.4
+__pthread_mutex_init@@GLIBC_2.4
+```
+
+Because modern glibc toolchains fold pthread into libc, v4 deliberately avoids direct link-time pthread binding. It loads `/lib/libpthread.so.0` on Frank with `dlopen()` and resolves `pthread_mutex_init` using `dlsym()`.
+
+## Gate A v4 — minimal host-ABI boundary diagnostic — READY FOR ONE PHYSICAL TV RUN
+
+The main executable exports the exact mangled host names expected by the early XIF path:
+
+```text
+_Z19sPL_InitializeMutexP11sPL_Mutex_tP12sMutexAttr_t
+_Z10sPL_Mallocj
+_Z8sPL_FreePv
+_Z29sRM_GetGlobalUniqueMsgGrpNamePci
+_ZN4sMsg14CreateMsgQueueEj
+```
+
+Only the three statically proven trivial wrappers execute normally.
+
+The first complex Sony runtime services are deliberate diagnostic stops:
 
 ```text
 sRM_GetGlobalUniqueMsgGrpName -> marker + _exit(90)
 sMsg::CreateMsgQueue          -> marker + _exit(91)
 ```
 
-Expected strongest discriminant on TV:
+No fake `sRM_SharedMem`, process identity, critical-section protocol or `sMsg` queue infrastructure is created.
+
+### Final v4 identity
 
 ```text
+CI run        34702719216
+artifact      10300334959
+ZIP SHA256    23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+ELF SHA256    6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
+```
+
+Independent post-download audit:
+
+```text
+ARMv6 / EABI5 / soft-float                PASS
+/lib/ld-linux.so.3                        PASS
+DT_NEEDED libc.so.6 + libdl.so.2 only     PASS
+GLIBC_2.4 only                            PASS
+undefined pthread_mutex_init              ABSENT
+link-time libpthread dependency           ABSENT
+runtime /lib/libpthread.so.0              PRESENT
+/usr/local/lib/libX2.so                   PRESENT
+five host ABI exports in .dynsym          PASS
+sRM/sMsg deliberate boundary markers      PASS
+Party/Playback/lifecycle/PCM strings       ABSENT
+bundled ELF SHA256                        MATCH
+```
+
+### Drive handoff — COMPLETE AND BYTE-VERIFIED
+
+Existing handoff was replaced in place, preserving its stable ID:
+
+```text
+Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
+frank_xif_gateA_status_2026-09-12.zip
+Drive ID      13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
+size          268036 bytes
+ZIP SHA256    23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+```
+
+After replacement, the Drive file was downloaded again through the authenticated connector. Its SHA256 equals the GitHub v4 artifact ZIP and a direct byte comparison reported:
+
+```text
+DRIVE_BYTES_IDENTICAL=YES
+```
+
+Therefore the operator handoff now contains the exact audited v4 package.
+
+## Expected v4 physical discriminant
+
+Frank remains manually on **TV**.
+
+Strongest expected path:
+
+```text
+GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
+STAGE=DLOPEN_LIBPTHREAD
+FRANK_PTHREAD=/lib/libpthread.so.0
+PTHREAD_MUTEX_INIT_PTR=...
+LIBX2=/usr/local/lib/libX2.so
+LIBX2_BINDING=LAZY
+GATE_A_HOST_SHIM_BOUNDARY=1
+STAGE=DLOPEN_LIBX2
+DLOPEN_OK ...
+STAGE=DLSYM_XIF_API
+LIBX2_BASE=...
+XIF_INIT_PTR=...
+GETIF_INFO_PTR=...
+STAGE=XIF_INITIALIZE
 HOST_SHIM=sPL_InitializeMutex
 ...
 GATE_A_HOST_RUNTIME_BOUNDARY
@@ -171,14 +265,25 @@ GATE_A_HOST_RUNTIME_BOUNDARY_END
 RC=90
 ```
 
-This is **not Gate A PASS**. It is intended to replace the opaque SIGSEGV with a deterministic proof that the standalone XIF route reaches a genuine `bdpprog` host-runtime boundary.
+`RC=90` is **not Gate A PASS and not a crash**. It is the deliberate success condition for this architecture discriminant: proof that the independent XIF process reaches a genuine `bdpprog` host-runtime boundary after the trivial ABI shims.
 
-If v4 confirms that boundary, the next decision is architectural: either reproduce the required Sony runtime correctly from sufficient evidence, or abandon the standalone-XIF-process assumption in favor of a host-context integration. Do not fake `sRM`/`sMsg` semantics.
+If an alternate early path reaches `sMsg::CreateMsgQueue`, expected deliberate result is `RC=91`.
+
+Any other result must be preserved exactly and reassessed before changing the probe.
+
+## Exact next physical action
+
+1. Extract the current Drive ZIP to the USB root, replacing every older Gate A file.
+2. Keep Frank manually on **TV**; do not select AUDIO.
+3. Confirm exactly one `/mnt/*/frank_xif_gateA_status` candidate.
+4. Run v4 **once** and capture the complete output plus final RC.
+5. Stop after that execution regardless of whether the result is `RC=90`, `RC=91`, a clean FunctionStatus read, or an unexpected failure.
+6. Commit the physical observation to GitHub before choosing the next architecture step.
 
 ## Current physical rule
 
-- Frank stays manually on **TV**.
 - Do not rerun v1/v2/v3.
-- Run v4 only after CI + independent artifact audit + Drive handoff replacement are complete.
-- Do not switch to AUDIO.
-- Gate B and PCM remain blocked.
+- Do not switch to AUDIO during v4.
+- Do not stage the old Gate B artifact.
+- Do not run Party lifecycle or PCM.
+- Gate B and Gate C remain blocked.
