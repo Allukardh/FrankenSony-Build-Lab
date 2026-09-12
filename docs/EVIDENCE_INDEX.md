@@ -1,215 +1,225 @@
 # Frank evidence index
 
-This index connects canonical conclusions to the repository artifacts that support them.
+This index connects canonical conclusions to repository artifacts and external exact binaries that support them. Consult `docs/CANONICAL_STATE.md` first; workflow filenames alone do not define current project state.
 
-## AirPlay transport / Classic
+## AirPlay Classic transport — accepted
 
-### Runtime launch/test helpers
+- `runtime/frank-airplay-test5.sh` — accepted Classic transport stage.
+- `.github/workflows/frank-shairport-551-classic-test5.yml` — accepted build workflow.
+- earlier Classic workflows/patches remain historical evidence only.
 
-- `runtime/frank-airplay-test4.sh` — historical test stage; not current product state.
-- `runtime/frank-airplay-test5.sh` — accepted Classic transport test stage associated with the TEST5 protocol breakthrough.
-
-### Build/source patches
-
-- `patches/classic-defer-play-lock.py` — historical protocol investigation patch; retain as evidence, not as proof that play-lock was the final root cause.
-- `patches/tinysvcmdns-qu-unicast.py` — historical QU/unicast implementation; useful evidence, but QU was not the decisive blocker.
-
-Protocol conclusion and frozen hashes live in `docs/CANONICAL_STATE.md`.
-
-### Historical Classic workflows
-
-These workflows are preserved for reproducibility/history; their presence does not make them the active path:
+Frozen hashes:
 
 ```text
-.github/workflows/frank-shairport-551-classic.yml
-.github/workflows/frank-shairport-551-classic-test3.yml
-.github/workflows/frank-shairport-551-classic-test4.yml
-.github/workflows/frank-shairport-551-classic-test5.yml
+TEST5 artifact SHA256
+c965e31d643fd78150f105475b509fa759e55a22e02cae751320e1e2532afb5e
+
+TEST5 config SHA256
+1e2f48999b9eb642bac0ec8b44c4057a0d777306e912001f186a3189508301db
 ```
 
-`frank-shairport-551-classic-test5.yml` corresponds to the accepted transport breakthrough stage. Earlier variants remain evidence only.
+## EffectSound / clock evidence — lab only
 
-## EffectSound / clock laboratory evidence
+- `diagnostics/clock-probe/`
+- `.github/workflows/frank-clock-probe.yml`
+- `diagnostics/default-fs/`
+- `.github/workflows/frank-default-fs.yml`
+- `runtime/frank_airplay_feeder_v4b.c` and related workflows — historical EffectSound feeder evidence only.
 
-### Clock probe
-
-- `diagnostics/clock-probe/` — sample-consumption/clock measurement tooling and related evidence.
-- `.github/workflows/frank-clock-probe.yml` — reproducible ARM build/audit for the clock probe.
-
-### Sony default sample rate
-
-- `diagnostics/default-fs/` — probe/build evidence for Sony `SE_DEFAULT_FS`, used to validate native 44.1 kHz.
-- `.github/workflows/frank-default-fs.yml` — reproducible build/audit for that probe.
-
-### Historical feeder
-
-- `runtime/frank_airplay_feeder_v4b.c` — EffectSound-era AirPlay feeder source. Preserve for lab/history only; product architecture is superseded.
-- `.github/workflows/frank-feeder-v4b.yml` — historical feeder build.
-- `.github/workflows/frank-feeder-v4c.yml` — historical follow-up feeder build.
-
-The feeder workflows are **not** current product architecture.
+Product route through EffectSound is superseded.
 
 ## PARTY / native AudioIn architecture
 
-### Primary reverse/probe directory
+Primary notes:
 
-- `diagnostics/xif-party-probe/REVERSE_NOTES.md` — detailed static + physical anchors across `bdpprog`, `liblp.so`, `bdpdrv.ko` and `libX2.so`, including generated `GetIF<>` construction/cleanup and the discovered `bdpprog` host-runtime boundary.
-- `diagnostics/xif-party-probe/frank_xif_party_probe.c` — lifecycle-capable Gate B bench source; not current physical artifact.
-- `diagnostics/xif-party-probe/README.md` — Gate B design/history and execution boundary.
+- `diagnostics/xif-party-probe/REVERSE_NOTES.md` — static AudioIn/PARTY/XIF anchors.
+- `docs/airplay/HOST_CONTEXT_BRIDGE.md` — current post-v4 host-context architecture evidence.
+- `docs/worklog/2026-09-12-gateA-runtime.md` — physical Gate A sequence.
 
-### Dedicated read-only Gate A — CURRENT NEXT PHYSICAL GATE
-
-Files:
-
-- `diagnostics/xif-party-probe/frank_xif_gateA_status.c` — physically read-only FunctionStatus/host-boundary diagnostic source.
-- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md` — self-contained operator runbook packaged with Gate A.
-- `.github/workflows/frank-xif-gateA-status.yml` — ARMv6 build/audit workflow; rejects active PARTY/Playback/sample references.
-- `docs/worklog/2026-09-12-gateA-runtime.md` — physical v1/v2/v3 observations and current v4 handoff state.
-
-#### Physical v1/v2/v3 evidence
-
-- v1: eager `RTLD_NOW` failed at `sqlite3_bind_int`, proving `libX2.so` expects a wider Sony host namespace.
-- v2: `RTLD_LAZY | RTLD_GLOBAL` crossed `dlopen()` and then segfaulted in initialization.
-- v3: physical mapping proved `XIF_INIT_PTR - LIBX2_BASE = 0x0032C92C`, exactly matching static `xXIF::initialize()`.
-
-These observations disproved the assumption that an arbitrary independent process can initialize `libX2.so` as though it were `bdpprog`.
-
-#### Gate A v4 — accepted host-runtime boundary diagnostic
-
-Final accepted v4 build:
+Static accepted conclusions:
 
 ```text
-CI run:      34702719216
-artifact id: 10300334959
-ZIP SHA256:  23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
-ELF SHA256:  6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
-runtime:     NOT YET EXECUTED
+PB_MEDIA_AUDIO_PARTY = 29
+PARTY -> native AudioIn/MPC
+PARTY skips physical-input switch
+PARTY LPCM = S16 stereo, 4 bytes/frame
+PARTY supports native 44.1 kHz
+FunctionStatus TV=4 / AUDIO=9
 ```
 
-Independent post-download audit passed:
+## Gate A standalone-XIF investigation — CLOSED AS SIMPLE PROCESS MODEL
+
+### v1
+
+`RTLD_NOW` failed on `sqlite3_bind_int` before XIF initialization.
+
+### v2
+
+`RTLD_LAZY | RTLD_GLOBAL` crossed `dlopen()` but segfaulted during XIF initialization.
+
+### v3
+
+Physical mapping proved:
 
 ```text
-ELF32 ARM / EABI5 / ARMv6 / soft-float
-interpreter /lib/ld-linux.so.3
-DT_NEEDED = libc.so.6 + libdl.so.2 only
-GLIBC_2.4 only
-no undefined pthread_mutex_init
-no link-time libpthread dependency
-runtime /lib/libpthread.so.0 path present
-/usr/local/lib/libX2.so path present
-five required bdpprog-host ABI symbols exported
-sRM/sMsg deliberate boundary markers present
-Party/Playback/lifecycle/PCM strings absent
-bundled executable SHA256 matches
+XIF_INIT_PTR - LIBX2_BASE = 0x0032C92C
 ```
 
-The exact Frank pthread runtime was also checked from the M16.R.0257 rootfs:
+exactly matching static `xXIF::initialize()`.
+
+### v4 — accepted host-runtime boundary diagnostic
+
+Source/build artifacts:
+
+- `diagnostics/xif-party-probe/frank_xif_gateA_status.c`
+- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md`
+- `.github/workflows/frank-xif-gateA-status.yml`
+
+Identity:
 
 ```text
-/lib/libpthread-2.12.2.so
-/lib/libpthread.so.0 -> libpthread-2.12.2.so
-pthread_mutex_init@@GLIBC_2.4
+CI run      34702719216
+artifact    10300334959
+ZIP SHA256  23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+ELF SHA256  6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
 ```
 
-v4 reproduces only statically proven trivial host wrappers (`sPL_InitializeMutex`, `sPL_Malloc`, `sPL_Free`) and deliberately stops instead of fabricating complex Sony runtime semantics:
+Independent artifact audit passed ARMv6/EABI5/soft-float, `/lib/ld-linux.so.3`, `GLIBC_2.4`, only `libc+libdl`, exact Frank pthread runtime loading, exact `libX2` path, required host symbols, and absence of Party/Playback/PCM capability.
+
+Physical Frank output reached the deliberate host boundary exactly:
 
 ```text
-sRM_GetGlobalUniqueMsgGrpName -> RC=90
-sMsg::CreateMsgQueue          -> RC=91
-```
-
-Expected strongest TV-only physical discriminant:
-
-```text
-STAGE=DLOPEN_LIBPTHREAD
 FRANK_PTHREAD=/lib/libpthread.so.0
-PTHREAD_MUTEX_INIT_PTR=...
-...
 STAGE=XIF_INITIALIZE
 HOST_SHIM=sPL_InitializeMutex
-...
-GATE_A_HOST_RUNTIME_BOUNDARY
 HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName
 HOST_RUNTIME_EMULATION=NOT_ATTEMPTED
 HOST_RUNTIME_RC=90
-GATE_A_HOST_RUNTIME_BOUNDARY_END
 RC=90
 ```
 
-`RC=90` is a deliberate diagnostic success condition for the host-boundary hypothesis; it is **not** final Gate A PASS.
+Classification: **[PHYSICAL✓] diagnostic PASS**. No crash, FunctionStatus, AUDIO, PARTY or PCM. This disproves simple standalone-process equivalence to the already initialized `bdpprog` host.
 
-#### Current Drive handoff — byte-for-byte verified
+Do not extend the shim by fabricating `sRM` or `sMsg` semantics.
+
+## Gate A replacement candidate — direct `bdpprog` function state
+
+Exact official M16.R.0257 symbols:
 
 ```text
-Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
-frank_xif_gateA_status_2026-09-12.zip
-Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
-size:          268036 bytes
-ZIP SHA256:    23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+_u1_Func_Status                         0x018E3823 size 1
+info_function_of_syscon_get             0x0057DF64
+info_function_of_syscon_set             0x0057DE90
+_playback_get_function_flash_value_syscon 0x00564B1C
 ```
 
-The existing Drive file was replaced in place on 2026-09-12, preserving the same ID. A raw authenticated readback was hashed and compared byte-for-byte against GitHub artifact `10300334959`; result: **identical**.
+The direct state byte is now the preferred read-only source-guard candidate.
 
-Earlier Gate A packages are superseded and must not be executed.
+### Exact external binaries
 
-### Gate B lifecycle — BLOCKED / OLD PHYSICAL ARTIFACT SUPERSEDED
-
-The intended future lifecycle remains:
+Official M16.R.0257 `bdpprog`:
 
 ```text
-AUDIO(9) guard
- -> PARTY 44.1 kHz
- -> start
- -> verify AUDIO(9)
- -> PARTY STOP(0)
- -> verify AUDIO(9)
- -> exit
+size    25946932
+SHA256  4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
+Drive ID 1OI6pMk4rptjCSX9c0kJo6JUTOa0Ztfvh
 ```
 
-Historical final CI before the Gate A host-runtime discovery:
+Historical preserved `bdpprog_patched`:
 
 ```text
-CI run:      34677050588
-artifact id: 10292877505
-ZIP SHA256:  ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
-ELF SHA256:  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
+size    25946932
+SHA256  8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
+Drive ID 1-2ANRzxq79dFuPhTYV3wlLqP1UTH55gA
 ```
 
-That artifact remains useful as source/build history, but it inherited the pre-v4 standalone-XIF assumption and is **superseded for physical use**. Do not stage or run it. Gate B must be redesigned/rebuilt only after Gate A determines the correct Sony host-context strategy.
+Byte comparison: only 16 changed bytes, at file offsets `0x00A9F9B0` (12 bytes) and `0x00F5E424` (4 bytes), corresponding to VAs `0x00AA79B0` and `0x00F66424`. No section layout changed. Both binaries export `_u1_Func_Status @ 0x018E3823`.
 
-## Workflow status summary
+This is supporting evidence only until the currently installed M16.R.0260 `bdpprog` SHA is read from the real device.
+
+## Native Sony PARTY service CLI — current control-plane candidate
+
+`playback_cli_attach_cmd_tbl()` @ `0x0058EC84` attaches the `playback` tree. Exact PARTY children include:
 
 ```text
-CURRENT NEXT PHYSICAL GATE
-  frank-xif-gateA-status.yml
-  TV only; v4 host-runtime boundary diagnostic
+playback party party_listener_start  -> 0x0058D348 -> pbk_party_listener_start
+playback party party_stop            -> 0x0058D328 -> pb_party_send_stop_internal_msg
+playback party get_party_state       -> 0x0058D2D0
+playback party party_set_sample_rate -> 0x0058D2A0 -> config_party_audio_frequency_set
+```
 
-BLOCKED / MUST BE REDESIGNED AFTER GATE A
+This is preferred for future Gate B investigation because the handlers run inside the native initialized `bdpprog` process.
+
+No PARTY CLI command has yet been physically authorized/executed in this phase.
+
+## Native USB CLI evidence
+
+Fresh static revalidation:
+
+```text
+/dev/drvcli
+/dev/ttyUSB0
+pl2303
+serial prefix 5555555 + eighth digit 0..9
+recommended 55555550
+handshake Snmk2bp, no CR/LF
+success: USB-CLI Enabled / Command>
+```
+
+The hotplug path invokes native commands:
+
+```text
+Open /dev/ttyUSB0 w
+Close /dev/ttyUSB0 w
+```
+
+Historical raw source retained in Drive:
+
+```text
+FrankenSony_Fase0_USB_CLI_Evidence_2026-08-30.md
+Drive ID 1zvlSGsp_a73IBQdPoirvF0-qvOqQAind
+```
+
+Its 115200/8N1/no-RTSCTS and registry mapping details are supporting evidence; promoted current conclusions live in `docs/airplay/HOST_CONTEXT_BRIDGE.md`.
+
+Persistent USB-CLI registry values must not be written/cleared without explicit authorization.
+
+## Gate B — BLOCKED / OLD ARTIFACT SUPERSEDED PHYSICALLY
+
+Historical pre-v4 lifecycle artifact:
+
+```text
+CI run      34677050588
+artifact    10292877505
+ZIP SHA256  ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
+ELF SHA256  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
+```
+
+Useful as source/build history only. Do not stage/run it. Gate B must be redesigned around the proven source guard and host-context control path.
+
+## Current workflow status
+
+```text
+CURRENT PHYSICAL WORK
+  read-only bdpprog identity/environment precheck
+  then redesigned Gate A source-state observation
+
+CLOSED DIAGNOSTIC
+  frank-xif-gateA-status.yml v4 -> RC=90 host boundary PASS
+
+BLOCKED / REDESIGN REQUIRED
   frank-xif-party-probe.yml
 
-VALIDATED SUPPORTING EVIDENCE
+VALIDATED SUPPORTING
   frank-shairport-551-classic-test5.yml
   frank-clock-probe.yml
   frank-default-fs.yml
 
 HISTORICAL / SUPERSEDED PRODUCT ROUTE
-  frank-shairport-551-classic.yml
-  frank-shairport-551-classic-test3.yml
-  frank-shairport-551-classic-test4.yml
-  frank-feeder-v4b.yml
-  frank-feeder-v4c.yml
+  older Classic workflows
+  EffectSound feeder workflows
 ```
 
-Do not infer project state merely by browsing workflow filenames; consult `docs/CANONICAL_STATE.md` first.
+## Drive / archive policy
 
-## External exact binaries / firmware
-
-Exact Sony binaries, firmware images, rootfs dumps and other large/proprietary artifacts remain outside Git and are delivered through Google Drive when needed. Their relevant SHA-256/Build ID must be recorded in the reverse note or canonical state that consumes them.
-
-The repository should not depend on the Drive folder layout as its source of truth; Drive is an artifact exchange/archive surface only.
-
-## Historical Cherry/DeepSeek evidence
-
-Chats, archived MD files and `cherrystudio.sqlite` were used to recover commands, failed hypotheses, prior binaries and context. They are historical evidence, not current authority.
-
-If a future audit of 0258/0259/0260 needs a specific legacy fact, retrieve the historical source, revalidate it and then promote the resulting evidence into the current GitHub documentation.
+Large/proprietary exact binaries and raw historical material remain in Google Drive. GitHub `main` documentation and referenced evidence are canonical. Drive is artifact exchange + raw historical archive, not a competing live changelog.
