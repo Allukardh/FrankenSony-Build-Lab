@@ -1,107 +1,136 @@
-# Frank XIF Gate A — status-only
+# Frank XIF Gate A — status-only / host-runtime boundary diagnostic
 
-This package contains the **physically read-only** Gate A probe for the Sony BDV-E2100 “Frank”.
+This package contains the **physically read-only** Gate A probe for the Sony BDV-E2100 “Frank”. It still contains no PARTY/Playback lifecycle and no PCM submission capability.
 
 ## Purpose
 
-Validate only the standalone Sony XIF `Info` client boundary and read the current official `FunctionStatus` from the already-running Frank software.
+Gate A ultimately exists to read Sony's official `FunctionStatus` through the `Info` XIF client. Physical runs have now shown that `libX2.so` was not designed as a self-contained standalone library: part of its client runtime is supplied by symbols exported by Sony's `bdpprog` host executable.
 
-The executable is:
+The current build therefore does **not** guess or emulate Sony's complex runtime. It reproduces only host wrappers whose `bdpprog` implementation was statically proven trivial, and deliberately stops at the first complex host service with a deterministic marker and return code.
+
+Executable:
 
 ```text
 frank_xif_gateA_status
 ```
 
-It loads Sony's client library from:
+Sony client library:
 
 ```text
 /usr/local/lib/libX2.so
 ```
 
-and contains no PARTY/Playback lifecycle or PCM submission capability.
+## Physical history
 
-## Runtime history that led to this diagnostic build
+### v1 — eager binding stopped at loader boundary
 
-### v1 — eager loader stopped at dlopen
-
-The first physical TV attempt used eager symbol binding and failed before XIF initialization:
-
-```text
-DLOPEN_FAIL ... undefined symbol: sqlite3_bind_int
-RC=10
-```
-
-Static audit showed that `libX2.so` was built for Sony's broader `bdpprog` process namespace and contains PLT references to sibling host libraries that are not all listed in `libX2.so`'s own `DT_NEEDED` set.
-
-### v2 — lazy loader entered libX2, then SIGSEGV
-
-The second physical TV attempt switched only to:
-
-```text
-RTLD_LAZY | RTLD_GLOBAL
-```
-
-It passed `dlopen()` but then terminated with:
+TV run:
 
 ```text
 LIBX2=/usr/local/lib/libX2.so
+DLOPEN_FAIL /usr/local/lib/libX2.so: /usr/local/lib/libX2.so: undefined symbol: sqlite3_bind_int
+RC=10
+```
+
+No XIF initialization occurred.
+
+### v2 — lazy binding entered libX2
+
+Changing only to `RTLD_LAZY | RTLD_GLOBAL` crossed `dlopen()` but `xXIF::initialize()` terminated with `SIGSEGV` / `RC=139`.
+
+### v3 — exact runtime address proof
+
+The instrumented TV run produced:
+
+```text
+GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
+LIBX2=/usr/local/lib/libX2.so
 LIBX2_BINDING=LAZY
+STAGE=DLOPEN_LIBX2
+DLOPEN_OK handle=0x42028
+STAGE=DLSYM_XIF_API
+LIBX2_BASE=0x40163000
+XIF_INIT_PTR=0x4048f92c
+GETIF_INFO_PTR=0x40400b54
+STAGE=XIF_INITIALIZE
 Segmentation fault
 RC=139
 ```
 
-This proves the loader boundary itself was crossed. The crash occurred during the first XIF initialization path before any FunctionStatus result, PARTY lifecycle or PCM operation.
+`0x4048f92c - 0x40163000 = 0x32c92c`, exactly matching the static M16.R.0257 symbol `xXIF::initialize()` in `libX2.so`. The crash handler itself did not receive/print a usable signal block, but the stage and address proof are sufficient to place the failure inside XIF initialization.
 
-Static reverse of `xXIF::initialize()` shows that it initializes Sony XIF shared-allocator/callback infrastructure and several mutexes before normal interface acquisition. The current build therefore adds **process-local crash instrumentation only** so the next physical run can identify the exact ARM fault PC/LR/offset rather than changing another hypothesis blindly.
+## Static cause now closed
 
-## Current diagnostic output
+`xXIF::initialize()` calls, in order, XIF string/shared-allocator/mutex/callback initialization. Reverse engineering then identified host imports that are **undefined in `libX2.so` but exported by `bdpprog`**.
 
-The current Gate A still uses lazy loading and additionally prints stage markers such as:
-
-```text
-GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
-STAGE=DLOPEN_LIBX2
-DLOPEN_OK ...
-STAGE=DLSYM_XIF_API
-LIBX2_BASE=...
-XIF_INIT_PTR=...
-STAGE=XIF_INITIALIZE
-```
-
-If the process faults, the installed signal handler prints a block like:
+The first relevant host boundaries are:
 
 ```text
-GATE_A_CRASH_CAUGHT
-CRASH_SIGNAL=...
-CRASH_STAGE=...
-CRASH_ADDR=...
-CRASH_PC=...
-CRASH_LR=...
-CRASH_SP=...
-LIBX2_BASE=...
-CRASH_LIBX2_OFFSET=...
-CRASH_LR_LIBX2_OFFSET=...
-GATE_A_CRASH_END
+sPL_InitializeMutex(...)
+sRM_GetGlobalUniqueMsgGrpName(...)
+sMsg::CreateMsgQueue(...)
 ```
 
-These values are diagnostic only; they do not modify Sony source/audio state.
+Rootfs/shared-library checks did not find these exports in plausible Sony libraries including `libposlib`, `libipcdso`, `libppl`, `libmss`, `libmtk_rpcipc` and `liblp`. They are part of the host executable/runtime context.
+
+The exact `bdpprog` implementation of `sPL_InitializeMutex` is trivial:
+
+```text
+pthread_mutex_init(mutex, NULL)
+return 0
+```
+
+Likewise, `sPL_Malloc` and `sPL_Free` are direct `malloc`/`free` wrappers. Those three are reproduced exactly in the current diagnostic executable and exported under the exact Sony C++ mangled names.
+
+By contrast, `sRM_GetGlobalUniqueMsgGrpName` uses Sony critical sections, process identity and `sRM_SharedMem` global state, while `sMsg::CreateMsgQueue` enters Sony message-queue infrastructure. **They are not emulated.**
+
+## Current build — minimal host ABI + deliberate boundary traps
+
+The main probe exports:
+
+```text
+_Z19sPL_InitializeMutexP11sPL_Mutex_tP12sMutexAttr_t
+_Z10sPL_Mallocj
+_Z8sPL_FreePv
+_Z29sRM_GetGlobalUniqueMsgGrpNamePci
+_ZN4sMsg14CreateMsgQueueEj
+```
+
+The first three implement only the statically proven trivial Sony wrappers. The latter two are diagnostic traps.
+
+Expected first complex boundary:
+
+```text
+GATE_A_HOST_RUNTIME_BOUNDARY
+HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName
+HOST_RUNTIME_EMULATION=NOT_ATTEMPTED
+HOST_RUNTIME_RC=90
+GATE_A_HOST_RUNTIME_BOUNDARY_END
+RC=90
+```
+
+If an alternate initialization path reaches Sony's message queue first, the equivalent `sMsg::CreateMsgQueue` trap exits with `RC=91`.
+
+Neither result is Gate A PASS. It is a controlled architecture discriminant that replaces an opaque crash with the exact missing host-runtime boundary.
 
 ## Safety / scope
 
-Gate A is deliberately incapable of exercising the active audio lifecycle. It does not:
+The current probe does not:
 
 - change the selected Frank source;
 - start PARTY;
 - configure PARTY frequency;
-- send PCM;
+- submit PCM;
 - stop playback;
-- write NAND/MTD/UBI or persistent configuration.
+- write NAND/MTD/UBI or persistent configuration;
+- emulate Sony `sRM` shared-memory semantics;
+- emulate Sony `sMsg` queue semantics.
 
-The crash handler only reports process-local register/fault information and exits the probe.
+The only new process-local behavior is creation of ordinary pthread mutex state used by the standalone probe itself, matching the exact trivial `bdpprog` wrapper.
 
-## Before the Frank
+## Runtime procedure — TV only
 
-Extract this ZIP to the **root of the USB drive**, replacing all older Gate A files. Keep together:
+Extract the current ZIP to the **root of the USB drive**, replacing every older Gate A copy. Keep together:
 
 ```text
 README.md
@@ -109,9 +138,7 @@ frank_xif_gateA_status
 frank_xif_gateA_status.sha256
 ```
 
-## Runtime procedure — TV only until a clean read succeeds
-
-Keep the Frank manually on **TV**. Do not switch to AUDIO unless the TV run reaches `GATE_A_STATUS_PASS`.
+Keep Frank manually on **TV**. Do **not** switch to AUDIO for this boundary diagnostic.
 
 Locate one probe dynamically:
 
@@ -127,7 +154,7 @@ echo "GATE_A_CANDIDATES=$N"
 echo "GATE_A_PATH=$P"
 ```
 
-Only if `GATE_A_CANDIDATES=1`:
+Only when `GATE_A_CANDIDATES=1`:
 
 ```sh
 chmod 755 "$P"
@@ -135,31 +162,45 @@ chmod 755 "$P"
 echo "RC=$?"
 ```
 
-Preserve the **complete output**.
+Preserve the complete output and execute this build only once for the discriminant.
 
-A successful TV read still requires:
+The most useful expected path is:
 
 ```text
-FRANK_FUNCTION=4 (TV)
-GATE_A_STATUS_PASS
-RC=0
+GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
+LIBX2=/usr/local/lib/libX2.so
+LIBX2_BINDING=LAZY
+GATE_A_HOST_SHIM_BOUNDARY=1
+STAGE=DLOPEN_LIBX2
+DLOPEN_OK ...
+STAGE=DLSYM_XIF_API
+LIBX2_BASE=...
+XIF_INIT_PTR=...
+STAGE=XIF_INITIALIZE
+HOST_SHIM=sPL_InitializeMutex
+...
+HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName
+HOST_RUNTIME_EMULATION=NOT_ATTEMPTED
+HOST_RUNTIME_RC=90
+...
+RC=90
 ```
 
-If instead a `GATE_A_CRASH_CAUGHT` block appears, stop after that one execution and return the complete block for static symbolication. Do not rerun repeatedly and do not proceed to AUDIO.
+If a different error/crash occurs, stop and preserve the complete output. Do not retry repeatedly and do not proceed to AUDIO.
 
-## PASS definition
+## Gate A PASS definition remains unchanged
 
-Gate A passes only when both physical observations eventually complete normally:
+The project-level Gate A passes only when a safe client strategy eventually produces both:
 
 ```text
 TV    -> FunctionStatus 4
 AUDIO -> FunctionStatus 9
 ```
 
-with `GATE_A_STATUS_PASS` and `RC=0` for each. AUDIO is attempted only after TV succeeds.
+with normal completion. The present host-boundary diagnostic is intentionally earlier than that PASS condition.
 
-Gate A PASS does not authorize PCM by itself. Gate B remains separately gated.
+Gate B remains blocked, and PCM remains unauthorized, until Gate A is genuinely closed.
 
 ## Integrity
 
-Verify `frank_xif_gateA_status` against the bundled `frank_xif_gateA_status.sha256` before use. The authoritative artifact identity and current gate are maintained in `docs/CANONICAL_STATE.md`.
+Verify `frank_xif_gateA_status` against the bundled `.sha256`. The authoritative artifact identity and current decision point are maintained in `docs/CANONICAL_STATE.md` and the latest Gate A worklog.
