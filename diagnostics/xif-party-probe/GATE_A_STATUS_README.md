@@ -84,6 +84,34 @@ Likewise, `sPL_Malloc` and `sPL_Free` are direct `malloc`/`free` wrappers. Those
 
 By contrast, `sRM_GetGlobalUniqueMsgGrpName` uses Sony critical sections, process identity and `sRM_SharedMem` global state, while `sMsg::CreateMsgQueue` enters Sony message-queue infrastructure. **They are not emulated.**
 
+## Frank pthread runtime — explicit glibc 2.12 binding
+
+The exact M16.R.0257 rootfs contains:
+
+```text
+/lib/libpthread-2.12.2.so
+/lib/libpthread.so.0 -> libpthread-2.12.2.so
+```
+
+and that library exports `pthread_mutex_init@@GLIBC_2.4`.
+
+A modern cross-linker must not decide that `pthread_mutex_init` belongs to modern merged libc semantics. Therefore this probe deliberately has **no link-time `libpthread` dependency and no undefined `pthread_mutex_init` symbol**. Before loading `libX2.so`, it explicitly performs:
+
+```text
+dlopen("/lib/libpthread.so.0", RTLD_NOW | RTLD_GLOBAL)
+dlsym(..., "pthread_mutex_init")
+```
+
+The trivial Sony `sPL_InitializeMutex` shim then calls that resolved function pointer. This makes the diagnostic use Frank's own glibc 2.12 pthread implementation rather than the build host's model.
+
+Expected markers before XIF loading:
+
+```text
+STAGE=DLOPEN_LIBPTHREAD
+FRANK_PTHREAD=/lib/libpthread.so.0
+PTHREAD_MUTEX_INIT_PTR=...
+```
+
 ## Current build — minimal host ABI + deliberate boundary traps
 
 The main probe exports:
@@ -126,7 +154,7 @@ The current probe does not:
 - emulate Sony `sRM` shared-memory semantics;
 - emulate Sony `sMsg` queue semantics.
 
-The only new process-local behavior is creation of ordinary pthread mutex state used by the standalone probe itself, matching the exact trivial `bdpprog` wrapper.
+The only new process-local behavior is creation of ordinary pthread mutex state used by the standalone probe itself, matching the exact trivial `bdpprog` wrapper and using Frank's own `/lib/libpthread.so.0` implementation.
 
 ## Runtime procedure — TV only
 
@@ -168,6 +196,9 @@ The most useful expected path is:
 
 ```text
 GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
+STAGE=DLOPEN_LIBPTHREAD
+FRANK_PTHREAD=/lib/libpthread.so.0
+PTHREAD_MUTEX_INIT_PTR=...
 LIBX2=/usr/local/lib/libX2.so
 LIBX2_BINDING=LAZY
 GATE_A_HOST_SHIM_BOUNDARY=1
@@ -179,10 +210,11 @@ XIF_INIT_PTR=...
 STAGE=XIF_INITIALIZE
 HOST_SHIM=sPL_InitializeMutex
 ...
+GATE_A_HOST_RUNTIME_BOUNDARY
 HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName
 HOST_RUNTIME_EMULATION=NOT_ATTEMPTED
 HOST_RUNTIME_RC=90
-...
+GATE_A_HOST_RUNTIME_BOUNDARY_END
 RC=90
 ```
 
