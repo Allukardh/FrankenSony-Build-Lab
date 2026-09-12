@@ -56,7 +56,7 @@ jobs:
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR'
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_CAUGHT'
           strings frank_xif_gateA_status | grep -F 'CRASH_LIBX2_OFFSET='
-          strings frank_xif_gateA_status | grep -F 'STAGE=XIF_INITIALIZE'
+          strings frank_xif_gateA_status | grep -Fx 'XIF_INITIALIZE'
           strings frank_xif_gateA_status | grep -F 'GATE_A_STATUS_PASS'
           strings frank_xif_gateA_status | grep -F 'FRANK_FUNCTION=%d'
 
@@ -74,6 +74,7 @@ jobs:
           grep -Fq 'sigaction(SIGSEGV' frank_xif_gateA_status.c
           grep -Fq 'uc->uc_mcontext.arm_pc' frank_xif_gateA_status.c
           grep -Fq 'CRASH_LIBX2_OFFSET=' frank_xif_gateA_status.c
+          grep -Fq 'set_stage("XIF_INITIALIZE")' frank_xif_gateA_status.c
 
           # Gate A must remain physically incapable of PARTY lifecycle or PCM.
           for forbidden in \
