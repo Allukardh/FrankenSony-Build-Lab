@@ -165,7 +165,7 @@ __pthread_mutex_init@@GLIBC_2.4
 
 Because modern glibc toolchains fold pthread into libc, v4 deliberately avoids direct link-time pthread binding. It loads `/lib/libpthread.so.0` on Frank with `dlopen()` and resolves `pthread_mutex_init` using `dlsym()`.
 
-## Gate A v4 — minimal host-ABI boundary diagnostic — READY FOR ONE PHYSICAL TV RUN
+## Gate A v4 — minimal host-ABI boundary diagnostic
 
 The main executable exports the exact mangled host names expected by the early XIF path:
 
@@ -232,31 +232,33 @@ After replacement, the Drive file was downloaded again through the authenticated
 DRIVE_BYTES_IDENTICAL=YES
 ```
 
-Therefore the operator handoff now contains the exact audited v4 package.
+## Gate A v4 physical host-boundary diagnostic — PASS
 
-## Expected v4 physical discriminant
+Frank remained manually on **TV**. The exact audited v4 ELF was verified on-device before execution:
 
-Frank remains manually on **TV**.
+```text
+GATE_A_SHA256=6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
+```
 
-Strongest expected path:
+Observed output:
 
 ```text
 GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR
 STAGE=DLOPEN_LIBPTHREAD
 FRANK_PTHREAD=/lib/libpthread.so.0
-PTHREAD_MUTEX_INIT_PTR=...
+PTHREAD_MUTEX_INIT_PTR=0x4016ac6c
 LIBX2=/usr/local/lib/libX2.so
 LIBX2_BINDING=LAZY
 GATE_A_HOST_SHIM_BOUNDARY=1
 STAGE=DLOPEN_LIBX2
-DLOPEN_OK ...
+DLOPEN_OK handle=0x433e8
 STAGE=DLSYM_XIF_API
-LIBX2_BASE=...
-XIF_INIT_PTR=...
-GETIF_INFO_PTR=...
+LIBX2_BASE=0x40183000
+XIF_INIT_PTR=0x404af92c
+GETIF_INFO_PTR=0x40420b54
 STAGE=XIF_INITIALIZE
 HOST_SHIM=sPL_InitializeMutex
-...
+
 GATE_A_HOST_RUNTIME_BOUNDARY
 HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName
 HOST_RUNTIME_EMULATION=NOT_ATTEMPTED
@@ -265,25 +267,56 @@ GATE_A_HOST_RUNTIME_BOUNDARY_END
 RC=90
 ```
 
-`RC=90` is **not Gate A PASS and not a crash**. It is the deliberate success condition for this architecture discriminant: proof that the independent XIF process reaches a genuine `bdpprog` host-runtime boundary after the trivial ABI shims.
+Classification:
 
-If an alternate early path reaches `sMsg::CreateMsgQueue`, expected deliberate result is `RC=91`.
+- **[PHYSICAL✓] diagnostic PASS** for the v4 discriminant;
+- Frank's real pthread was loaded and resolved correctly;
+- the statically proven trivial `sPL_InitializeMutex` shim executed;
+- no crash occurred;
+- the first complex host boundary was exactly `sRM_GetGlobalUniqueMsgGrpName`, as predicted;
+- `RC=90` was the deliberate boundary exit, not an error return from Sony;
+- no FunctionStatus value was read;
+- AUDIO was not selected;
+- no PARTY lifecycle or PCM call was present or executed.
 
-Any other result must be preserved exactly and reassessed before changing the probe.
+This physically closes the assumption that a simple independent `libX2.so` process can reproduce the Sony host context. Do not extend the shim by inventing `sRM` or `sMsg` semantics.
 
-## Exact next physical action
+## Architecture pivot after v4
 
-1. Extract the current Drive ZIP to the USB root, replacing every older Gate A file.
-2. Keep Frank manually on **TV**; do not select AUDIO.
-3. Confirm exactly one `/mnt/*/frank_xif_gateA_status` candidate.
-4. Run v4 **once** and capture the complete output plus final RC.
-5. Stop after that execution regardless of whether the result is `RC=90`, `RC=91`, a clean FunctionStatus read, or an unexpected failure.
-6. Commit the physical observation to GitHub before choosing the next architecture step.
+Offline reverse immediately after the physical PASS found two cleaner Sony-native surfaces.
 
-## Current physical rule
+### Native FunctionStatus getter inside `bdpprog`
 
-- Do not rerun v1/v2/v3.
-- Do not switch to AUDIO during v4.
-- Do not stage the old Gate B artifact.
-- Do not run Party lifecycle or PCM.
-- Gate B and Gate C remain blocked.
+`info_function_of_syscon_get()` @ `0x0057DF64` is a direct host function, not an XIF client call. It reads registry ID `95` through `_playback_get_function_flash_value_syscon()` / `d_rw_registry()` and uses the host's current function byte at `0x018E3823` as fallback. `info_function_of_syscon_set()` @ `0x0057DE90` updates the same byte before propagating the function to syscon.
+
+This creates a candidate read-only source guard that does not require standalone XIF. It still needs semantic/runtime validation for TV=4 and AUDIO=9 before product use.
+
+### Native playback CLI contains PARTY lifecycle commands
+
+`playback_cli_attach_cmd_tbl()` @ `0x0058EC84` attaches a real Sony CLI tree rooted at `playback`.
+
+The reconstructed command table contains a `party` subtree whose handlers point directly to native host functions:
+
+```text
+playback party party_listener_start   -> _playback_cli_party_listener @ 0x0058D348
+playback party party_singer_start     -> _playback_cli_party_singer   @ 0x0058D338
+playback party party_stop             -> _playback_cli_party_stop     @ 0x0058D328
+playback party get_party_state        -> _playback_cli_get_party_state @ 0x0058D2D0
+playback party party_set_sample_rate  -> _party_set_sample_rate       @ 0x0058D2A0
+```
+
+The listener handler calls `pbk_party_listener_start()`; stop calls `pb_party_send_stop_internal_msg()`; sample-rate command calls `config_party_audio_frequency_set()`.
+
+The CLI runtime opens `/dev/drvcli`, and its USB-side path is explicitly `/dev/ttyUSB0`. This is potentially the correct host-context bridge because commands execute inside the already initialized Sony `bdpprog` process rather than recreating XIF state externally.
+
+No physical CLI/Party command has been authorized or executed from this discovery yet. First close the CLI access/handshake and source-read semantics offline/read-only.
+
+## Current rule / next work
+
+- v4 must not be rerun; its discriminant is closed.
+- Frank may remain on TV; no AUDIO test yet.
+- do not stage the old Gate B artifact.
+- do not emulate Sony `sRM`/`sMsg`.
+- continue static reverse of Sony CLI access (`/dev/drvcli`, `/dev/ttyUSB0`, access-right/handshake) and FunctionStatus state semantics.
+- only after a narrow read-only path is fully specified should a new physical Gate A observation be proposed.
+- Party lifecycle and PCM remain blocked until Gate A source guarding is closed and the host-context control path is understood.
