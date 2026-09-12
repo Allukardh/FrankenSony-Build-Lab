@@ -41,7 +41,9 @@ jobs:
             -fno-strict-aliasing \
             -fno-stack-protector \
             frank_xif_gateA_status.c \
+            -pthread \
             -ldl \
+            -Wl,--export-dynamic \
             -o frank_xif_gateA_status
 
           file frank_xif_gateA_status
@@ -49,16 +51,32 @@ jobs:
           llvm-readelf -A frank_xif_gateA_status || true
           llvm-readelf -d frank_xif_gateA_status
           llvm-readelf --version-info frank_xif_gateA_status
+          llvm-readelf -Ws frank_xif_gateA_status
 
           file frank_xif_gateA_status | grep -F 'ARM'
           strings frank_xif_gateA_status | grep -F '/usr/local/lib/libX2.so'
           strings frank_xif_gateA_status | grep -F 'LIBX2_BINDING=LAZY'
+          strings frank_xif_gateA_status | grep -F 'GATE_A_HOST_SHIM_BOUNDARY=1'
+          strings frank_xif_gateA_status | grep -F 'HOST_SHIM=sPL_InitializeMutex'
+          strings frank_xif_gateA_status | grep -F 'HOST_RUNTIME_BOUNDARY=sRM_GetGlobalUniqueMsgGrpName' || \
+            strings frank_xif_gateA_status | grep -F 'sRM_GetGlobalUniqueMsgGrpName'
+          strings frank_xif_gateA_status | grep -F 'HOST_RUNTIME_EMULATION=NOT_ATTEMPTED'
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR'
           strings frank_xif_gateA_status | grep -F 'GATE_A_CRASH_CAUGHT'
           strings frank_xif_gateA_status | grep -F 'CRASH_LIBX2_OFFSET='
           strings frank_xif_gateA_status | grep -Fx 'XIF_INITIALIZE'
           strings frank_xif_gateA_status | grep -F 'GATE_A_STATUS_PASS'
           strings frank_xif_gateA_status | grep -F 'FRANK_FUNCTION=%d'
+
+          # The main ELF must export the exact host symbols libX2 expects from bdpprog.
+          llvm-readelf -Ws frank_xif_gateA_status | grep -F '_Z19sPL_InitializeMutexP11sPL_Mutex_tP12sMutexAttr_t'
+          llvm-readelf -Ws frank_xif_gateA_status | grep -F '_Z10sPL_Mallocj'
+          llvm-readelf -Ws frank_xif_gateA_status | grep -F '_Z8sPL_FreePv'
+          llvm-readelf -Ws frank_xif_gateA_status | grep -F '_Z29sRM_GetGlobalUniqueMsgGrpNamePci'
+          llvm-readelf -Ws frank_xif_gateA_status | grep -F '_ZN4sMsg14CreateMsgQueueEj'
+
+          # Frank's glibc 2.12 keeps pthread APIs in libpthread, so the shim must carry it explicitly.
+          llvm-readelf -d frank_xif_gateA_status | grep -F 'libpthread.so.0'
 
           if strings frank_xif_gateA_status | grep -F '/usr/lib/libX2.so'; then
             echo 'FAIL: stale libX2 path present' >&2
@@ -70,6 +88,14 @@ jobs:
             echo 'FAIL: RTLD_NOW regression would eagerly resolve unrelated host symbols' >&2
             exit 1
           fi
+
+          # Host ABI policy: only statically-proven trivial wrappers are reproduced.
+          grep -Fq 'pthread_mutex_init((pthread_mutex_t *)mutex, NULL)' frank_xif_gateA_status.c
+          grep -Fq 'return malloc((size_t)size)' frank_xif_gateA_status.c
+          grep -Fq 'free(ptr)' frank_xif_gateA_status.c
+          grep -Fq 'host_boundary_stop("sRM_GetGlobalUniqueMsgGrpName", HOST_BOUNDARY_SRM_RC)' frank_xif_gateA_status.c
+          grep -Fq 'host_boundary_stop("sMsg::CreateMsgQueue", HOST_BOUNDARY_SMSG_RC)' frank_xif_gateA_status.c
+          grep -Fq 'HOST_RUNTIME_EMULATION=NOT_ATTEMPTED' frank_xif_gateA_status.c
 
           grep -Fq 'sigaction(SIGSEGV' frank_xif_gateA_status.c
           grep -Fq 'uc->uc_mcontext.arm_pc' frank_xif_gateA_status.c
