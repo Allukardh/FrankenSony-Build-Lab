@@ -1,0 +1,92 @@
+name: Frank XIF Gate A Status ARMv6
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-xif-gateA-status.yml'
+      - 'diagnostics/xif-party-probe/frank_xif_gateA_status.c'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Frank build lab
+        uses: actions/checkout@v4
+
+      - name: Install Zig 0.16.0
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+
+      - name: Install audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm file
+
+      - name: Build and audit physically read-only Gate A
+        run: |
+          set -eux
+          cd diagnostics/xif-party-probe
+
+          zig cc \
+            -target arm-linux-gnueabi.2.12 \
+            -mcpu=arm1136jf_s \
+            -marm \
+            -mfloat-abi=soft \
+            -O2 \
+            -fno-strict-aliasing \
+            -fno-stack-protector \
+            frank_xif_gateA_status.c \
+            -ldl \
+            -o frank_xif_gateA_status
+
+          file frank_xif_gateA_status
+          llvm-readelf -h frank_xif_gateA_status
+          llvm-readelf -A frank_xif_gateA_status || true
+          llvm-readelf -d frank_xif_gateA_status
+          llvm-readelf --version-info frank_xif_gateA_status
+
+          file frank_xif_gateA_status | grep -F 'ARM'
+          strings frank_xif_gateA_status | grep -F '/usr/local/lib/libX2.so'
+          strings frank_xif_gateA_status | grep -F 'GATE_A_STATUS_PASS'
+          strings frank_xif_gateA_status | grep -F 'FRANK_FUNCTION=%d'
+
+          if strings frank_xif_gateA_status | grep -F '/usr/lib/libX2.so'; then
+            echo 'FAIL: stale libX2 path present' >&2
+            exit 1
+          fi
+
+          # Gate A must be physically incapable of starting/configuring/stopping PARTY or sending samples.
+          for forbidden in \
+            'Party' \
+            'Playback' \
+            'pbk_party' \
+            'config_party' \
+            'req_party' \
+            'output_samples' \
+            'frequency_set' \
+            'write_buffer'; do
+            if strings frank_xif_gateA_status | grep -F "$forbidden"; then
+              echo "FAIL: active PARTY symbol/text present in Gate A: $forbidden" >&2
+              exit 1
+            fi
+          done
+
+          grep -Fq '#define FRANK_FUNCTION_TV 4' frank_xif_gateA_status.c
+          grep -Fq '#define FRANK_FUNCTION_AUDIO 9' frank_xif_gateA_status.c
+          grep -Fq '#define LIBX2_DEFAULT "/usr/local/lib/libX2.so"' frank_xif_gateA_status.c
+
+          sha256sum frank_xif_gateA_status > frank_xif_gateA_status.sha256
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp frank_xif_gateA_status frank_xif_gateA_status.sha256 README.md "$GITHUB_WORKSPACE/out/"
+
+      - name: Upload Gate A
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-xif-gateA-status-armv6
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
