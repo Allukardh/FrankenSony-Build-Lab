@@ -16,7 +16,7 @@ jobs:
       - name: Checkout Frank build lab
         uses: actions/checkout@v4
 
-      - name: Install Zig 0.16.0 and audit tools
+      - name: Install Zig 0.16.0
         uses: mlugg/setup-zig@v2
         with:
           version: 0.16.0
@@ -26,13 +26,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y llvm file
 
-      - name: Build ARMv6 EABI glibc-2.12-compatible XIF probe
+      - name: Build and audit Gate B lifecycle-only probe
         run: |
           set -eux
           cd diagnostics/xif-party-probe
 
           # Frank rootfs uses glibc 2.12.2. Dynamic loading is required because
-          # libX2.so is Sony's runtime IPC client, so do not use a static-musl binary.
+          # libX2.so is Sony's runtime IPC client, so do not use static musl.
           zig cc \
             -target arm-linux-gnueabi.2.12 \
             -mcpu=arm1136jf_s \
@@ -50,28 +50,38 @@ jobs:
           llvm-readelf -A frank_xif_party_probe || true
           llvm-readelf -d frank_xif_party_probe
           llvm-readelf --version-info frank_xif_party_probe
-          llvm-readelf -Ws frank_xif_party_probe | grep -E 'GLIBC_|dlopen|dlsym|dlclose' || true
 
           file frank_xif_party_probe | grep -F 'ARM'
-          strings frank_xif_party_probe | grep -F 'STATUS_PASS'
-          strings frank_xif_party_probe | grep -F 'REFUSE_START: Frank is not on AUDIO(9)'
-          strings frank_xif_party_probe | grep -F 'SOURCE_INVARIANT_FAIL'
-          strings frank_xif_party_probe | grep -F 'ROLLBACK_PARTY_STOP'
+          strings frank_xif_party_probe | grep -F 'REFUSE_CYCLE: Frank is not on AUDIO(9)'
           strings frank_xif_party_probe | grep -F 'PARTY_FREQ_44100'
+          strings frank_xif_party_probe | grep -F 'FUNCTION_WHILE_PARTY=%d'
+          strings frank_xif_party_probe | grep -F 'PARTY_STOP_NORMAL'
+          strings frank_xif_party_probe | grep -F 'FUNCTION_AFTER_STOP=%d'
+          strings frank_xif_party_probe | grep -F 'GATE_B_CYCLE_PASS'
+          strings frank_xif_party_probe | grep -F 'ROLLBACK_PARTY_STOP'
           strings frank_xif_party_probe | grep -F '/usr/local/lib/libX2.so'
 
-          # Prevent regression to the incorrect path found during rootfs audit.
+          # Prevent regression to the incorrect rootfs path.
           if strings frank_xif_party_probe | grep -F '/usr/lib/libX2.so'; then
             echo 'FAIL: stale /usr/lib/libX2.so path present' >&2
             exit 1
           fi
 
-          # No PCM injection method is allowed in this lifecycle-only gate.
-          if strings frank_xif_party_probe | grep -F 'req_party_output_samples_directly'; then
-            echo 'FAIL: PCM injection symbol present in lifecycle-only probe' >&2
-            exit 1
-          fi
+          # Gate B is lifecycle/source-isolation only. No PCM method may exist.
+          for forbidden in \
+            'req_party_output_samples_directly' \
+            'req_party_output_samples_directly_sh'; do
+            if strings frank_xif_party_probe | grep -F "$forbidden"; then
+              echo "FAIL: PCM injection symbol present in Gate B: $forbidden" >&2
+              exit 1
+            fi
+          done
 
+          # No successful start path is allowed to omit a normal stop.
+          grep -Fq 'GATE_B_CYCLE_PASS' frank_xif_party_probe.c
+          grep -Fq 'PARTY_STOP_NORMAL' frank_xif_party_probe.c
+          grep -Fq 'FUNCTION_AFTER_STOP' frank_xif_party_probe.c
+          grep -Fq 'party_delete(obj);' frank_xif_party_probe.c
           grep -Fq '#define LIBX2_DEFAULT "/usr/local/lib/libX2.so"' frank_xif_party_probe.c
           grep -Fq '#define FRANK_FUNCTION_AUDIO 9' frank_xif_party_probe.c
           grep -Fq '#define FRANK_FUNCTION_TV 4' frank_xif_party_probe.c
