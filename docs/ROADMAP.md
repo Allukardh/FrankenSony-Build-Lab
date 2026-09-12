@@ -10,8 +10,8 @@ Current stage:
 Classic transport PASS
   -> EffectSound product route SUPERSEDED
   -> native PARTY/AudioIn static architecture PASS
-  -> Gate A read-only XIF status [NEXT]
-  -> Gate B PARTY lifecycle/source isolation, no PCM
+  -> Gate A read-only XIF status [NEXT PHYSICAL GATE]
+  -> Gate B PARTY lifecycle/source isolation, no PCM [BUILD READY / RUNTIME BLOCKED]
   -> Gate C minimal native PARTY PCM + SOUND EFFECT behavior
   -> production Shairport backend
   -> long-run acceptance
@@ -30,16 +30,27 @@ AUDIO -> FunctionStatus 9
 
 No PARTY lifecycle and no PCM.
 
+The accepted Gate A operator package has passed CI and independent post-download audit and is staged in Drive `00_TRANSFER/FROM_CHATGPT`. Runtime is the only remaining Gate A step.
+
 ### Gate B — lifecycle and source isolation
 
 Goal: prove that the Sony PARTY listener can be started/stopped through XIF while AUDIO remains the selected function and TV/other sources stay isolated.
 
-Requirements before physical use:
+Static/build preparation is complete. Current source implements:
 
-- self-contained start -> verify -> stop -> verify cycle;
-- native Sony stop path;
-- no PCM injection code;
-- failure must leave playback ownership in a known state.
+```text
+AUDIO(9) guard
+ -> configure PARTY 44.1 kHz
+ -> start
+ -> settle
+ -> verify AUDIO(9)
+ -> native PARTY STOP(0)
+ -> settle
+ -> verify AUDIO(9)
+ -> exit
+```
+
+Build/audit has passed and no PCM submission API is present. **Runtime remains blocked until Gate A passes and is recorded in `docs/CANONICAL_STATE.md`.**
 
 ### Gate C — first native PCM
 
