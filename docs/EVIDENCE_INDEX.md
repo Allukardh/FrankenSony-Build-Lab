@@ -1,43 +1,30 @@
 # Frank evidence index
 
-This index connects canonical conclusions to repository artifacts and external exact binaries that support them. Consult `docs/CANONICAL_STATE.md` first; workflow filenames alone do not define current project state.
+This index connects current canonical conclusions to repository artifacts and preserved external evidence. Read `docs/CANONICAL_STATE.md` first; filenames alone do not define current project state.
 
 ## AirPlay Classic transport — accepted
 
-- `runtime/frank-airplay-test5.sh` — accepted Classic transport stage.
-- `.github/workflows/frank-shairport-551-classic-test5.yml` — accepted build workflow.
-- earlier Classic workflows/patches remain historical evidence only.
+- `runtime/frank-airplay-test5.sh`
+- `.github/workflows/frank-shairport-551-classic-test5.yml`
 
-Frozen hashes:
+Frozen identities:
 
 ```text
-TEST5 artifact SHA256
-c965e31d643fd78150f105475b509fa759e55a22e02cae751320e1e2532afb5e
-
-TEST5 config SHA256
-1e2f48999b9eb642bac0ec8b44c4057a0d777306e912001f186a3189508301db
+TEST5 artifact SHA256 c965e31d643fd78150f105475b509fa759e55a22e02cae751320e1e2532afb5e
+TEST5 config   SHA256 1e2f48999b9eb642bac0ec8b44c4057a0d777306e912001f186a3189508301db
 ```
 
-## EffectSound / clock evidence — lab only
+Classic protocol/mDNS/TLS/PIN/Apple-Challenge investigation is closed without contradictory evidence.
 
-- `diagnostics/clock-probe/`
-- `.github/workflows/frank-clock-probe.yml`
-- `diagnostics/default-fs/`
-- `.github/workflows/frank-default-fs.yml`
-- `runtime/frank_airplay_feeder_v4b.c` and related workflows — historical EffectSound feeder evidence only.
+## Native audio architecture
 
-Product route through EffectSound is superseded.
+Primary repository evidence:
 
-## PARTY / native AudioIn architecture
+- `diagnostics/xif-party-probe/REVERSE_NOTES.md`
+- `docs/airplay/HOST_CONTEXT_BRIDGE.md`
+- `docs/worklog/2026-09-12-gateA-runtime.md`
 
-Primary notes:
-
-- `diagnostics/xif-party-probe/REVERSE_NOTES.md` — static AudioIn/PARTY/XIF anchors.
-- `docs/airplay/HOST_CONTEXT_BRIDGE.md` — post-v4 host-context architecture evidence.
-- `docs/worklog/2026-09-12-gateA-runtime.md` — physical Gate A v1-v4 sequence.
-- `docs/worklog/2026-09-12-clean-baseline-pivot.md` — installed 0260 identity and clean-baseline pivot.
-
-Static accepted conclusions:
+Accepted static conclusions:
 
 ```text
 PB_MEDIA_AUDIO_PARTY = 29
@@ -48,46 +35,11 @@ PARTY supports native 44.1 kHz
 FunctionStatus TV=4 / AUDIO=9
 ```
 
-## Gate A standalone-XIF investigation — CLOSED AS SIMPLE PROCESS MODEL
+EffectSound remains lab evidence only and is superseded as product architecture.
 
-### v1
+## Standalone XIF v4 — accepted diagnostic, simple process model closed
 
-`RTLD_NOW` failed on `sqlite3_bind_int` before XIF initialization.
-
-### v2
-
-`RTLD_LAZY | RTLD_GLOBAL` crossed `dlopen()` but segfaulted during XIF initialization.
-
-### v3
-
-Physical mapping proved:
-
-```text
-XIF_INIT_PTR - LIBX2_BASE = 0x0032C92C
-```
-
-exactly matching static `xXIF::initialize()`.
-
-### v4 — accepted host-runtime boundary diagnostic
-
-Source/build artifacts:
-
-- `diagnostics/xif-party-probe/frank_xif_gateA_status.c`
-- `diagnostics/xif-party-probe/GATE_A_STATUS_README.md`
-- `.github/workflows/frank-xif-gateA-status.yml`
-
-Identity:
-
-```text
-CI run      34702719216
-artifact    10300334959
-ZIP SHA256  23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
-ELF SHA256  6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
-```
-
-Independent artifact audit passed ARMv6/EABI5/soft-float, `/lib/ld-linux.so.3`, `GLIBC_2.4`, only `libc+libdl`, exact Frank pthread runtime loading, exact `libX2` path, required host symbols, and absence of Party/Playback/PCM capability.
-
-Physical Frank output reached the deliberate host boundary exactly:
+Physical output reached the predicted host-runtime boundary without crashing:
 
 ```text
 FRANK_PTHREAD=/lib/libpthread.so.0
@@ -99,30 +51,26 @@ HOST_RUNTIME_RC=90
 RC=90
 ```
 
-Classification: **[PHYSICAL✓] diagnostic PASS**. No crash, FunctionStatus, AUDIO, PARTY or PCM. This disproves simple standalone-process equivalence to the already initialized `bdpprog` host.
-
-Do not extend the shim by fabricating `sRM` or `sMsg` semantics.
-
-## Gate A replacement — dynamic direct `bdpprog` FunctionStatus read
-
-Official M16.R.0257 symbols:
+Artifact:
 
 ```text
-_u1_Func_Status                         0x018E3823 size 1
-info_function_of_syscon_get             0x0057DF64
-info_function_of_syscon_set             0x0057DE90
-_playback_get_function_flash_value_syscon 0x00564B1C
+CI run      34702719216
+artifact    10300334959
+ZIP SHA256  23ab409ffa0c26218ac35246549245980da3f95254782f8d2720b5fe308fe90e
+ELF SHA256  6ed06b313e18e8c84fc854b398f7547ec4a039aeacf8bac363d3c3b41f0618dc
 ```
 
-Current v5 source/build definition:
+Do not fabricate `sRM`/`sMsg` host semantics.
+
+## Gate A v5 — ready, runtime held
+
+Sources:
 
 - `diagnostics/function-status-probe/frank_func_status_mem.c`
 - `diagnostics/function-status-probe/README.md`
 - `.github/workflows/frank-func-status-v5.yml`
 
-The implementation resolves `_u1_Func_Status` from the actual running executable's `SHT_SYMTAB`, verifies a readable mapping, opens `/proc/<pid>/mem` `O_RDONLY`, and reads one byte. It does not hardcode the legacy address.
-
-Source/workflow safety markers:
+Safety markers:
 
 ```text
 PROCESS_WRITE_CAPABILITY=NONE
@@ -130,29 +78,17 @@ PTRACE_USAGE=NONE
 HARDCODED_STATUS_ADDRESS=NONE
 ```
 
-No XIF, process write, ptrace, PARTY lifecycle or PCM path is present.
+It resolves `_u1_Func_Status` from the running executable symbol table and reads one byte from `/proc/<pid>/mem` O_RDONLY. Physical execution waits for clean-root + key-debug acceptance.
 
-Classification: **[BUILD/SOURCE READY, RUNTIME ON HOLD]**. It was not physically executed before the clean-baseline pivot.
+## Legacy 0260 identity — rejected engineering baseline
 
-## Installed M16.R.0260 `bdpprog` — physical identity result
-
-Real-device paths:
-
-```text
-/usr/local/bin/bdpprog
-/mnt/rootfs_normal/usr/local/bin/bdpprog
-/proc/756/exe
-```
-
-All three returned:
+Physical Frank legacy executable:
 
 ```text
 MD5 9ef93a4d6008baab837c77423dadfb1b
 ```
 
-This differs from both exact audited references:
-
-### Official M16.R.0257 `bdpprog`
+Official M16.R.0257 `bdpprog`:
 
 ```text
 size     25946932
@@ -161,80 +97,146 @@ SHA256   4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8
 Drive ID 1OI6pMk4rptjCSX9c0kJo6JUTOa0Ztfvh
 ```
 
-### Historical preserved known telnet patch
+Historical known 16-byte hook:
 
 ```text
-size     25946932
 MD5      f62c07a4f95ac52c88c10dd9108c473a
 SHA256   8d4cd585d426ddf7195c5cd9f6e9cdd70282dc627cb2c316e9b8215015e2dffb
 Drive ID 1-2ANRzxq79dFuPhTYV3wlLqP1UTH55gA
 ```
 
-Byte comparison of the known historical patch: only 16 changed bytes, at file offsets `0x00A9F9B0` (12 bytes) and `0x00F5E424` (4 bytes), corresponding to VAs `0x00AA79B0` and `0x00F66424`. No section layout changed.
+The legacy installed binary was the archived `rootfs_v2` variant: known code hook plus old overlong telnet-string corruption.
 
-Because installed 0260 is a third binary variant, the project stopped before using any 0257 absolute address against it and chose the clean-baseline reset.
+## Clean-baseline build/repack evidence
 
-## Clean official M16.R.0257-derived baseline — ACTIVE EVIDENCE WORK
-
-Raw historical sources indicate the archive contains:
+Reproducible repository tooling:
 
 ```text
-official 0257 update files
-0259/0260 BIN + 160-byte ID artifacts
-bump_version.py
-repack_sony.py
-repack_mtk.py
-historical bdpprog/telnet patch scripts
+patches/clean-baseline/patch_clean_root_telnet.py
+patches/clean-baseline/repack_mtk_clean.py
+patches/clean-baseline/build_clean_sony.py
+patches/clean-baseline/audit_final_independent.py
+patches/clean-baseline/README.md
 ```
 
-These are not automatically trusted implementations. They are evidence inputs for the current audit.
+Historical build and decision checkpoints:
 
-Current design target:
+- `docs/worklog/2026-09-12-clean-baseline-pivot.md`
+- `docs/worklog/2026-09-12-clean-baseline-key-debug-acceptance.md`
+- `docs/worklog/2026-09-12-clean-baseline-build-pass.md` — first offline build, now superseded at the telnet invocation detail
+- `docs/worklog/2026-09-12-clean-baseline-0258-physical-r1-fail-r2-fix.md` — **current physical/build authority**
+
+## First 0258 physical flash — updater PASS, root invocation r1 REJECTED
+
+Normal Sony CD/UI update was physically accepted over legacy 0260. Serial proved the new package and hook actually ran:
 
 ```text
-official 0257
-+ persistent direct-root telnet only
-+ no unrelated legacy modifications
+[IPCD]CMD: /bin/t -l /bin/sh &
+telnetd invoked ok
+t: applet not found
 ```
 
-Candidate exact-length telnet command change:
+Rejected package:
 
 ```text
-/usr/sbin/telnetd &
--> /bin/t -l /bin/sh &
-
-plus rootfs symlink:
-/bin/t -> /usr/sbin/telnetd
+SHA256 211964fbe78dff6edb2aa01ea3a84ae1ad3e6a83be4e5e2b199dae95cdb2da88
+MD5    a5d6fd030413fc08fea17e48f31b611c
 ```
 
-Update method retained from physically successful history:
+Cause: BusyBox multicall dispatch from basename/argv[0] `t`. This hash is permanently rejected.
+
+## Corrected clean 0258 r2 — current artifact identity
+
+Corrected root invocation:
 
 ```text
-CD -> normal Frank UI firmware update
+/telnetd -l/bin/sh&
+/telnetd -> /usr/sbin/telnetd
 ```
 
-No NAND/MTD/UBI telnet write is part of the plan.
-
-Version selection remains OPEN until the real 0257/0259/0260 update metadata and ID/checksum transformations are compared. No `0261` assumption is accepted.
-
-## Native Sony PARTY service CLI — future control-plane candidate
-
-`playback_cli_attach_cmd_tbl()` @ `0x0058EC84` attaches the `playback` tree. Exact PARTY children include:
+Corrected `bdpprog`:
 
 ```text
-playback party party_listener_start  -> 0x0058D348 -> pbk_party_listener_start
-playback party party_stop            -> 0x0058D328 -> pb_party_send_stop_internal_msg
-playback party get_party_state       -> 0x0058D2D0
-playback party party_set_sample_rate -> 0x0058D2A0 -> config_party_audio_frequency_set
+MD5    731a8d3145c655ea6144fdafc9744884
+SHA256 d58e31b7a39bada49016b6689780f02dee21cca4e1c70c623af54843c2ce4d4b
 ```
 
-This remains preferred for future Gate B investigation because handlers run inside the native initialized `bdpprog` process.
+Rootfs:
 
-No PARTY CLI command has yet been physically executed in the current process.
+```text
+SHA256 15a0e07929c0af6a127c27a8e461fe83d0ee5606ebe5167ee93c9bead1fe2e76
+size   77,983,744
+```
+
+MediaTek `4.bin`:
+
+```text
+SHA256 7c5f9a7e1c7eb8d1b43a226cf54efdb066ac1b46bbb1eb91ee8d3837317a8fec
+size   81,165,360
+inner XOR-u32 0x90504fed
+```
+
+Current package:
+
+```text
+UPDATA_M16R0258_CLEAN_ROOT.zip
+SHA256 43e0046ac24d5f8d2359ee574cf2cb6799e1a818393ae8ba3b9799b1063528e4
+MD5    125a651aa973098946c745129c9faf0b
+```
+
+Independent audit checks outer Sony version/checksum/size, embedded `4.bin`, inner XOR, BIT/PITIT, exact rootfs, exact corrected `bdpprog`, official `bdpdrv.ko`, Heartily Demo preservation, `/telnetd` presence and stale `/bin/t` absence.
+
+Version policy: UI/runtime stays Sony 0257-derived; updater metadata 0258 identifies this clean-baseline deployment. 0259 is reserved for a meaningful later feature deployment rather than a rebuild-only correction.
+
+## Key-debug evidence — active acceptance gate
+
+Historical DeepSeek work caused the serial avalanche during the Force-UPG / `fast_init_param` experimentation era. The avalanche survived the first clean 0258 rootfs replacement, so it is not explained by the legacy 0260 rootfs alone.
+
+Exact official-0257 reverse:
+
+```text
+d_ifcon_set_key_dbg @ 0x007916D0
+rm_set subcommand 0x100
+0 = OFF
+1 = ON
+
+keycheck_on -> KeySircs Check          # never execute
+keycheck_fn -> KeySircs Check Finish   # native OFF path
+```
+
+`bdpdrv.ko` remains official:
+
+```text
+SHA256 d7ca981cf229876da7fd7be88c59cdf1bb144abce0823a357a3ba297b3887905
+```
+
+Important separation: historical `diag pin=0/1` states came from deliberate physical strap/JIG/GPIO experiments; they are not evidence for the key-debug runtime flag. The archived proven diag surface is CXD90019 P183/GPIO4 at JL319.
+
+Known `fast_init_param` offsets retained for **read-only** comparison after root:
+
+```text
++0x149 D_DIAG_MODE
++0x3E3 Force UPG one-shot
++0x3E5 D_USB_CLI_FLAG
++0x142/+0x143/+0x144 boot-state bytes
+```
+
+Do not write guessed values. Force UPG `+0x3E3` can be clear while key-debug remains active.
+
+## Native Sony PARTY service CLI — future Gate B candidate
+
+`playback_cli_attach_cmd_tbl()` attaches native handlers including:
+
+```text
+playback party party_listener_start
+playback party party_stop
+playback party get_party_state
+playback party party_set_sample_rate
+```
+
+Preferred future control plane because handlers execute in the initialized Sony host. Gate B remains blocked until Gate A passes on the clean baseline.
 
 ## Native USB CLI evidence
-
-Fresh static revalidation:
 
 ```text
 /dev/drvcli
@@ -246,56 +248,37 @@ handshake Snmk2bp, no CR/LF
 success: USB-CLI Enabled / Command>
 ```
 
-Historical raw source retained in Drive:
+Historical raw evidence:
 
 ```text
 FrankenSony_Fase0_USB_CLI_Evidence_2026-08-30.md
 Drive ID 1zvlSGsp_a73IBQdPoirvF0-qvOqQAind
 ```
 
-Its 115200/8N1/no-RTSCTS and registry mapping details are supporting evidence; promoted current conclusions live in `docs/airplay/HOST_CONTEXT_BRIDGE.md`.
-
-Persistent USB-CLI registry values must not be imported into the clean baseline without a separate justified requirement.
-
-## Gate B — BLOCKED / OLD ARTIFACT SUPERSEDED PHYSICALLY
-
-Historical pre-v4 lifecycle artifact:
-
-```text
-CI run      34677050588
-artifact    10292877505
-ZIP SHA256  ec40b526c92d28c93e84e35a8813a4d88976be8b72801f8948fe93003c690641
-ELF SHA256  1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
-```
-
-Useful as source/build history only. Do not stage/run it. Gate B must be redesigned around the proven source guard and host-context control path after Gate A passes on the clean baseline.
-
 ## Current workflow status
 
 ```text
-CURRENT OFFLINE WORK
-  clean official-0257-derived root/telnet baseline
-  update-container + version/ID/checksum audit
+PHYSICAL NEXT
+  flash corrected M16.R.0258 r2 through Sony CD/UI
+  prove direct root telnet
+  collect persistent state read-only
+  test native keycheck_fn OFF path
+  cold-boot key-debug acceptance
 
 READY BUT RUNTIME HELD
-  dynamic FunctionStatus Gate A v5
+  FunctionStatus Gate A v5
+
+AFTER GATE A
+  native PARTY Gate B / AirPlay ingress
 
 CLOSED DIAGNOSTIC
-  frank-xif-gateA-status.yml v4 -> RC=90 host boundary PASS
-
-BLOCKED / REDESIGN REQUIRED
-  frank-xif-party-probe.yml
+  standalone XIF v4 host boundary
 
 VALIDATED SUPPORTING
-  frank-shairport-551-classic-test5.yml
-  frank-clock-probe.yml
-  frank-default-fs.yml
-
-HISTORICAL / SUPERSEDED PRODUCT ROUTE
-  older Classic workflows
-  EffectSound feeder workflows
+  Shairport 5.5.1 Classic TEST5
+  44.1 kHz clock/default-FS evidence
 ```
 
 ## Drive / archive policy
 
-Large/proprietary exact binaries and raw historical material remain in Google Drive. GitHub `main` documentation and referenced evidence are canonical. Drive is artifact exchange + raw historical archive, not a competing live changelog.
+Large/proprietary binaries and raw historical material remain in Google Drive. GitHub `main` is canonical. Drive is artifact exchange + raw historical archive, not a competing live changelog.
