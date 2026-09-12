@@ -1,6 +1,5 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
-#include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -10,17 +9,20 @@
 #include <unistd.h>
 
 #define LIBX2_DEFAULT "/usr/local/lib/libX2.so"
+#define LIBPTHREAD_DEFAULT "/lib/libpthread.so.0"
 #define XIF_STATIC_SERVICE_LIST 1U
 #define FRANK_FUNCTION_TV 4
 #define FRANK_FUNCTION_AUDIO 9
 #define HOST_BOUNDARY_SRM_RC 90
 #define HOST_BOUNDARY_SMSG_RC 91
+#define HOST_PTHREAD_MISSING_RC 88
 
 typedef int (*fn_xif_initialize)(void);
 typedef int (*fn_xif_finalize)(void);
 typedef int (*fn_getif_info)(const char *, void **, void *, unsigned int);
 typedef int (*fn_release_if)(void *);
 typedef int (*fn_info_function_get)(void *, int *, int *);
+typedef int (*fn_pthread_mutex_init)(void *, const void *);
 
 struct api {
     void *h;
@@ -33,6 +35,8 @@ struct api {
 
 static volatile const char *g_stage = "startup";
 static volatile uintptr_t g_libx2_base = 0;
+static void *g_pthread_h = NULL;
+static fn_pthread_mutex_init g_pthread_mutex_init = NULL;
 
 static size_t safe_len(const char *s) {
     size_t n = 0;
@@ -78,12 +82,10 @@ static void host_boundary_stop(const char *name, int rc) {
 /*
  * Minimal bdpprog host ABI surface for the standalone libX2 diagnostic.
  *
- * These names are intentionally exported with the exact C++ mangled symbols
- * that libX2 imports from the Sony host executable.  Only wrappers whose
- * bdpprog implementations are statically proven trivial are reproduced.
- * Complex Sony runtime services are NOT emulated: they stop the probe with a
- * deterministic marker/RC so that Gate A remains a boundary diagnostic rather
- * than a guessed reimplementation of Sony IPC/shared-memory semantics.
+ * These names are exported with the exact C++ mangled symbols imported by
+ * libX2 from Sony's host executable. Only wrappers proven trivial from the
+ * M16.R.0257 bdpprog disassembly are reproduced. Complex Sony runtime
+ * services are NOT emulated: they terminate at a deterministic boundary.
  */
 __attribute__((used, visibility("default")))
 int frank_sPL_InitializeMutex(void *mutex, void *attr)
@@ -92,7 +94,11 @@ int frank_sPL_InitializeMutex(void *mutex, void *attr)
 int frank_sPL_InitializeMutex(void *mutex, void *attr) {
     (void)attr;
     safe_write_str("HOST_SHIM=sPL_InitializeMutex\n");
-    (void)pthread_mutex_init((pthread_mutex_t *)mutex, NULL);
+    if (!g_pthread_mutex_init) {
+        safe_write_str("HOST_PTHREAD_NOT_READY\n");
+        _exit(HOST_PTHREAD_MISSING_RC);
+    }
+    (void)g_pthread_mutex_init(mutex, NULL);
     /* Sony bdpprog ignores pthread_mutex_init's return and returns 0. */
     return 0;
 }
@@ -197,6 +203,25 @@ static void *need_sym(void *h, const char *name) {
     return p;
 }
 
+static int load_frank_pthread(void) {
+    set_stage("DLOPEN_LIBPTHREAD");
+    g_pthread_h = dlopen(LIBPTHREAD_DEFAULT, RTLD_NOW | RTLD_GLOBAL);
+    if (!g_pthread_h) {
+        fprintf(stderr, "DLOPEN_PTHREAD_FAIL %s: %s\n",
+                LIBPTHREAD_DEFAULT, dlerror());
+        return -1;
+    }
+
+    g_pthread_mutex_init =
+        (fn_pthread_mutex_init)need_sym(g_pthread_h, "pthread_mutex_init");
+    if (!g_pthread_mutex_init) return -1;
+
+    printf("FRANK_PTHREAD=%s\n", LIBPTHREAD_DEFAULT);
+    printf("PTHREAD_MUTEX_INIT_PTR=%p\n", (void *)g_pthread_mutex_init);
+    fflush(stdout);
+    return 0;
+}
+
 static int load_api(struct api *a, const char *path) {
     memset(a, 0, sizeof(*a));
     printf("LIBX2=%s\n", path);
@@ -204,11 +229,10 @@ static int load_api(struct api *a, const char *path) {
     printf("GATE_A_HOST_SHIM_BOUNDARY=1\n");
 
     /*
-     * libX2.so was built as a bdpprog sibling dependency and contains PLT
-     * references to host-provided libraries/symbols that are not all listed in
-     * its own DT_NEEDED set.  Gate A uses lazy binding plus a minimal exported
-     * host ABI: trivial wrappers are reproduced exactly; complex Sony runtime
-     * services terminate at an explicit diagnostic boundary.
+     * libX2.so was built as a bdpprog sibling dependency and contains host
+     * imports supplied by the Sony executable. Gate A uses lazy binding plus
+     * the smallest proven host ABI surface. Complex Sony sRM/sMsg services
+     * terminate at explicit diagnostic traps rather than being guessed.
      */
     set_stage("DLOPEN_LIBX2");
     a->h = dlopen(path, RTLD_LAZY | RTLD_GLOBAL);
@@ -308,6 +332,8 @@ int main(int argc, char **argv) {
     }
     printf("GATE_A_CRASH_DIAGNOSTICS=ARM_PC_LR\n");
 
+    if (load_frank_pthread() != 0) return 4;
+
     struct api a;
     if (load_api(&a, lib) != 0) return 10;
 
@@ -333,6 +359,7 @@ int main(int argc, char **argv) {
 
     set_stage("DLCLOSE_LIBX2");
     dlclose(a.h);
+    if (g_pthread_h) dlclose(g_pthread_h);
 
     if (rc != 0) return rc;
 
