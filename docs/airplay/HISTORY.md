@@ -119,10 +119,20 @@ FunctionStatus 9 = AUDIO
 
 Product decision: AirPlay belongs to AUDIO only, with no automatic source switching.
 
-## Phase 10 — current Gate A preparation
+## Phase 10 — Gate A handoff ready
 
-A lifecycle-capable XIF probe was first built and audited, but before physical execution the project tightened the safety boundary further: Gate A now uses a separate binary that physically contains only the read-only `Info::info_function_of_syscon_get()` path.
+A lifecycle-capable XIF probe was first built and audited, but before physical execution the project tightened the safety boundary further: Gate A uses a separate binary that physically contains only the read-only `Info::info_function_of_syscon_get()` path.
 
-At the pause point, the dedicated Gate A CI build passed its static safety audit and produced GitHub Actions artifact `10292135270`. Runtime has not yet begun.
+The final operator package was rebuilt with a status-only, self-contained runbook and independently audited. Accepted identity:
+
+```text
+GitHub Actions run 34677160780
+artifact 10292054197
+ZIP SHA256 1f1db7418799c31a5020320876048c8a15397cd187d137f31e8bed95a62d2f9e
+ELF SHA256 071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+Drive file ID 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
+```
+
+Runtime Gate A has not yet begun. The next physical discriminant is the same read-only probe on TV (expected FunctionStatus 4) and then on AUDIO (expected FunctionStatus 9).
 
 See `docs/CANONICAL_STATE.md` for the exact continuation.
