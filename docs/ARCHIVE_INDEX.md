@@ -8,6 +8,24 @@ GitHub `main` is the operational/canonical state. Raw chats, Cherry/DeepSeek mat
 
 Do not promote a raw historical conclusion directly. Re-read, verify against the current repository state, and then document the resulting validated conclusion in GitHub.
 
+## Drive root / exchange
+
+Frank root folder ID:
+
+```text
+1hFz4gZWiFizj-qoQZITY3H0sZVI5k-4P
+```
+
+Current exchange folders:
+
+```text
+00_TRANSFER   1d2cpjjBvKBvQcR6ujuwWVc5paUTMW5Zn
+TO_CHATGPT    1eYxW3UJw7FXqqxL9wudVYClDtoOY3QVt
+FROM_CHATGPT  1ZzvscXnPJH7--n28bs9WgkJgTrj164-x
+```
+
+Use `TO_CHATGPT` for user/device material handed to ChatGPT and `FROM_CHATGPT` for temporary built packages handed back to the operator. Once a temporary artifact becomes historical rather than operational, move/classify it under archive/bench rather than treating Transfer as permanent storage.
+
 ## ChatGPT conversation archives
 
 Google Drive folder: `Frank AI Bridge/01_ARCHIVE/CONVERSATIONS/ChatGPT/`
@@ -22,12 +40,18 @@ Future full-chat exports may be added here as immutable historical snapshots if 
 
 ## Cherry / DeepSeek raw archive
 
-Preserve under `Frank AI Bridge/01_ARCHIVE/CONVERSATIONS/Cherry_DeepSeek/` and `01_ARCHIVE/CHERRY_DATABASE/`.
+The original Cherry workspace is preserved intact under:
 
-Important database snapshots:
+```text
+Frank AI Bridge/01_ARCHIVE/LEGACY_WORKSPACE/CHERRY_LIVE/
+```
 
-- `cherrystudio.sqlite` — Drive file ID `1T0PlmsyoZzUljl6qfRV05bHrnEUfdbyE`
-- `cherrystudio_snapshot_2026-09-11.sqlite` — Drive file ID `1z0SGG90gCZIXgY5DexgzuP6K5H6t7aCo`
+This keeps its historical session folders, `Data/`, `Agents/` and other internal layout available for forensic reconstruction without pretending it remains an active workspace.
+
+Important database copies:
+
+- live historical `CHERRY_LIVE/Data/cherrystudio.sqlite` — Drive file ID `1T0PlmsyoZzUljl6qfRV05bHrnEUfdbyE`
+- immutable snapshot `01_ARCHIVE/CHERRY_DATABASE/SNAPSHOTS/cherrystudio_snapshot_2026-09-11.sqlite` — Drive file ID `1z0SGG90gCZIXgY5DexgzuP6K5H6t7aCo`
 
 The Frank-related Cherry session recovered from that database has session ID:
 
@@ -35,7 +59,7 @@ The Frank-related Cherry session recovered from that database has session ID:
 ba450eaf-bb63-4878-b41b-eec736737d98
 ```
 
-Cherry/DeepSeek material is historical evidence, not an active engineering authority.
+`01_ARCHIVE/CONVERSATIONS/Cherry_DeepSeek/` is reserved for any future human-readable exports extracted from that raw database. Cherry/DeepSeek material is historical evidence, not an active engineering authority.
 
 ## Continuity policy
 
@@ -46,4 +70,4 @@ The platform may end a chat before a final handoff can be prepared. To prevent d
 3. Detailed reverse evidence is committed beside the relevant code/probe.
 4. Full chat exports remain a secondary raw source for nuance and forensic reconstruction.
 
-A new session should first use GitHub. Retrieve a raw chat/SQLite only when the canonical repository points to a missing detail or the user explicitly wants the original historical context.
+A new session should first use GitHub. Retrieve a raw chat/SQLite only when the canonical repository points to a missing detail, when historical methodology/context matters, or when the user explicitly wants the original source.
