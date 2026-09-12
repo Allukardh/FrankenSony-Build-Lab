@@ -1,6 +1,6 @@
 # Frank XIF PARTY probe
 
-Static-reverse-driven client for the Sony/MediaTek XIF interfaces already present in `/usr/lib/libX2.so`.
+Static-reverse-driven client for the Sony/MediaTek XIF interfaces already present in **`/usr/local/lib/libX2.so`** on the Frank rootfs.
 
 ## Purpose
 
@@ -14,6 +14,16 @@ This probe exists to validate the **native** cross-process boundary before any S
 - rollback with the canonical normal stop (`XIF_ConfigPartyStopState = 0`) if that invariant fails.
 
 It **does not send PCM yet**. The goal is to prove ownership, IPC, source isolation and lifecycle first.
+
+## Rootfs path proof
+
+The M16.R.0257 rootfs packfile contains:
+
+```text
+file /usr/local/lib/libX2.so 0775 0 0 usr/local/lib/libX2.so
+```
+
+The probe therefore defaults to `/usr/local/lib/libX2.so`; `--libx2 PATH` remains available only as an explicit diagnostic override.
 
 ## Commands
 
@@ -41,6 +51,7 @@ Do not run the active commands on the Frank until the corresponding project gate
 5. Any source change caused by PARTY start triggers immediate Sony-native stop/rollback.
 6. Playback ownership remains inside the existing `bdpprog`; this probe does not create MPC/AudioIn directly.
 7. No EffectSound/AudMix ring is used.
+8. The lifecycle-only gate contains no PCM injection method.
 
 ## Reverse anchors (M16.R.0257 baseline)
 
@@ -71,4 +82,4 @@ The object allocation is intentionally larger than the minimum constructor footp
 
 ## Current gate
 
-Build and static audit only. No PCM and no physical test yet.
+Build/static audit first. Gate A is `status` only and is read-only. No PCM is present in this binary.
