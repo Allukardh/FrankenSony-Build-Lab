@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/frank-xif-gateA-status.yml'
       - 'diagnostics/xif-party-probe/frank_xif_gateA_status.c'
+      - 'diagnostics/xif-party-probe/GATE_A_STATUS_README.md'
   workflow_dispatch:
 
 jobs:
@@ -81,7 +82,8 @@ jobs:
 
           sha256sum frank_xif_gateA_status > frank_xif_gateA_status.sha256
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp frank_xif_gateA_status frank_xif_gateA_status.sha256 README.md "$GITHUB_WORKSPACE/out/"
+          cp frank_xif_gateA_status frank_xif_gateA_status.sha256 "$GITHUB_WORKSPACE/out/"
+          cp GATE_A_STATUS_README.md "$GITHUB_WORKSPACE/out/README.md"
 
       - name: Upload Gate A
         uses: actions/upload-artifact@v4
