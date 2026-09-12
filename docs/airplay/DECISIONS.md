@@ -6,7 +6,7 @@ This file records decisions that should survive chat/session boundaries.
 
 **Status:** ACCEPTED
 
-`Allukardh/FrankenSony-Build-Lab` on `main` is the live source of truth. Drive is artifact transport only. Chats and Cherry/DeepSeek material are historical evidence unless reviewed and promoted here.
+`Allukardh/FrankenSony-Build-Lab` on `main` is the live source of truth. Google Drive is the delivery/exchange channel for large artifacts and also the preserved raw historical archive; it is not the live engineering authority. Chats and Cherry/DeepSeek material remain historical evidence unless reviewed and promoted here.
 
 ## D-002 — Classic transport baseline is TEST5
 
