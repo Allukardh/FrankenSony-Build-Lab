@@ -139,57 +139,148 @@ The exact rootfs path is:
 
 The earlier `/usr/lib/libX2.so` assumption was caught before runtime and is superseded.
 
+### Generated Sony `GetIF<>` pattern — PASS static
+
+**[FIRMWARE✓]** A fresh audit of `libX2.so` confirmed the generic generated-stub acquisition sequence used by `GetIF<>`:
+
+```text
+getClientInfo(service)
+  -> operator new
+  -> generated 1-arg stub constructor(endpoint)
+  -> postConstructor(errorHandler, communicationType)
+  -> GetInterface()
+```
+
+The manual Party acquisition in the lifecycle bench now mirrors that exact sequence.
+
+Cleanup was also corrected to match Sony ownership:
+
+- successful interface acquisition -> normal `xXIF::ReleaseIF()`;
+- pre-registration `GetInterface()` failure -> generated Party deleting destructor directly, not `ReleaseIF()`.
+
+See `diagnostics/xif-party-probe/REVERSE_NOTES.md` for the exact addresses/vtable proof.
+
 ## 5. Probe gates
 
 ### Static architecture gate — PASS
 
 **[FIRMWARE✓] [KERNEL✓]** PARTY has been statically proved as a software producer inside native AudioIn playback while avoiding physical-input selection.
 
-### Gate A — read-only XIF status
+### Gate A — read-only XIF status — BUILD/AUDIT PASS, RUNTIME PENDING
 
 **Purpose:** prove the standalone XIF client boundary and real FunctionStatus values without any PARTY lifecycle or PCM activity.
 
-A dedicated binary was created:
+Dedicated source:
 
 ```text
-frank_xif_gateA_status
+diagnostics/xif-party-probe/frank_xif_gateA_status.c
 ```
 
-It is intentionally status-only and contains no Party/Playback/start/stop/frequency/sample API references.
+The executable contains only the XIF `Info` path needed to read `info_function_of_syscon_get()`; it contains no Party/Playback/start/stop/frequency/sample API.
 
-CI workflow:
+Current accepted build:
 
 ```text
-.github/workflows/frank-xif-gateA-status.yml
+GitHub Actions run: 34676384918
+artifact id:        10292128210
+artifact ZIP SHA256:
+1c8160066e9d7bc7fc9f87223715a76448ae35a533f138906a97c54c6b44a019
+
+frank_xif_gateA_status SHA256:
+071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
 ```
 
-Latest status-only CI artifact at the pause point:
+**[BUILD✓] Independent post-download audit passed:**
+
+- ELF32 ARM / EABI5;
+- CPU `arm1136jf-s`, ARMv6;
+- soft-float;
+- interpreter `/lib/ld-linux.so.3`;
+- `NEEDED`: only `libc.so.6` and `libdl.so.2`;
+- required symbol versions: `GLIBC_2.4` only;
+- exact default path `/usr/local/lib/libX2.so` present;
+- stale `/usr/lib/libX2.so` absent;
+- Party / Playback / start / stop / frequency / PCM submission strings absent;
+- bundled `.sha256` matches the executable exactly;
+- bundled README describes only the status-only Gate A.
+
+Drive handoff:
 
 ```text
-GitHub Actions run 34673691815
-artifact id 10292135270
-artifact ZIP digest sha256:72a8ca79876fa63dcf5a317f9306f04ad6200dd2995b127ca6def9aa6021ab44
+Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
+frank_xif_gateA_status_2026-09-12.zip
+Drive file ID: 13s3NgM_AKh1RYZjwMyNaYUIFKKGV7lh2
 ```
 
-**[BUILD✓ partial]** CI build and static safety audit passed.  
-**[OPEN]** The artifact still needs to be downloaded from that run, independently audited/hashed outside the runner, and then replace the temporary Drive handoff ZIP. No Gate A command has yet been executed on the Frank.
+The earlier run `34673691815` / artifact `10292135270` produced the same technically correct ELF but packaged the lifecycle bench README by mistake. That **package is SUPERSEDED as an operator handoff**.
 
-Planned runtime discriminant:
+**[OPEN] Runtime Gate A has NOT been executed.**
 
-1. execute status-only probe while Frank is on TV; expected `FunctionStatus = 4`;
-2. manually select AUDIO;
-3. execute the same probe; expected `FunctionStatus = 9`;
-4. any crash, ABI error or mismatch => stop and return to static reverse. No active PARTY call is allowed during Gate A.
+Physical discriminant when the operator is available:
 
-### Gate B — lifecycle/source isolation, zero PCM
+1. Frank manually on **TV** -> run status-only probe -> expected `FRANK_FUNCTION=4 (TV)`;
+2. manually switch Frank to **AUDIO**;
+3. run the same probe -> expected `FRANK_FUNCTION=9 (AUDIO)`;
+4. any crash, ABI error or mismatch -> stop at Gate A and return to static analysis.
 
-**NOT AUTHORIZED/EXECUTED YET.**
+No PARTY start/stop/frequency programming or PCM belongs in Gate A.
 
-The lifecycle probe exists in `diagnostics/xif-party-probe`, but it must be made self-contained as `start -> verify source -> stop -> verify source` before physical use. Its purpose will be to validate PARTY ownership and prove that starting/stopping a listener leaves the Frank on AUDIO(9).
+### Gate B — lifecycle/source isolation, zero PCM — BUILD/AUDIT PASS, RUNTIME BLOCKED BY GATE A
 
-No PCM feed belongs in Gate B.
+The lifecycle source is now self-contained:
 
-### PCM / SOUND EFFECT product gate
+```text
+diagnostics/xif-party-probe/frank_xif_party_probe.c
+```
+
+Normal future command:
+
+```text
+--active cycle
+```
+
+Intended sequence:
+
+```text
+AUDIO(9) guard
+  -> configure PARTY 44.1 kHz
+  -> start listener
+  -> settle
+  -> verify source still AUDIO(9)
+  -> PARTY STOP(0)
+  -> settle
+  -> verify source still AUDIO(9)
+  -> exit
+```
+
+The old `guarded-start` success path that left PARTY running until a separate stop is **SUPERSEDED** and no longer exists.
+
+Current audited Gate B build:
+
+```text
+GitHub Actions run: 34676624178
+artifact id:        10292353007
+artifact ZIP SHA256:
+b698c4a67f349c9688c8fff0ed9cf42b98f0c70d959aad5e5eb3553ec290c8f3
+
+frank_xif_party_probe SHA256:
+1571c22dc2709aa1884e84fe99a31bef85a584829c49120c38f74a94406b109d
+```
+
+**[BUILD✓] Independent post-download audit passed:**
+
+- ELF32 ARM / EABI5 / ARMv6 / `arm1136jf-s`;
+- interpreter `/lib/ld-linux.so.3`;
+- only `libc.so.6` + `libdl.so.2` required;
+- `GLIBC_2.4` only;
+- self-contained source-before/start/source-while/stop/source-after markers present;
+- rollback stop path present;
+- stale `/usr/lib/libX2.so` absent;
+- `req_party_output_samples_directly` and shared-array PCM submission APIs absent.
+
+Gate B is **not authorized for physical execution yet**. Gate A must pass first and its runtime result must be committed here.
+
+### Gate C — PCM / SOUND EFFECT product gate
 
 **NOT EXECUTED.** Only after Gate A and Gate B pass should a narrow PARTY PCM feed be built. The first physical PCM test must verify not just sound, but correct Sony SOUND EFFECT behavior and speaker distribution against the golden path.
 
@@ -213,20 +304,22 @@ After AirPlay is declared complete, perform a clean audit/rebuild of that firmwa
 
 ## 8. Exact next action
 
-Resume here:
+The engineering work that can be completed without the operator is closed at this point.
+
+Resume with the **physical read-only Gate A only**:
 
 ```text
-1. Download GitHub Actions artifact 10292135270 from run 34673691815.
-2. Independently audit the ELF:
-   - ELF32 ARM / EABI5 / ARMv6 / soft-float
-   - interpreter /lib/ld-linux.so.3
-   - GLIBC requirements compatible with Frank
-   - exact /usr/local/lib/libX2.so path
-   - absence of Party / Playback / start / stop / frequency / sample symbols/strings.
-3. Record executable SHA-256 here and in the Gate A README/workflow evidence.
-4. Replace the temporary Drive handoff package with this status-only artifact.
-5. Run Gate A on real Frank: TV first, then AUDIO.
-6. Commit the runtime result before designing/executing Gate B.
+1. Obtain the current handoff ZIP from Drive 00_TRANSFER/FROM_CHATGPT:
+   frank_xif_gateA_status_2026-09-12.zip
+2. Verify/use the bundled status-only executable whose SHA256 is:
+   071911a7385a3e894357bcf21df5d48e9dcd278a87c9adedbbf933825eff2c7c
+3. With Frank manually on TV, execute Gate A and capture complete output.
+   Expected FunctionStatus = 4.
+4. Manually switch Frank to AUDIO and execute the same Gate A again.
+   Expected FunctionStatus = 9.
+5. Commit both outputs/results before authorizing Gate B runtime.
 ```
 
-No need to retrieve chats 03/04/05 before doing this; their validated conclusions have been promoted into this repository.
+Do **not** execute the Gate B lifecycle probe before this file records Gate A runtime PASS.
+
+No need to retrieve chats 03/04/05 before continuing; their validated conclusions have been promoted into this repository. Raw history remains indexed through `docs/ARCHIVE_INDEX.md` if a specific nuance is needed.
