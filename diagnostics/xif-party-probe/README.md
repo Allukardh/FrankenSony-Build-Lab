@@ -24,21 +24,52 @@ It deliberately contains **no Party or Playback interface, no start/stop, no fre
 
 This is **future Gate B bench infrastructure**, not the Gate A executable.
 
-It exercises the lifecycle-capable interfaces needed to investigate:
-
-- `Playback` and `Party` XIF acquisition;
-- PARTY 44.1 kHz configuration (`XIF_ConfigPartyFreq = 1`);
-- listener start only while the Frank is manually on `AUDIO` (`FunctionStatus = 9`);
-- source invariant checks;
-- Sony-native normal stop (`XIF_ConfigPartyStopState = 0`).
-
-It contains no PCM injection method, but **it is not yet authorized for physical Gate B use**. Before Gate B, the success path must be made self-contained as:
+Its normal active command is a self-contained lifecycle cycle:
 
 ```text
-start -> verify source -> stop -> verify source
+AUDIO(9) guard
+ -> configure PARTY 44.1 kHz
+ -> start listener
+ -> allow async bdpprog path to settle
+ -> verify source is still AUDIO(9)
+ -> PARTY STOP(0)
+ -> allow teardown to settle
+ -> verify source is still AUDIO(9)
+ -> exit
 ```
 
-The current lifecycle bench historically leaves PARTY started on a successful `guarded-start` until a separate stop command. That behavior is unsuitable for the final Gate B test and must be corrected first.
+Invocation, only after the canonical project state authorizes Gate B:
+
+```sh
+./frank_xif_party_probe --active cycle
+```
+
+A separate explicit recovery command exists only for a future abnormal Gate B situation:
+
+```sh
+./frank_xif_party_probe --active emergency-stop
+```
+
+Gate B contains **no PCM submission method**. Its purpose is ownership/lifecycle/source isolation only.
+
+## XIF construction / cleanup fidelity
+
+The generated Sony `GetIF<>` helper was re-audited in `libX2.so`.
+
+For the static-service-list path it performs the same sequence used by the manual Party acquisition:
+
+```text
+getClientInfo(service)
+ -> operator new
+ -> generated stub 1-arg constructor(endpoint)
+ -> postConstructor(errorHandler, communicationType)
+ -> GetInterface()
+```
+
+If `GetInterface()` fails before registration is complete, Sony calls the generated stub's **deleting destructor directly**. It does not call `xXIF::ReleaseIF()` on that pre-registration failure path. The Party bench mirrors this distinction:
+
+- pre-registration failure -> `xXIF_CStubParty::~xXIF_CStubParty()` deleting destructor;
+- successfully acquired interface -> `xXIF::ReleaseIF()` during normal cleanup.
 
 ## Rootfs path proof
 
@@ -54,12 +85,13 @@ All current XIF code defaults to `/usr/local/lib/libX2.so`. The earlier `/usr/li
 
 1. AirPlay belongs to the user-selected `AUDIO` function, never TV/ARC/optical.
 2. Client code must not change the Frank source itself.
-3. `AUDIO(9)` is the required source before any future PARTY start.
-4. Playback ownership remains inside the existing `bdpprog`; standalone Frank code is an XIF client, not a second MPC owner.
-5. No EffectSound/AudMix ring belongs to the product backend.
-6. Gate A contains no active PARTY capability.
-7. Gate B contains no PCM capability.
-8. PCM is introduced only in a later gate after lifecycle/source isolation passes.
+3. `AUDIO(9)` is required before PARTY start.
+4. Gate B success must end with PARTY stopped and the Frank still on AUDIO(9).
+5. Playback ownership remains inside the existing `bdpprog`; standalone Frank code is an XIF client, not a second MPC owner.
+6. No EffectSound/AudMix ring belongs to the product backend.
+7. Gate A contains no active PARTY capability.
+8. Gate B contains no PCM capability.
+9. PCM is introduced only in a later gate after lifecycle/source isolation passes.
 
 ## Reverse anchors (M16.R.0257 baseline)
 
@@ -74,19 +106,9 @@ All current XIF code defaults to `/usr/local/lib/libX2.so`. The earlier `/usr/li
 - `xXIF_CStubParty::config_party_audio_frequency_set()`
 - `xXIF_CStubParty::pbk_party_stop()`
 
-The PARTY class has no ready-made `GetIF<Party>` instantiation in `libX2.so`, so the lifecycle bench reproduces the generic Sony sequence:
+The Party class has no ready-made `GetIF<Party>` instantiation in `libX2.so`, so the lifecycle bench reproduces the generated Sony construction sequence explicitly.
 
-```text
-getClientInfo("Party")
- -> operator new
- -> xXIF_CStubParty(endpoint)
- -> postConstructor(errorHandler, communicationType)
- -> GetInterface()
- -> ...
- -> ReleaseIF()
-```
-
-The object allocation is intentionally larger than the minimum constructor footprint; destruction is performed by Sony's own `ReleaseIF()` and the same libstdc++ `operator new` resolved after `libX2.so` is loaded.
+The Party object allocation is intentionally larger than the minimum constructor footprint observed statically. Normal destruction after successful acquisition is performed by Sony's own `ReleaseIF()`.
 
 ## Detailed static evidence
 
@@ -94,4 +116,4 @@ See `REVERSE_NOTES.md` for the exact `bdpprog`, `liblp.so`, driver and XIF ancho
 
 ## Current gate
 
-**Gate A only.** The dedicated status-only CI artifact has been built but has not yet been executed on the Frank. See `../../docs/CANONICAL_STATE.md` for the exact continuation and artifact identity.
+**Gate A remains the only physical gate currently pending.** The Gate B source/build may be prepared and audited, but Gate B must not be executed until Gate A passes and that result is committed to the canonical state.
