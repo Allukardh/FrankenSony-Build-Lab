@@ -2,7 +2,7 @@
 
 ## Scope
 
-Strategic checkpoint and first authorized Sony-native persistent repair after physical `setreg_rw` validation.
+Strategic checkpoint, first authorized Sony-native persistent repair, and first cold-boot result after physical `setreg_rw` validation.
 
 No raw MTD write was used.
 
@@ -55,7 +55,7 @@ The goal is:
 ```text
 remove only understood harmful/legacy behavior
 preserve legitimate current Sony configuration
-preserve useful intentional project access
+preserve useful intentional project access when possible
 ```
 
 Unknown or lifecycle-managed deltas remain untouched.
@@ -70,7 +70,7 @@ B — U-Boot console: mt8561_base #
 C — Linux shell/root
 ```
 
-The current UART path:
+The UART path observed before the repair:
 
 ```text
 Ctrl+C
@@ -81,9 +81,9 @@ Command>
 
 is the Sony/bdpprog service CLI, not the U-Boot `mt8561_base #` prompt that was historically sought as a bootloader console.
 
-Nevertheless the current service CLI is materially useful: `setreg_rw` already provides safe Sony-native access to persistent registry state, and additional service commands can be explored read-only when needed.
+Nevertheless the service CLI is materially useful: `setreg_rw` already provided safe Sony-native access to persistent registry state, and additional service commands were exposed through its help screen.
 
-## Key architectural opportunity: output and input gates are separable
+## Key architectural gate
 
 The already-proved U-Boot -> kernel chain is:
 
@@ -106,11 +106,11 @@ NMS_OUTPUT = 1 -> log disabled
 NMS_INPUT  = 1 -> CLI input disabled
 ```
 
-A deliberate project state is therefore technically possible:
+The project hypothesis was that a deliberate mixed state might preserve service input while silencing log output:
 
 ```text
-NMS_OUTPUT = 1 -> quiet UART
-NMS_INPUT  = 0 -> preserve Ctrl+C/service CLI input
+NMS_OUTPUT = 1
+NMS_INPUT  = 0
 ```
 
 ## Help-screen discovery and runtime `log_stop` test
@@ -118,14 +118,16 @@ NMS_INPUT  = 0 -> preserve Ctrl+C/service CLI input
 Pressing Enter at `Command>` displayed a Sony service-command help list including:
 
 ```text
-setreg_rw():    Registry Read/Write
-fact_init():    Factory Initialize
-system_info():  System Information
+setreg_rw():     Registry Read/Write
+fact_init():     Factory Initialize
+system_info():   System Information
 view_errorlog(): Display ErrorLog
-log_stop():     LOG not output
-log_stop_fn():  LOG not output Finish
-cmd():          Sircs Command
-cmdv():         Sircs Command for BDV
+log_stop():      LOG not output
+log_stop_fn():   LOG not output Finish
+cmd():           Sircs Command
+cmdv():          Sircs Command for BDV
+fldall_on():     Front All On
+fldall_fn():     Front All On Finish
 ```
 
 `log_stop` was tested before any persistent write. It did **not** stop the continuing UART flood. Therefore it is not the global boot/runtime logging gate responsible for the abnormal avalanche; it likely controls a narrower logger/path. This does not contradict the separately proved U-Boot/kernel global gate.
@@ -134,7 +136,7 @@ cmdv():         Sircs Command for BDV
 
 ## First authorized native persistent repair — PHYSICAL WRITE PASS
 
-Operator explicitly authorized the minimal native repair. Strategy was reduced further: change only `NMS_OUTPUT`, because normal-boot causal code uses `+0x143` for the log-disable bit and preserving `NMS_INPUT=0` is desirable for service CLI access.
+Operator explicitly authorized the minimal native repair. Strategy was reduced further: change only `NMS_OUTPUT`, because normal-boot causal code uses `+0x143` for the log-disable bit and preserving `NMS_INPUT=0` was desirable for service CLI access.
 
 Executed:
 
@@ -163,7 +165,7 @@ u8Offset = 0x100000
 u4MemLen = 0x420
 ```
 
-This is important: the native Sony registry writer updates the managed `0x420` configuration record and mirrors it to the second copy at `+0x100000`. It does not behave like a raw one-byte `dd`. This is exactly why the project chose the native path.
+The native Sony registry writer updates the managed `0x420` configuration record and mirrors it to the second copy at `+0x100000`. It does not behave like a raw one-byte `dd`. This is exactly why the project chose the native path.
 
 Immediate native readback:
 
@@ -190,13 +192,80 @@ DMS_OUTPUT
 Classification:
 
 ```text
-NMS_OUTPUT 0 -> 1   = PHYSICAL WRITE PASS
-NMS_INPUT remains 0 = PASS / preserved intentionally
+NMS_OUTPUT 0 -> 1    = PHYSICAL WRITE PASS
+NMS_INPUT remains 0  = PASS / preserved intentionally
 DMS_OUTPUT remains 0 = PASS / untouched
 raw MTD writes       = NONE
 ```
 
-## Current pre-cold-boot target state
+## Cold-boot result — QUIET UART PHYSICAL PASS
+
+A true power-cycle was performed after the write.
+
+Current capture:
+
+```text
+saida(20260913-182252)
+```
+
+Historical reference:
+
+```text
+BDV-E2100_boot_115200(COMO ERA).txt
+```
+
+Result:
+
+```text
+preloader / DRAM / ARM2 / early U-Boot output appears normally
+normal boot mode!
+fast_init offsets +0x142/+0x143/+0x144 are read
+output continues through fastboot setup
+last meaningful line: write dram: SBDV
+then UART becomes quiet
+```
+
+This matches the historical quiet-output shape. The continuing kernel/userspace/UI flood is gone. Operating the Frank with the remote no longer produces `bdpprog`, playback, ACFG, UI, or `aw2s_*` activity on UART.
+
+Classification:
+
+```text
+NMS_OUTPUT=1 -> global quiet UART = PHYSICAL PASS
+```
+
+## Comparison nuance
+
+The historical `COMO ERA` capture itself contains two boots and shows normal run-to-run DRAM training variation. Current-vs-historical DDR/GW numeric differences are therefore not treated as configuration regression.
+
+The historical capture reports `diag pin=1`, while the current cold boot reports `diag pin=0`; both proceed through `normal boot mode!` and both terminate UART output at the same `write dram: SBDV` boundary. This is consistent with the historical JL319 strap experiment and is not evidence that the logging repair changed boot mode.
+
+## Service CLI visibility after quiet-output repair — unresolved
+
+After the quiet cold boot, the operator pressed `Ctrl+C` and no visible `Password:` prompt appeared.
+
+This does **not yet prove** that input is disabled, because `NMS_OUTPUT=1` may suppress service-prompt/output text even if `NMS_INPUT=0` still allows the input state machine to run.
+
+Current evidence therefore is:
+
+```text
+background UART output = definitely disabled
+visible service prompt = absent
+service input path      = UNRESOLVED
+```
+
+The next discriminant should be a non-persistent, externally visible CLI action while output is suppressed. Candidate:
+
+```text
+Ctrl+C
+<password>
+fldall_on
+```
+
+If the front-panel display enters "Front All On", then the service CLI input path survived and only output is hidden. `fldall_fn` can then restore the panel. If nothing happens, classify service CLI input as unavailable in the quiet state.
+
+Do not use any `setreg_rw w`, `fact_init`, `upg`, reset, erase, or other persistent/destructive command for this hidden-input test.
+
+## Current persistent state
 
 ```text
 DMS_OUTPUT = 0
@@ -204,7 +273,7 @@ NMS_OUTPUT = 1
 NMS_INPUT  = 0
 ```
 
-Only one logical register was intentionally changed.
+Only one logical register has been intentionally changed.
 
 ## Registers explicitly excluded from this repair
 
@@ -220,24 +289,19 @@ other 0x420 deltas
 
 Those fields have separate semantics and/or may reflect normal lifecycle/reset/service state. They are not required to explain the normal-boot UART flood.
 
-## Next physical gate — true cold-boot acceptance
-
-The write has not yet been cold-boot validated.
-
-Acceptance target:
+## Acceptance status
 
 ```text
-UART boot/userspace flood      = quiet / original-like
-Ctrl+C service input           = still available
-Password -> Command>           = PASS if output remains visible
-Direct-root telnet TCP/23      = PASS
-Sony normal UI/runtime         = PASS
-Cold boot                      = PASS
+UART boot/userspace flood      = PASS / quiet, original-like
+remote/UI activity on UART     = PASS / silent
+Ctrl+C visible Password prompt = FAIL / no visible output
+service input path             = UNRESOLVED pending hidden-input test
+direct-root telnet TCP/23      = still must be revalidated after this cold boot
+Sony normal UI/runtime         = appears normal; continue functional confirmation
+cold boot                      = PASS
 ```
 
-If `NMS_OUTPUT=1` suppresses the visible service prompt as well as background logs, do not type credentials blindly. Preserve the result as evidence and use root telnet for recovery/reassessment.
-
-Only after this cold-boot test should the project-enhanced baseline be accepted or the strategy revised.
+Do not canonize the service-CLI-preservation hypothesis until the hidden-input test is closed.
 
 ## Safety state
 
@@ -245,5 +309,6 @@ Only after this cold-boot test should the project-enhanced baseline be accepted 
 persistent writes performed = 1 logical registry write
 register changed            = NMS_OUTPUT only
 raw MTD writes              = NONE
-cold-boot acceptance        = PENDING
+quiet-UART physical result  = PASS
+service CLI input result    = UNRESOLVED
 ```
