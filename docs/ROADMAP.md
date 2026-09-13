@@ -2,139 +2,96 @@
 
 This roadmap tracks only the current engineering process. Historical DeepSeek/Cherry plans are not inherited automatically.
 
-## Priority 0 — M16.R.0259 clean-root + quiet persistent Sony CLI
+## Priority 0 — M16.R.0259 reset-proof baseline — CLOSED
 
-### Completed physical foundation
-
-The installed M16.R.0258 r3 baseline is accepted for:
+The final accepted physical baseline is:
 
 ```text
-clean Sony M16.R.0257-derived runtime
-persistent direct-root telnet TCP/23
-normal Sony UI/runtime
+M16.R.0259
+Sony M16.R.0257-derived runtime
++ persistent direct-root telnet
++ global UART flood forced OFF in kernel
++ Sony service-CLI RX forced ON in kernel
++ Sony service-CLI TX forced through SerPrintStr -> /dev/drv_uart2
++ true Factory Init survival
 ```
 
-Global UART root cause is proved and physically repaired through the native Sony registry path:
-
-```text
-NMS_OUTPUT = 1 -> quiet global UART
-NMS_INPUT  = 0 -> retain Sony service-CLI RX
-```
-
-A true AC cold boot restored the original-like quiet UART shape while root telnet remained functional.
-
-Fresh `bdpprog` reverse and physical RAM probes then proved:
-
-```text
-Ctrl+C              PASS
-bp2012somt80         PASS
-CLI authenticated   PASS
-```
-
-The hidden piece was TX. A RAM-only experiment proved that routing only `cli_boot_print_str()` through:
-
-```text
-SerPrintStr -> /dev/drv_uart2
-```
-
-provides visible `Command>` and service-command responses without restoring the old kernel/UI/menu flood.
-
-### M16.R.0259 candidate
-
-Persistent solution is one ARM instruction replacement in the canonical r3 `bdpprog`:
-
-```text
-file offset 0x00F5E90C
-01 00 00 0A -> 00 00 A0 E1
-BEQ common_TX -> NOP/fall-through to SerPrintStr
-```
-
-Reproducible tooling:
-
-```text
-patches/quiet-cli/
-```
-
-Candidate:
+Canonical updater:
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-size    107,024,057
-SHA256  804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
-MD5     b99a06a89e06d20dbec7832c1c2f87cc
+size    107,024,600
+SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
+MD5     497963adfac1c4645fc41dabe97c3a4f
 ```
 
-Status:
+Physical acceptance is complete:
 
 ```text
-offline build/audit = PASS
-physical package acceptance = PENDING
+normal update/boot                   PASS
+true AC cold boot                    PASS
+true Sony Factory Init               PASS
+post-reset AC cold boot              PASS
+direct-root telnet                   PASS
+Ctrl+C/password/Command>             PASS
+service-command output               PASS
+former global UART flood             ABSENT
+manual NMS repair after reset        NOT REQUIRED
 ```
 
-### Immediate physical gate
+The earlier CLI-TX-only 0259 package (`SHA256 804886a0...`) is superseded and must not be flashed.
 
-After operator-authorized normal Sony update installation:
+No further UART restoration, fast-init repair, raw NAND work or service-access work is required before AirPlay.
+
+Primary acceptance record:
 
 ```text
-boot with full UART capture
- -> no global Linux/userspace/menu flood
- -> TCP/23 direct root #
- -> running bdpprog MD5 362dd6cac3be66fbc9d06616576a7846
- -> Ctrl+C -> visible Password:
- -> bp2012somt80 -> visible Command>
- -> setreg_rw r NMS_OUTPUT -> visible response
- -> operate menus/source/volume -> no former flood
- -> true AC cold boot
- -> repeat quiet + root + CLI checks
+docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
 ```
 
-Only then promote M16.R.0259 to canonical production baseline.
+## Priority 1 — AirPlay Classic native integration — ACTIVE
 
-### Factory Init boundary
-
-A true Sony Factory Init can change fast-init values. The 0259 package intentionally does not auto-write persistent Sony configuration.
-
-After any true Factory Init, re-read:
+Version plan:
 
 ```text
-NMS_OUTPUT
-NMS_INPUT
-```
-
-and, only if necessary, restore the project contract through native `setreg_rw`:
-
-```text
-NMS_OUTPUT = 1
-NMS_INPUT  = 0
-```
-
-then read back and cold boot.
-
-A normal firmware update/reboot/AC cycle is not a Factory Init.
-
-## Priority 1 — AirPlay Classic native integration
-
-Version plan after 0259 acceptance:
-
-```text
-M16.R.0258 -> clean-root baseline
-M16.R.0259 -> root + quiet persistent Sony CLI
-M16.R.0260 -> expected AirPlay product integration
+M16.R.0258 -> clean-root development baseline
+M16.R.0259 -> accepted reset-proof root + quiet Sony CLI baseline
+M16.R.0260 -> expected first AirPlay product integration, subject to Gate A/B/C results
 ```
 
 Current AirPlay state:
 
 ```text
-Classic transport/Shairport 5.5.1 PASS
-native 44.1 kHz PASS
-EffectSound product route SUPERSEDED
-native PARTY/AudioIn architecture PASS
-standalone-XIF model CLOSED by physical host-boundary evidence
-FunctionStatus Gate A v5 SOURCE/BUILD READY
-M16.R.0259 physical acceptance CURRENT BLOCKER
+Classic transport/Shairport Sync 5.5.1       PASS
+native 44.1 kHz                              PASS
+EffectSound product route                    SUPERSEDED
+native PARTY/AudioIn architecture            ACCEPTED TARGET
+standalone-XIF model                         CLOSED by physical host-boundary evidence
+M16.R.0259 blocker                           CLEARED
+FunctionStatus Gate A v5                     ACTIVE
 ```
 
-### Gate A — read-only source identification
+### Gate A v1-v4 — CLOSED history
+
+The independent `libX2.so` approach was progressively diagnosed through v1-v4.
+
+The decisive v4 physical result reached the first complex Sony host-runtime boundary:
+
+```text
+sRM_GetGlobalUniqueMsgGrpName
+```
+
+This proved that a standalone client cannot safely reproduce the initialized `bdpprog` host context merely by loading `libX2.so` and shimming trivial wrappers.
+
+Do not extend the old shim by inventing `sRM`/`sMsg` semantics. Do not rerun v4.
+
+See:
+
+```text
+docs/worklog/2026-09-12-gateA-runtime.md
+```
+
+### Gate A v5 — FunctionStatus read-only source semantics — ACTIVE
 
 Goal:
 
@@ -143,13 +100,38 @@ TV    -> FunctionStatus 4
 AUDIO -> FunctionStatus 9
 ```
 
-The v5 design resolves `_u1_Func_Status` from the running ELF symbol table and reads one byte read-only. It has no XIF, process write, PARTY or PCM capability.
+The architecture pivot identified a native host surface inside the already initialized Sony process:
 
-Run only after 0259 physical acceptance.
+```text
+info_function_of_syscon_get() @ 0x0057DF64
+```
+
+Gate A v5 must remain narrow and read-only. It may identify/read the host's current FunctionStatus state, but it must not:
+
+```text
+write process state
+switch source automatically
+start/stop PARTY
+inject PCM
+recreate standalone XIF
+```
+
+Physical sequence to close Gate A v5:
+
+```text
+1. manually select TV
+2. run the read-only v5 observation
+3. require FunctionStatus = 4
+4. manually select AUDIO
+5. run the same read-only observation
+6. require FunctionStatus = 9
+```
+
+Only after both values are physically validated is FunctionStatus accepted as the product source guard.
 
 ### Gate B — PARTY lifecycle/source isolation
 
-Goal:
+After Gate A v5 closes:
 
 ```text
 AUDIO(9) guard
@@ -161,20 +143,23 @@ AUDIO(9) guard
  -> exit
 ```
 
-No PCM.
+No PCM yet.
+
+The native `bdpprog` playback CLI / PARTY handlers discovered during the Gate A pivot are the preferred host-context control surface unless newer evidence gives a better one.
 
 ### Gate C — first native PCM
 
-Feed a short controlled LPCM stereo 16-bit / 44.1 kHz stream through PARTY while AUDIO is selected.
+Feed a short controlled LPCM stereo 16-bit / 44.1 kHz stream through PARTY while AUDIO is manually selected.
 
 Validate:
 
-- clean speed/pitch;
+- correct speed/pitch;
 - no physical RCA dependency;
 - no output while TV/another function is selected;
 - SOUND EFFECT behavior;
 - native speaker distribution;
-- clean stop/flush.
+- clean stop/flush;
+- no stale audio on later source changes.
 
 ### Production backend
 
@@ -185,6 +170,7 @@ After Gate C:
 - implement prepare/start/play/delay/flush/stop cleanly;
 - keep AirPlay session independent from manual source selection;
 - drop stale audio when not on AUDIO;
+- preserve the accepted 0259 telnet/CLI/quiet baseline;
 - long-run/reconnection acceptance.
 
 Declare AirPlay Classic complete only when the criteria in `docs/airplay/README.md` pass.
