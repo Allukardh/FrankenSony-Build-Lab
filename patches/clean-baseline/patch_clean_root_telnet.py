@@ -3,7 +3,6 @@ from pathlib import Path
 import hashlib, struct, sys
 
 OFFICIAL_SHA256='4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8'
-R4_SHA256='f3d19cee5a36c4a43e594d152baccdda007c0d0345d7344ceb021c41a88a4bfc'
 MAIN_VA=0x00F66424
 STUB_VA=0x00AA79B0
 INVOKE_TELNETD_VA=0x0101C094
@@ -19,17 +18,6 @@ OLD_CMD=b'/usr/sbin/telnetd &'
 NEW_CMD=b'/bin/franktel &'
 WRAPPER=b'#!/bin/sh\nexec /usr/sbin/telnetd -l /bin/sh\n'
 PUSH=0xE92D401F
-
-# r4 serial-noise correction. Runtime probing on the physically accepted r3
-# proved b_s_key_debug == 0 while the repeated serial avalanche persisted.
-# Static reverse traced the actual lines to two unconditional c_dbg_stmt calls
-# inside pb_normal_view_key_ui(). Their return values are unused. Replace only
-# those BL instructions with ARM NOP; do not globally disable Sony diagnostics.
-KEYUI_DBG1_OFF=0x005B3B40
-KEYUI_DBG2_OFF=0x005B3B7C
-KEYUI_DBG1_OLD=bytes.fromhex('44f826eb')
-KEYUI_DBG2_OLD=bytes.fromhex('35f826eb')
-ARM_NOP=bytes.fromhex('0000a0e1')
 
 def arm_b(src,target,link=False):
     delta=target-(src+8)
@@ -47,10 +35,6 @@ def main(src,dst):
         raise SystemExit('stub cave preimage mismatch')
     if bytes(b[MAIN_OFF:MAIN_OFF+4]) != struct.pack('<I',PUSH):
         raise SystemExit('main preimage mismatch')
-    if bytes(b[KEYUI_DBG1_OFF:KEYUI_DBG1_OFF+4]) != KEYUI_DBG1_OLD:
-        raise SystemExit('key-ui dbg1 preimage mismatch')
-    if bytes(b[KEYUI_DBG2_OFF:KEYUI_DBG2_OFF+4]) != KEYUI_DBG2_OLD:
-        raise SystemExit('key-ui dbg2 preimage mismatch')
     if len(OLD_CMD)!=19 or len(NEW_CMD)>19:
         raise SystemExit('command slot invariant failed')
     hits=[]; pos=0
@@ -82,22 +66,13 @@ def main(src,dst):
     if bytes(b[cmd_off+20:cmd_off+39]) != next_string:
         raise SystemExit('adjacent log string changed unexpectedly')
 
-    # Quiet only the two proven stray UI debug prints.
-    b[KEYUI_DBG1_OFF:KEYUI_DBG1_OFF+4]=ARM_NOP
-    b[KEYUI_DBG2_OFF:KEYUI_DBG2_OFF+4]=ARM_NOP
-
-    out_sha=sha256(b)
-    if out_sha != R4_SHA256:
-        raise SystemExit(f'unexpected r4 output sha256={out_sha}')
     Path(dst).write_bytes(b)
     print(f'cmd_off=0x{cmd_off:x}')
     print(f'stub={stub.hex()}')
     print(f'main_branch={main_branch.hex()}')
     print(f'wrapper_path={NEW_CMD!r}')
     print(f'wrapper_exact={WRAPPER!r}')
-    print(f'keyui_dbg1_off=0x{KEYUI_DBG1_OFF:x} -> {ARM_NOP.hex()}')
-    print(f'keyui_dbg2_off=0x{KEYUI_DBG2_OFF:x} -> {ARM_NOP.hex()}')
-    print(f'output_sha256={out_sha}')
+    print(f'output_sha256={sha256(b)}')
 
 if __name__=='__main__':
     if len(sys.argv)!=3: raise SystemExit(f'usage: {sys.argv[0]} SRC DST')
