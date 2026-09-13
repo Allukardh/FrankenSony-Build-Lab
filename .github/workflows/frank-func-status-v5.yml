@@ -60,9 +60,14 @@ jobs:
           strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=TV'
           strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=AUDIO'
 
-          # Compile-time/source safety: no write/attach shortcut and no stale absolute address.
-          if grep -Eq 'O_WRONLY|O_RDWR|PTRACE_|ptrace\s*\(' frank_func_status_mem.c; then
+          # Compile-time/source safety: reject actual write/ptrace capability,
+          # but allow the literal audit marker PTRACE_USAGE=NONE.
+          if grep -Eq 'O_WRONLY|O_RDWR|ptrace[[:space:]]*\(|#include[[:space:]]*<sys/ptrace\.h>' frank_func_status_mem.c; then
             echo 'FAIL: process/file write or ptrace capability found' >&2
+            exit 1
+          fi
+          if grep -Ev 'PTRACE_USAGE=NONE' frank_func_status_mem.c | grep -Eq 'PTRACE_[A-Z0-9_]+'; then
+            echo 'FAIL: ptrace request constant found' >&2
             exit 1
           fi
           if grep -Eiq '0x0*18e3823|26097699' frank_func_status_mem.c; then
