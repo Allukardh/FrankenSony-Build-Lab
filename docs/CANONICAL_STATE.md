@@ -4,16 +4,16 @@
 **Device:** Sony BDV-E2100 “Frank”.  
 **Installed physical state:** clean M16.R.0258 **r3** updater accepted normally; direct-root telnet TCP/23 is **PHYSICAL PASS**; Sony UI/runtime remains M16.R.0257-derived.  
 **Firmware/rootfs state:** r3 is clean and audited.  
-**Final clean-baseline state:** **PENDING** because the persistent UART log/CLI state is still not restored to the proven original quiet behavior.  
+**Final clean-baseline state:** **PENDING one physical repair/acceptance gate**: restore the two proven fast-init UART bytes through Sony's native registry path and cold-boot verify original quiet behavior.  
 **Rejected:** r1, r2, and the never-flashed r4 UI-trace-suppression candidate.  
 **Product goal:** AirPlay Classic through the native Sony audio path, exclusively on user-selected AUDIO.  
-**Active gate:** restore the original UART global log/CLI state, cold-boot verify it, then resume Gate A v5.
+**Active gate:** read-only native registry confirmation -> operator-authorized `NMS_OUTPUT=1` + `NMS_INPUT=1` -> cold-boot acceptance -> Gate A v5.
 
-> Restart point: read this file, then `docs/worklog/2026-09-13-uart-global-log-gate-forensics.md`. Do not treat the UART flood as IFCON `b_s_key_debug`; that hypothesis is physically falsified. Do not suppress individual Sony UI trace callsites.
+> Restart point: read this file, then `docs/worklog/2026-09-13-fast-init-uart-gate-native-repair.md`. The global UART cause is now proved. Do not return to IFCON key-debug, `upg_status`, individual `aw2s_*` suppression, or guessed/raw MTD repair.
 
 ## 1. AirPlay/product state
 
-AirPlay Classic transport is already **RUNTIME/PHYSICAL PASS** with Shairport Sync 5.5.1. Native 44.1 kHz is also solved.
+AirPlay Classic transport is already **RUNTIME/PHYSICAL PASS** with Shairport Sync 5.5.1. Native 44.1 kHz is solved.
 
 Target product architecture remains:
 
@@ -26,16 +26,16 @@ AirPlay/Shairport PCM
  -> speakers
 ```
 
-Source policy remains:
+Source policy:
 
 ```text
 FunctionStatus 4 = TV
 FunctionStatus 9 = AUDIO
 ```
 
-AirPlay is audible only when the user manually selects AUDIO; no automatic source switching.
+AirPlay must be audible only when the user manually selects AUDIO; no automatic source switching.
 
-Gate A v5 is prepared but remains **BLOCKED** until the clean-baseline UART state is restored.
+Gate A v5 is prepared but remains blocked until final clean-baseline UART acceptance.
 
 ## 2. r3 telnet/root — PHYSICAL PASS
 
@@ -53,7 +53,7 @@ Properties:
 
 - rebuilt from exact official M16.R.0257;
 - proven 16-byte launch hook/timing;
-- command fits entirely inside Sony's original 19-byte allocation;
+- command fits inside Sony's original 19-byte allocation;
 - following NUL and adjacent `telnetd invoked ok` remain byte-identical to official;
 - official Sony/BusyBox `/usr/sbin/telnetd` unchanged;
 - exact proven `-l /bin/sh` argv preserved.
@@ -92,29 +92,20 @@ Classification:
 ```text
 firmware/rootfs build+audit = PASS
 telnet/root physical       = PASS
-UART original state        = PENDING
+UART cause                  = PROVED
+UART repair physical       = PENDING
 final clean baseline       = PENDING
 ```
 
 ## 3. Proven original UART behavior
 
-Physical reference capture:
+Physical reference:
 
 ```text
 BDV-E2100_boot_115200(COMO ERA).txt
 ```
 
-The original Frank behavior is not a continuous Linux/userspace diagnostic console. The capture shows low-level/preloader/ARM2 boot output, including:
-
-```text
-Power Mode = 0x0
-upg pin=1, diag pin=1
-normal boot mode!
-...
-write dram: SBDV
-```
-
-and then the UART becomes quiet. It does **not** continue with the later Linux/kernel/bdpprog/UI flood.
+Original Frank prints low-level/preloader/ARM2 boot output and then becomes quiet. It does **not** continue as a permanent Linux/userspace diagnostic console.
 
 The altered state instead exposes:
 
@@ -124,13 +115,16 @@ enable cli input
 kernel/module startup
 bdpprog/playback/ACFG/UI traces
 aw2s_input_key / aw2s_input_kongge while the user operates Frank
+Ctrl-C -> Sony Password/service path
 ```
 
-The individual `aw2s_*` trace callsites exist in original Sony `bdpprog`, but their continuous exposure on UART is **not** the original physical product behavior. They are symptoms of the global UART logging gate being open.
+The individual Sony trace callsites are original code. Their UART exposure is a symptom of the global boot gate, not code that should be NOPed.
 
-## 4. IFCON key-debug hypothesis — CLOSED
+## 4. False UART branches — CLOSED
 
-Read-only physical r3 probe of official `bdpdrv.ko`:
+### IFCON key-debug
+
+Physical r3 read-only probe of official `bdpdrv.ko`:
 
 ```text
 BDPDRV_BSS=0xbf6dd2c0
@@ -140,21 +134,51 @@ KEYDBG_STATE=OFF
 RC=0
 ```
 
-Therefore the current UART flood is not caused by `b_s_key_debug`.
+Therefore `b_s_key_debug` is not the UART flood cause.
 
-Do not use `keycheck_on`, `keycheck_fn`, guessed fast-init bytes, or a `bdpdrv.ko` patch to fix this UART issue.
+### `upg_status`
 
-## 5. Global UART log/CLI gate — ACTIVE FORENSIC PATH
+Current physical `upg_status` was compared byte-for-byte with the pre-incident valid backup:
 
-Static reverse of the exact official M16.R.0257 kernel closes the real gate.
+```text
+MD5    fab6ff1f924b42824ca76cfada42ef16
+SHA256 8f8875d82404320349e4b51aebb7db4d0ac3150d237189a52f8d28fe23d2199e
+bytes different = 0
+```
 
-A boot word at kernel VA:
+Therefore the current `upg_status` store is not the cause either. Do not run `dis_log` as a repair for this fault.
+
+Also closed:
+
+- `Power Mode` alone;
+- Force-UPG `+0x3E3` alone;
+- r4 two-NOP `aw2s_*` suppression;
+- direct `bdpdrv.ko` key-debug patches.
+
+## 5. Global UART gate — CAUSAL CHAIN PROVED
+
+The exact official M16.R.0257 U-Boot reads persistent bytes from `fast_init_param` and constructs the word written to:
+
+```text
+0x700080e8
+```
+
+For normal boot, the relevant logic is:
+
+```text
+flags = 0
+if fast_init_param[0x143] == 1: flags |= 1
+if fast_init_param[0x144] == 1: flags |= 2
+write flags -> 0x700080e8
+```
+
+The exact official kernel consumes that word through VA:
 
 ```text
 0xfd0080e8
 ```
 
-controls at least:
+with semantics:
 
 ```text
 bit 0 = 1 -> disable log
@@ -164,124 +188,161 @@ bit 1 = 1 -> disable cli input
 bit 1 = 0 -> enable cli input
 ```
 
-The corresponding bootloader physical register is:
+This closes the complete boot chain from persistent NAND state to the observed UART behavior.
+
+## 6. Physical pre-incident vs current fast-init state
+
+The authoritative pre-incident values are the bytes explicitly read from the **second valid USB-backed physical backup** preserved in the historical log:
 
 ```text
-0x700080e8
+fast_init_param +0x142..+0x145 = 01 01 01 00
+fast_init_param +0x3E5..+0x3E8 = 00 FF 00 10
 ```
 
-This explains why the altered state simultaneously exposes verbose logging and serial CLI behavior such as Ctrl-C reaching a password/service path.
-
-`Power Mode` is not accepted as the cause: verbose captures exist with `Power Mode = 0x0` while still printing `enable log` and `enable cli input`.
-
-## 6. Official U-Boot `dis_log` mechanism
-
-The exact official U-Boot contains a native command:
+Current physical dump:
 
 ```text
-dis_log
++0x142 = 00
++0x143 = 00
++0x144 = 00
 ```
 
-with options including `on`, `off`, `app`, `driver`, `mmw`, `mw`, and `sys`.
-
-Reverse of its handler proves it edits a field in the in-memory `upg_status` structure and persists through:
+For the normal UART gate, the proven relevant pair is:
 
 ```text
-_i_set_upg_status_into_nand
+PRE-INCIDENT
++0x143 = 01
++0x144 = 01
+ -> flags 0x03
+ -> disable log + disable CLI
+ -> original quiet UART
+
+CURRENT
++0x143 = 00
++0x144 = 00
+ -> flags 0x00
+ -> enable log + enable CLI
+ -> current verbose UART/service input
 ```
 
-to the NAND partition:
+`+0x142` belongs to a different/diagnostic branch and is **not part of the minimal current repair**.
+
+Do not substitute official-package image zeros for the real pre-incident hardware state.
+
+## 7. DeepSeek historical mistake — CLOSED
+
+Historical work had already observed the real hardware state equivalent to:
 
 ```text
-upg_status
+bytes 322-325 = 01 01 01 00
 ```
 
-Thus Sony/MediaTek explicitly designed UART print state to be persistent outside the rootfs/firmware update payload. This is a strong explanation for why reflashing original firmware can leave the altered UART state intact.
+Later, those persistent bytes were compared against zeros from the update-package image and the live bytes were zeroed. That inverted the meaning of the real device state.
 
-However, **do not execute `dis_log on/off` yet**. The exact translation between the persisted field and the final kernel boot word still needs to be closed.
+A factory/default fill such as `FF` would not restore quiet mode either: U-Boot tests `byte == 1`, not merely nonzero.
 
-## 7. Pre-incident NAND reference — FOUND
+Never repeat the historical full-partition live rewrite of `/dev/mtdblock24`.
 
-Preserved Drive folder:
+## 8. Sony-native repair path — OFFLINE PROVED
+
+Exact official `bdpdrv.ko` `ifcon_rw_registry` mapping:
+
+| Registry | Sony name | fast_init_param offset |
+|---:|---|---:|
+| `0x1F` / 31 | `DMS_OUTPUT` | `+0x142` |
+| `0x20` / 32 | `NMS_OUTPUT` | `+0x143` |
+| `0x21` / 33 | `NMS_INPUT` | `+0x144` |
+| `0x58` / 88 | `D_USB_CLI_FLAG` | `+0x3E5` |
+
+Exact official `bdpprog` exports:
 
 ```text
-NAND_BACKUP_2026-08-31_DO_NOT_MODIFY
+d_rw_registry @ 0x00795c58
 ```
 
-contains `upg_status.bin` captured before the DeepSeek Force-UPG incident.
+Its normal path uses Sony `rm_get` / `rm_set` and the driver registry implementation, not raw shell `dd` against the MTD partition.
 
-Identity:
+The built-in service CLI registers:
 
 ```text
-size   1,048,576
-MD5    fab6ff1f924b42824ca76cfada42ef16
-SHA256 8f8875d82404320349e4b51aebb7db4d0ac3150d237189a52f8d28fe23d2199e
+setreg_rw
+Registry Read/Write
+access class 5
+handler 0x00649d1c
 ```
 
-The first valid `upg_status` structure is 0xAC bytes. At structure offset `+0xA0`, the pre-incident value is:
+Handler syntax is proved as:
 
 ```text
-0x00000000
+setreg_rw r <ITEM>
+setreg_rw w <ITEM> <VALUE>
 ```
 
-This blocks a premature inference that original quiet mode simply means persistent `+0xA0 = 0xFF`. The official `dis_log` semantics and the pre-incident raw backup must be reconciled before any persistent write.
-
-## 8. DeepSeek/Cherry chronology — corrected
-
-Before the incident, browser/telnet root work did not cause the UART userspace flood. A complete NAND backup was taken before Force-UPG experimentation.
-
-DeepSeek later instructed:
-
-```sh
-printf '\x01' | dd of=/dev/mtdblock24 bs=1 seek=995 conv=notrunc
-```
-
-where offset 995 (`0x3E3`) is the Force-UPG one-shot in `fast_init_param`.
-
-The first later verbose capture showed `Not Force UPG mode!`, yet already exposed `enable log`, `enable cli input`, and userspace UI traces.
-
-DeepSeek subsequently prescribed the unsafe full-partition live rewrite:
-
-```sh
-dd if=/dev/mtdblock24 of=/mnt/sda1/fip.bin bs=4096
-printf '\x01' | dd of=/mnt/sda1/fip.bin bs=1 seek=995 conv=notrunc
-dd if=/mnt/sda1/fip.bin of=/dev/mtdblock24 bs=131072
-```
-
-That operation hung and required a power cycle. Never repeat direct live full-partition `/dev/mtdblock24` writes.
-
-Later attempts to zero Force-UPG and USB-CLI-related fast-init bytes did not restore the quiet UART state. Therefore those bytes are not accepted as the final UART gate.
-
-## 9. r4 — REJECTED / NEVER FLASH
-
-The never-flashed r4 candidate NOPed two original Sony `c_dbg_stmt()` callsites:
+Therefore the narrow native repair targets are exactly:
 
 ```text
-file 0x005B3B40: 44 F8 26 EB -> 00 00 A0 E1
-file 0x005B3B7C: 35 F8 26 EB -> 00 00 A0 E1
+NMS_OUTPUT -> registry 0x20 -> +0x143
+NMS_INPUT  -> registry 0x21 -> +0x144
 ```
 
-Although the package-level audit was correct, the fix was conceptually wrong: it would hide two UI trace symptoms while leaving the global UART log/CLI state untouched.
+Conceptual repair, **not yet operator-authorized/executed**:
 
 ```text
-r4 = REJECTED / NEVER FLASH
+setreg_rw w NMS_OUTPUT 1
+setreg_rw w NMS_INPUT 1
 ```
 
-Do not suppress original Sony trace callsites in the clean baseline.
+Do not touch `DMS_OUTPUT/+0x142` or `D_USB_CLI_FLAG/+0x3E5` as part of this repair.
 
-## 10. Immediate next gate
+## 9. UART service access — OFFLINE PROVED
 
-Before any write:
+The `Password:` prompt reached by Ctrl-C on the currently exposed UART belongs to `bdpprog`'s own service CLI, not a Linux login.
 
-1. read the **current** `upg_status` partition (`mtd22`) to USB only;
-2. hash it;
-3. compare byte-for-byte with the pre-incident `upg_status.bin` backup, especially the first 0xAC-byte structure and field `+0xA0`;
-4. if different, reverse only the actual deltas against the official U-Boot semantics;
-5. if identical, continue tracing the preloader/boot handoff that generates `0x700080e8`;
-6. only after the mapping is proved, restore the Sony state using its native mechanism or an equivalently minimal, guarded change;
-7. cold-boot acceptance requires the UART to match the original quiet behavior while r3 telnet remains functional.
+The exact executable contains the access-class-5 service credential required by `setreg_rw`:
 
-No NAND write is authorized at this stage.
+```text
+bp2012somt80
+```
+
+That branch calls `dm_control_kernel_log(0)` and then `SetAccessRight(5)`.
+
+`dm_control_kernel_log(0)` is only a runtime one-byte assignment inside `bdpprog`; it does not persist to NAND. Other literal passwords select different permission classes; classes 4/5/6 are distinct, not a simple numeric hierarchy.
+
+## 10. Immediate physical gate
+
+No persistent write is authorized yet.
+
+First, physically prove the native read-only path on UART:
+
+```text
+Ctrl-C
+Password: bp2012somt80
+setreg_rw r NMS_OUTPUT
+setreg_rw r NMS_INPUT
+```
+
+Expected current values: both `0`.
+
+After that read-only confirmation, obtain explicit operator authorization for the only persistent changes:
+
+```text
+NMS_OUTPUT 0 -> 1
+NMS_INPUT  0 -> 1
+```
+
+Then read back through the same native CLI, shut down normally, remove AC power, and perform a true cold boot.
+
+PASS requires simultaneously:
+
+```text
++0x143 = 01
++0x144 = 01
+no persistent "enable log" / "enable cli input" flood
+UART matches the physical COMO ERA quiet behavior
+r3 direct-root telnet remains functional
+```
+
+When PASS is physical, mark the clean baseline accepted and immediately resume the already-prepared FunctionStatus Gate A v5, followed by native PARTY/AirPlay integration.
 
 ## 11. Updater/version policy
 
@@ -295,10 +356,11 @@ Do not reopen without contradictory evidence:
 
 - AirPlay Classic protocol/mDNS/TLS/PIN;
 - EffectSound as product architecture;
-- `b_s_key_debug` as the cause of the UART flood;
-- `Power Mode` alone as the UART log gate;
-- direct NAND/MTD/UBI writes as an installation/diagnostic shortcut;
-- suppressing `aw2s_*` callsites as a baseline fix;
+- `b_s_key_debug` as the UART cause;
+- `upg_status` as the current UART cause;
+- `Power Mode` alone as the UART gate;
+- direct NAND/MTD/UBI writes as installation/diagnostic shortcut;
+- suppressing `aw2s_*` callsites as baseline fix;
 - r1/r2 telnet designs;
 - r4 two-NOP suppression;
 - DeepSeek's historical overlong telnet string overwrite.
