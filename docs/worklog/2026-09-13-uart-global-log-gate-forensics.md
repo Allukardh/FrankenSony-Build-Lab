@@ -149,7 +149,7 @@ dis_log off -> clear low byte        -> "set print enable success"
 
 This proves Sony/MediaTek provided a persistent print-control mechanism outside the rootfs.
 
-Do not execute it yet: the raw pre-incident backup shows an important apparent polarity/translation mismatch that must be explained first.
+However, the physical comparison below now proves that the current abnormal UART state is **not** caused by a persistent difference in the raw `upg_status` partition.
 
 ## Pre-incident NAND backup
 
@@ -175,7 +175,54 @@ The first valid `upg_status` structure is 0xAC bytes. The dword at `+0xA0` in th
 0x00000000
 ```
 
-Therefore no persistent write is justified yet. In particular, do not assume that writing `0xFF` to `+0xA0` recreates the original quiet state simply because `dis_log on` uses OR 0xFF internally. There is an unresolved translation/default/copy step between the persistent structure and the final kernel boot word.
+## 2026-09-13 physical current `upg_status` comparison — EXACT MATCH
+
+The user read `/dev/mtdblock22` (`upg_status`) read-only to USB:
+
+```text
+size   1,048,576
+MD5    fab6ff1f924b42824ca76cfada42ef16
+SHA256 8f8875d82404320349e4b51aebb7db4d0ac3150d237189a52f8d28fe23d2199e
+```
+
+Byte-for-byte comparison against the preserved pre-incident `upg_status.bin`:
+
+```text
+changed bytes = 0
+files identical = YES
+```
+
+Therefore:
+
+```text
+raw upg_status persistent delta = FALSIFIED
+```
+
+The `dis_log` persistent store is not the current cause. Do not write `upg_status` and do not use `dis_log` as a blind repair.
+
+## Pre-incident `fast_init_param` reference prepared
+
+The same preserved NAND backup contains:
+
+```text
+fast_init_param.bin
+size   2,097,152
+MD5    34c16c88f773ff911783aa0bb8e72c0f
+SHA256 e4f4c0332ee8d0bfd54e1ae5cd365131681f0429af086f9c3d60a6336ac6c53e
+```
+
+Selected pre-incident bytes, recorded only as comparison anchors without assigning new semantics:
+
+```text
++0x142 = 0x01
++0x143 = 0x01
++0x144 = 0x01
++0x149 = 0x00
++0x3E3 = 0xFF
++0x3E5 = 0x00
+```
+
+These values supersede earlier secondary-document recollections where some of the same offsets were described differently. The raw pre-incident NAND backup is authoritative for this comparison.
 
 ## Historical DeepSeek sequence
 
@@ -187,37 +234,37 @@ DeepSeek then instructed:
 printf '\x01' | dd of=/dev/mtdblock24 bs=1 seek=995 conv=notrunc
 ```
 
-where `+0x3E3` is Force-UPG in `fast_init_param`.
+where `+0x3E3` was treated in the historical work as the Force-UPG one-shot.
 
 The first preserved verbose capture followed this experiment. It reported `Not Force UPG mode!`, yet exposed the global Linux/userspace logging state.
 
 DeepSeek later instructed an unsafe full-partition live rewrite of `mtd24` with `bs=131072`; it hung and required power removal. That operation is permanently prohibited.
 
-Later zeroing of Force-UPG and related fast-init bytes did not restore the original quiet UART state.
+Later attempts to alter Force-UPG and related fast-init bytes did not restore the original quiet UART state.
 
-A search of the exact Cherry SQLite found no explicit `dis_log` command issued by DeepSeek. Thus the changed persistent print state, if it resides in `upg_status`, likely came through another update/service path associated with the experiments rather than a direct `dis_log off` command.
+A search of the exact Cherry SQLite found no explicit `dis_log` command issued by DeepSeek.
 
 ## Current gate
 
 No write is authorized.
 
-Next discriminant:
+The `upg_status` branch is now closed. Next discriminant:
 
 ```text
-read current /dev/mtdblock22 (upg_status) to USB
+read current /dev/mtdblock24 (fast_init_param) to USB
  -> hash
- -> compare byte-for-byte against pre-incident backup
- -> inspect first 0xAC bytes / +0xA0 and every actual delta
+ -> compare byte-for-byte against pre-incident fast_init_param.bin
+ -> inspect every actual delta, not only historical guessed offsets
 ```
 
 Decision:
 
 ```text
-current upg_status differs
- -> reverse only the proven deltas through official U-Boot/preloader semantics
+current fast_init_param differs
+ -> reverse only the real deltas through preloader/U-Boot semantics
 
-current upg_status identical
- -> persistent cause is elsewhere; continue preloader -> 0x700080e8 handoff reverse
+current fast_init_param identical
+ -> persistence is elsewhere; continue tracing preloader/hardware/service state -> 0x700080e8
 ```
 
 Acceptance target:
