@@ -4,20 +4,20 @@
 **Device:** Sony BDV-E2100 “Frank”.  
 **Installed physical firmware:** clean M16.R.0258 **r3**, Sony M16.R.0257-derived runtime.  
 **Direct-root telnet TCP/23:** **PHYSICAL PASS**.  
-**Quiet/original-like UART:** **PHYSICAL PASS** after Sony-native `NMS_OUTPUT=1`.  
-**Sony service CLI RX/password:** **PHYSICAL PASS** with `NMS_INPUT=0`.  
+**Quiet/original-like UART:** **PHYSICAL PASS** with current native `NMS_OUTPUT=1`.  
+**Sony service CLI RX/password:** **PHYSICAL PASS** with current `NMS_INPUT=0`.  
 **Quiet UART + visible service CLI direct TX:** **PHYSICAL PASS in RAM**.  
-**Next firmware:** M16.R.0259 clean-root + persistent direct Sony CLI TX, **OFFLINE PASS / PHYSICAL PENDING**.  
+**Next firmware:** final reset-proof M16.R.0259 candidate, **OFFLINE BUILD/AUDIT PASS / PHYSICAL PENDING**.  
 **Product goal after 0259 acceptance:** AirPlay Classic through native Sony PARTY path, only on user-selected AUDIO.
 
-> **Restart point:** read this file, then `docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md`. Do not resurrect raw MTD repair, r4 `aw2s_*` suppression, IFCON key-debug, `upg_status`, Force-UPG as the global UART cause, package-zero-as-default reasoning, or the old conclusion that `NMS_OUTPUT=1` kills CLI RX.
+> **Restart point:** read this file, then `docs/worklog/2026-09-13-factory-reset-proof-uart-cli-pivot.md`, then `docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md` only for the detailed runtime proof. The earlier CLI-TX-only 0259 ZIP (`SHA256 804886a0...`) is superseded and must not be flashed.
 
 ## 1. Current physical Frank
 
-Installed and physically accepted base:
+Installed base:
 
 ```text
-M16.R.0258 r3 updater
+M16.R.0258 r3
 Sony M16.R.0257-derived runtime/files
 persistent direct-root telnet
 ```
@@ -39,31 +39,33 @@ TCP/23 -> direct root #
 no username/password
 ```
 
-Canonical r3 identities:
+Canonical r3 package:
 
 ```text
-bdpprog
-MD5    ef89fe9653bb4f509a9d320c3ac53a00
-SHA256 b76e1876e380d0ccaccf1cbe576875307b6293ebe876dc3197532561c699879b
-
-rootfs
-size   77,791,232
-SHA256 446d36b96e0a26eef76ca885a109b50b7ec0327534db050559000c0d4cdcf20b
-
-4.bin
-size   80,972,848
-SHA256 06ddf8bb3b59ccc8a120dd4227348bf8653adf33e2afdde3343eefc41c58bd53
-inner XOR-u32 0x0D9F8D55
-
 UPDATA_M16R0258_CLEAN_ROOT_R3.zip
 size   107,023,773
 SHA256 54383dfacf1b82c239bbdc57802d04b68bf72847e0d16ea62e88ec7aa936a9d0
 MD5    758dab309f2e17cf98173c7a5814b6b8
 ```
 
+r3 identities:
+
+```text
+bdpprog
+SHA256 b76e1876e380d0ccaccf1cbe576875307b6293ebe876dc3197532561c699879b
+MD5    ef89fe9653bb4f509a9d320c3ac53a00
+
+rootfs
+SHA256 446d36b96e0a26eef76ca885a109b50b7ec0327534db050559000c0d4cdcf20b
+
+4.bin
+SHA256 06ddf8bb3b59ccc8a120dd4227348bf8653adf33e2afdde3343eefc41c58bd53
+inner XOR-u32 0x0D9F8D55
+```
+
 ## 2. Global UART cause — proved
 
-Exact official M16.R.0257 U-Boot normal-boot logic:
+Exact official U-Boot normal-boot logic:
 
 ```text
 flags = 0
@@ -72,20 +74,14 @@ if fast_init_param[0x144] == 1: flags |= 2
 write flags -> physical 0x700080e8
 ```
 
-Kernel consumes the same word through VA:
+Kernel consumes this through VA `0xfd0080e8`:
 
 ```text
-0xfd0080e8
-```
+bit0 = 1 -> disable global log output
+bit0 = 0 -> enable global log output
 
-Semantics:
-
-```text
-bit 0 = 1 -> disable global log output
-bit 0 = 0 -> enable global log output
-
-bit 1 = 1 -> disable CLI input
-bit 1 = 0 -> enable CLI input
+bit1 = 1 -> disable CLI input
+bit1 = 0 -> enable CLI input
 ```
 
 Sony registry names:
@@ -96,113 +92,48 @@ NMS_OUTPUT +0x143
 NMS_INPUT  +0x144
 ```
 
-Historical original physical Frank:
+Historical original Frank:
 
 ```text
-DMS_OUTPUT = 1
-NMS_OUTPUT = 1
-NMS_INPUT  = 1
+DMS_OUTPUT=1
+NMS_OUTPUT=1
+NMS_INPUT=1
 ```
 
 DeepSeek-altered state before repair:
 
 ```text
-DMS_OUTPUT = 0
-NMS_OUTPUT = 0
-NMS_INPUT  = 0
+DMS_OUTPUT=0
+NMS_OUTPUT=0
+NMS_INPUT=0
 ```
 
-This caused:
+That produced `enable log`, `enable cli input`, kernel/userspace/playback/ACFG/UI/aw2s flood and exposed the service input path.
 
-```text
-enable log
-enable cli input
-kernel/module startup flood
-bdpprog/playback/ACFG/UI traces
-aw2s_* events while using the Frank
-Ctrl+C service path exposed
-```
+## 3. Current physical enhanced state
 
-## 3. Current project-enhanced persistent register contract
-
-The project does **not** restore all three bytes to original Sony `1/1/1`, because that would deliberately remove service CLI input.
+The project deliberately does not restore original Sony `1/1/1`, because original `NMS_INPUT=1` disables service CLI input.
 
 Current physically proved state:
 
 ```text
-DMS_OUTPUT = 0   left untouched; irrelevant to normal-boot gate used here
+DMS_OUTPUT = 0   untouched; not required for normal-boot gate
 NMS_OUTPUT = 1   global/log output disabled
 NMS_INPUT  = 0   serial service-CLI input enabled
 ```
 
-Expected U-Boot/kernel word:
+Physical cold boot:
 
 ```text
-flags = 0x01
-```
-
-Physical cold-boot result:
-
-```text
-preloader / ARM2 / early U-Boot output
+preloader / ARM2 / early U-Boot
 normal boot mode
 write dram: SBDV
 then quiet
 ```
 
-Operating menus, source, volume and normal functions no longer emits the former global UART avalanche.
+Menu/source/volume operation produces no former global flood. Telnet root remains PASS.
 
-Direct-root telnet remains PASS.
-
-Other persistent fields are **not part of this solution** and remain untouched unless future evidence gives a separate reason:
-
-```text
-D_DIAG_MODE
-FORCE_UPG
-D_USB_CLI_FLAG
-+0x3E2 and other managed fast-init fields
-```
-
-## 4. Sony-native registry route
-
-Exact official mapping includes:
-
-| Registry | Sony name | fast-init offset |
-|---:|---|---:|
-| 31 / `0x1F` | `DMS_OUTPUT` | `+0x142` |
-| 32 / `0x20` | `NMS_OUTPUT` | `+0x143` |
-| 33 / `0x21` | `NMS_INPUT` | `+0x144` |
-| 86 / `0x56` | `FORCE_UPG` | `+0x3E3` |
-| 88 / `0x58` | `D_USB_CLI_FLAG` | `+0x3E5` |
-
-Official service command:
-
-```text
-setreg_rw
-Registry Read/Write
-access class 5
-```
-
-Syntax:
-
-```text
-setreg_rw r <ITEM>
-setreg_rw w <ITEM> <VALUE>
-```
-
-UART service credential:
-
-```text
-bp2012somt80
-```
-
-The physically executed `NMS_OUTPUT 0 -> 1` write used this native Sony path. It read the managed 0x420 record and wrote both mirrored copies at offsets `0x0` and `0x100000`; no raw MTD write was used.
-
-## 5. Critical correction: `NMS_OUTPUT=1` does NOT kill CLI RX
-
-The first post-repair observation was misleading: `Ctrl+C` produced no visible `Password:` and a blind command test failed, so the CLI was provisionally classified unavailable.
-
-Fresh reverse plus physical RAM probes disproved that conclusion.
+## 4. Service CLI — physical proof
 
 Exact `bdpprog` state:
 
@@ -219,108 +150,57 @@ State machine:
 Ctrl+C -> 1
 1 = password stage
 correct bp2012somt80 -> 0
-0 = CLI authenticated
+0 = authenticated CLI
 ```
 
-Physical ptrace probe after the silent Ctrl+C:
+Read-only RAM probe physically proved, with global TX suppressed:
 
 ```text
-e_cli_enabled       = 1
-_fgUserEnableInput  = 1
-polling_print       = 0
+after Ctrl+C:
+  e_cli_enabled       = 1
+  _fgUserEnableInput  = 1
+  polling_print       = 0
+
+after password bp2012somt80:
+  e_cli_enabled       = 0
+  _fgUserEnableInput  = 1
+  polling_print       = 0
 ```
 
-After entering only the password:
+Therefore `NMS_OUTPUT=1` hides the common TX path but does not kill CLI RX.
 
-```text
-e_cli_enabled       = 0
-_fgUserEnableInput  = 1
-polling_print       = 0
-```
-
-Therefore:
-
-```text
-NMS_OUTPUT=1 suppresses the normal/common UART TX path
-NMS_INPUT=0 keeps CLI RX alive
-```
-
-The service CLI was alive but its text output was hidden.
-
-## 6. Direct Sony CLI TX — physical PASS
-
-`bdpprog` already contains a separate CLI output path:
+`bdpprog` contains a separate TX path:
 
 ```text
 cli_boot_print_str()
-  polling=0 -> common TX path
+  polling=0 -> common/suppressed TX
   polling=1 -> SerPrintStr() -> /dev/drv_uart2
 ```
 
-Built-in `log_stop` proved that this route works physically, but it also enables a separate diagnostic-direct mode and therefore exposed limited `lirc` timeout / CEC diagnostics.
-
-The decisive experiment was:
+RAM-only physical separation test proved:
 
 ```text
-1. log_stop_fn -> UART silent again
-2. set ONLY cli polling/direct flag in bdpprog RAM
-3. press Enter
-4. Command> reappears
-5. setreg_rw r NMS_OUTPUT -> visible response
-6. operate Frank extensively -> no global/menu avalanche
+CLI direct TX only             PASS
+Command> visible               PASS
+setreg_rw response visible     PASS
+normal menu flood absent       PASS
 ```
 
-Physical classification:
-
-```text
-quiet normal operation             PASS
-CLI RX                             PASS
-Ctrl+C state transition            PASS
-password authentication            PASS
-CLI direct TX                      PASS
-Command>                           PASS
-service-command response           PASS
-root telnet                        PASS
-```
-
-This is the desired two-access architecture.
-
-Detailed evidence and helper caveat:
-
-```text
-docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md
-```
-
-## 7. Minimal persistent CLI patch
+## 5. Persistent `bdpprog` CLI-TX patch
 
 Exact r3 function:
 
 ```text
 cli_boot_print_str @ VA 0x00F668F8
+file offset 0x00F5E90C
 ```
 
-Relevant branch:
-
-```asm
-0x00F66904  ldrb r3,[...polling...]
-0x00F66908  cmp  r3,#0
-0x00F6690C  beq  common_TX
-0x00F66910  pop  {r4,r5,r6,lr}
-0x00F66914  b    SerPrintStr
-```
-
-File offset:
+Patch:
 
 ```text
-0x00F5E90C
-```
-
-Production replacement:
-
-```text
-01 00 00 0A    ARM BEQ
+01 00 00 0A    ARM BEQ common_TX
         ->
-00 00 A0 E1    ARM NOP / mov r0,r0
+00 00 A0 E1    ARM NOP / MOV r0,r0
 ```
 
 Effect:
@@ -329,65 +209,149 @@ Effect:
 cli_boot_print_str always uses SerPrintStr -> /dev/drv_uart2
 ```
 
-This does **not** enable global diagnostic-direct printing and does **not** re-enable the global log flood.
+This does not enable global diagnostic-direct printing.
 
-Exactly one ARM instruction changes; three byte values differ.
+Final 0259 `bdpprog`:
 
-## 8. M16.R.0259 candidate — OFFLINE PASS
+```text
+SHA256 0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
+MD5    362dd6cac3be66fbc9d06616576a7846
+```
 
-Version policy now becomes:
+## 6. Why the first 0259 candidate was insufficient
+
+A true Sony Factory Init can leave the fast-init gate bytes at `FF`.
+
+U-Boot tests exact equality to `1`, not nonzero:
+
+```text
+01 -> bit set
+00 -> bit clear
+FF -> also bit clear
+```
+
+Thus DeepSeek's bad *behavior* could survive Factory Init even if her exact `00` bytes became `FF`.
+
+Likewise, a one-time raw NAND write of our desired `NMS_OUTPUT=1 / NMS_INPUT=0` would not be reset-proof because Factory Init can later overwrite those bytes.
+
+The first 0259 candidate only made CLI TX firmware-persistent and therefore remained dependent on mutable fast-init values. It is superseded:
+
+```text
+OLD / DO NOT FLASH
+SHA256 804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
+```
+
+## 7. Reset-proof kernel policy
+
+Instead of writing NAND, 0259 forces the **same effective kernel state already physically proved** regardless of U-Boot's two persistent flag bits.
+
+Exact decompressed kernel link base:
+
+```text
+0xC0008000
+```
+
+### Force global log disabled
+
+At VA `0xC0008734`:
+
+```text
+01 20 13 E2    ANDS r2,r3,#1
+        ->
+01 20 B0 E3    MOVS r2,#1
+```
+
+The existing code stores `1` and selects the existing disable-log branch when the test is NE. `MOVS r2,#1` forces that same branch/state.
+
+### Force service CLI input enabled
+
+At VA `0xC000875C`:
+
+```text
+02 00 13 E3    TST r3,#2
+        ->
+00 00 13 E3    TST r3,#0
+```
+
+The existing EQ branch stores `1` in the CLI-input enable state. `TST r3,#0` always sets EQ and forces that existing path.
+
+Result, independent of Factory Init fast-init contents:
+
+```text
+global UART log OFF
+service CLI RX ON
+```
+
+U-Boot and fast-init storage themselves remain untouched.
+
+## 8. Reset-proof kernel repack
+
+Kernel is BIT payload ID 14, legacy uImage containing ARM zImage.
+
+Base kernel uImage:
+
+```text
+SHA256 b059b3abf1a869552e3a66ec892395a9d4dbe971d57aab067503eef856b95b59
+```
+
+The gzip member starts at uImage-data offset `0x43D5`.
+
+```text
+original gzip member  2,256,275 bytes
+new gzip member       2,255,103 bytes
+slack/pad                 1,172 bytes
+```
+
+The shorter new member is zero-padded up to the original fixed `piggy_data_end`; the following 60-byte zImage linker tail remains byte-for-byte unchanged. uImage payload size/load/entry remain unchanged; header/data CRC are recomputed.
+
+Final kernel:
+
+```text
+SHA256 1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
+HCRC   0xC85FE886
+DCRC   0xAA07391E
+```
+
+Independent decompression proves the only semantic kernel changes are the two intended instructions.
+
+## 9. Final M16.R.0259 reset-proof candidate — OFFLINE PASS
+
+Version policy:
 
 ```text
 M16.R.0258 = clean root baseline / r3
-M16.R.0259 = clean root + persistent quiet service CLI
-M16.R.0260 = expected AirPlay product integration, after 0259 physical acceptance
+M16.R.0259 = root + reset-proof quiet UART + persistent Sony CLI
+M16.R.0260 = expected AirPlay integration after 0259 physical acceptance
 ```
 
-0259 is built directly from the canonical physical-pass 0258 r3 package.
-
-Intentional new rootfs delta relative to r3:
-
-```text
-regular file /usr/local/bin/bdpprog differs
-```
-
-No other filesystem semantic delta exists.
-
-### 0259 `bdpprog`
-
-```text
-MD5    362dd6cac3be66fbc9d06616576a7846
-SHA256 0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
-```
-
-Preserved:
-
-```text
-/bin/franktel SHA256 a1215a45a32618c3adfb3806d1e5f7160bcf40453f908ab215b0a3247b89e754
-bdpdrv.ko     SHA256 d7ca981cf229876da7fd7be88c59cdf1bb144abce0823a357a3ba297b3887905
-```
-
-0259 rootfs:
+Rootfs:
 
 ```text
 size   77,791,232
 SHA256 fb5e35ade626f51cb1f3dfeabdd1cf8c642cf346ab26d1038e3295ea4745fb08
+semantic diff vs r3: only /usr/local/bin/bdpprog
 ```
 
-0259 MediaTek `4.bin`:
+Reset-proof `4.bin`:
 
 ```text
 size   80,972,848
-SHA256 db9ccdae3c0678a6e2f9ed0468b286bcc1e23de5f7b43754abd7874d681ba343
-inner XOR-u32 0x5E38D891
-rootfs id 17 @ 0x002C9950
+SHA256 50ce9d3113f3d8fe6761168dfb938e3e5d8c9f9cdec3b7f107f4bc42dd24fbe9
+inner XOR-u32 0xEA71A1B1
 ```
 
-Final updater members:
+PIT/BIT offsets/sizes are unchanged; only payload IDs change:
 
 ```text
-cc3295944f9b32828c652ed6fcddc0fced12bf27612a0ac5eaab890831d07526  UPDATE/MSB16-FW.BIN     82,810,144
-7290c4e3703f08eb564feb763ee0ca363827f75469f699a87ceb3c1f86e85bf5  UPDATE/MSB16-FW.ID             160
+14 kernel
+17 rootfs
+```
+
+Updater members:
+
+```text
+359799e243a9abff82a1e9f9d0327564be27ac58c8630b9119e2775729732241  UPDATE/MSB16-FW.BIN     82,810,144
+e60b40505f8614a76f61bddd7c763f776178dd9facf1c018882c6d4475912e12  UPDATE/MSB16-FW.ID             160
 d6ae25e65e689d41ef438dcf94547d6bd20fcca7fae458f1a763d7504d2c82ce  UPDATE/MSB16-FW_MB.BIN  26,424,128
 9962d5beb595c92a9b76ba722e6e4a552eea027646b2841154f370f83e947053  UPDATE/MSB16-FW_MB.ID          160
 ```
@@ -395,85 +359,114 @@ d6ae25e65e689d41ef438dcf94547d6bd20fcca7fae458f1a763d7504d2c82ce  UPDATE/MSB16-F
 Checksums:
 
 ```text
-main XOR-u64 0xD4D3CE715116BADA
+main XOR-u64 0x027A40B7DA58DD19
 MB   XOR-u64 0xFBE68D5997AE2DB5
 ```
 
-Candidate ZIP:
+Canonical delivery ZIP — this is the **only 0259 candidate to flash**:
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-size    107,024,057
-SHA256  804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
-MD5     b99a06a89e06d20dbec7832c1c2f87cc
+size    107,024,600
+SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
+MD5     497963adfac1c4645fc41dabe97c3a4f
 ```
+
+A second clean-room build reproduced the ZIP byte-for-byte.
 
 Independent offline audit:
 
 ```text
-main BIN/ID version/size/XOR        PASS
-MB BIN/ID version/size/XOR          PASS
-embedded 4.bin                      PASS
-inner XoRS/SRoX + XOR-u32           PASS
-rootfs id17/offset/hash             PASS
-final bdpprog hash                  PASS
-bdpdrv official hash                PASS
-franktel hash/content               PASS
-ARM CLI-direct-TX instruction       PASS
-SquashFS semantic diff only bdpprog PASS
+main BIN/ID version/size/XOR                      PASS
+MB BIN/ID version/size/XOR                        PASS
+4.bin size/PIT/BIT layout                         PASS
+only BIT payload IDs 14+17 changed                PASS
+4.bin inner XOR-u32                               PASS
+rootfs semantic diff only bdpprog                 PASS
+bdpprog direct CLI TX opcode                      PASS
+kernel uImage HCRC/DCRC                           PASS
+kernel gzip decompression                         PASS
+fixed zImage input window/linker tail             PASS
+decompressed kernel delta only two instructions   PASS
+clean-room byte-for-byte rebuild                  PASS
 ```
 
 Classification:
 
 ```text
-M16.R.0259 build/audit = OFFLINE PASS
-M16.R.0259 physical    = PENDING OPERATOR FLASH/ACCEPTANCE
+0259 offline build/audit        PASS
+0259 normal physical boot       PENDING
+0259 AC cold-boot acceptance    PENDING
+0259 Factory Init acceptance    PENDING
 ```
 
-## 9. Factory Init / reset rule
+## 10. Physical acceptance gate
 
-A true Sony Factory Init can leave fast-init bytes at `FF`. U-Boot tests `byte == 1`, so `FF` behaves like `0` for these gates.
-
-Therefore 0259 intentionally does **not** auto-write Sony persistent configuration on boot. The firmware patch makes the CLI TX persistent, but the complete quiet-CLI product state still requires the project registry contract:
+After normal Sony update:
 
 ```text
-NMS_OUTPUT = 1
-NMS_INPUT  = 0
+1. normal boot -> no global flood
+2. TCP/23 -> direct root #
+3. md5 /usr/local/bin/bdpprog -> 362dd6cac3be66fbc9d06616576a7846
+4. Ctrl+C once -> visible Password:
+5. enter bp2012somt80 -> visible Command>
+6. service command output visible
+7. menu/source/volume -> no global flood
+8. true AC cold boot -> repeat
 ```
 
-After any true Factory Init, read these two values. If Factory Init changed them, restore them only through Sony's native CLI:
+Then decisive Factory Init gate:
 
 ```text
-setreg_rw w NMS_OUTPUT 1
-setreg_rw w NMS_INPUT 0
+9. true Sony Factory Init / restore defaults
+10. allow reset/reboot normally
+11. restore network connectivity only if reset cleared network settings
+12. DO NOT write NMS_OUTPUT/NMS_INPUT
+13. normal operation must stay quiet
+14. telnet root must work once network is available
+15. Ctrl+C -> visible Password:
+16. bp2012somt80 -> visible Command>
+17. read NMS_OUTPUT/NMS_INPUT only to record what reset left
+18. menu/source/volume -> no global flood
+19. final AC cold boot -> repeat quiet + telnet + CLI
 ```
 
-then read back and cold boot.
-
-A normal firmware update, normal reboot or AC cold boot is not a Factory Init.
-
-## 10. 0259 physical acceptance gate
-
-After operator-authorized installation:
+Final acceptance requires simultaneously **after Factory Init + AC boot**:
 
 ```text
-1. capture full normal boot UART
-2. global Linux/userspace/menu flood must remain absent
-3. TCP/23 -> direct root #
-4. running bdpprog MD5 must be 362dd6cac3be66fbc9d06616576a7846
-5. Ctrl+C once after settled boot
-6. Password: must be visible
-7. enter bp2012somt80
-8. Command> must be visible
-9. setreg_rw r NMS_OUTPUT -> visible response
-10. operate menus/source/volume -> no former flood
-11. true AC cold boot
-12. repeat quiet + telnet + CLI checks
+TELNET ROOT
++
+CTRL+C / PASSWORD / COMMAND>
++
+NO GLOBAL UART FLOOD
 ```
 
-Only after this gate passes does M16.R.0259 become the canonical production baseline for Gate A v5 / PARTY / AirPlay.
+If any phase fails, preserve full UART capture and do not repair fast-init before analysis.
 
-## 11. Permanent closed/rejected branches
+## 11. Sony-native registry route remains available
+
+Service command:
+
+```text
+setreg_rw
+Registry Read/Write
+access class 5
+password bp2012somt80
+```
+
+The earlier physical `NMS_OUTPUT 0 -> 1` write used Sony's native managed-record path and mirrored both 0x420 records correctly. This remains useful for diagnosis, but the final 0259 UART/CLI behavior no longer requires those values to survive Factory Init.
+
+Other persistent fields remain outside this solution unless independently justified:
+
+```text
+DMS_OUTPUT
+D_DIAG_MODE
+FORCE_UPG
+D_USB_CLI_FLAG
++0x3E2 and other managed fast-init fields
+```
+
+## 12. Permanent rejected/closed branches
 
 Do not return to these without contradictory new evidence:
 
@@ -490,32 +483,26 @@ r4 two-NOP aw2s_* symptom suppression
 DMS_OUTPUT write merely to resemble original
 D_DIAG_MODE restore merely to match old dump
 D_USB_CLI_FLAG restore merely to match old dump
-FORCE_UPG=FF write merely because raw historical byte was FF
+FORCE_UPG=FF write merely because historical raw byte was FF
+old 0259 candidate SHA256 804886a0...
 ```
 
-## 12. Backup provenance — permanent
+## 13. Backup provenance
 
-Canonical physical pre-DeepSeek backup:
+Canonical pre-DeepSeek physical backup remains indexed under:
 
 ```text
 Frank AI Bridge/02_REFERENCE/DEVICE_BACKUPS/
 NAND_BACKUP_2026-08-31_DO_NOT_MODIFY/
-
-fast_init_param.bin
-Drive ID  1Y0q6hbOnNx5rSw-zFnqWfw8fXJtViR1f
-MD5       34c16c88f773ff911783aa0bb8e72c0f
-SHA256    e4f4c0332ee8d0bfd54e1ae5cd365131681f0429af086f9c3d60a6336ac6c53e
 ```
 
-Old pendrive copy remains rejected as a complete backup but accepted as byte-level corroboration in its intact regions.
+The auxiliary old pendrive copy remains rejected as a complete backup but accepted as corroboration in intact regions. Historical raw dumps predating the native `NMS_OUTPUT=1` write must not be described as exact current partition contents.
 
-Historical raw current-state dump `45b87...` predates the later native `NMS_OUTPUT=1` write and must not be described as the exact current partition image.
-
-## 13. AirPlay state after 0259
+## 14. AirPlay after 0259
 
 AirPlay Classic transport/Shairport Sync 5.5.1 is already runtime/physical PASS and native 44.1 kHz is solved.
 
-Target architecture remains:
+Target:
 
 ```text
 AirPlay/Shairport PCM
@@ -535,4 +522,4 @@ FunctionStatus 9 = AUDIO
 
 AirPlay must be audible only when the user manually selects AUDIO; no automatic source switching.
 
-Gate A v5 remains held only until the M16.R.0259 physical acceptance gate completes.
+Gate A v5 remains held only until final M16.R.0259 physical normal/cold/Factory-Init acceptance completes.
