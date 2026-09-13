@@ -12,13 +12,15 @@ A lower-level source guard exists inside `bdpprog`: the global byte symbol:
 _u1_Func_Status
 ```
 
-The current installed M16.R.0260 `bdpprog` has MD5:
+The current canonical physical baseline is **M16.R.0259 reset-proof**, whose accepted `bdpprog` identity is:
 
 ```text
-9ef93a4d6008baab837c77423dadfb1b
+size    25,946,932
+SHA256  0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
+MD5     362dd6cac3be66fbc9d06616576a7846
 ```
 
-which differs from both the official M16.R.0257 binary and the older archived patched binary. Therefore v5 does **not** hardcode the M16.R.0257 address.
+Gate A v5 deliberately does **not** hardcode an address from any historical build. It resolves `_u1_Func_Status` from the exact executable backing the running `bdpprog` process.
 
 ## Design
 
@@ -29,7 +31,7 @@ v5 is a standalone read-only ELF that:
 3. validates ELF32 little-endian ARM `ET_EXEC`;
 4. parses the running executable's own `SHT_SYMTAB` and linked string table;
 5. requires exactly one exact symbol named `_u1_Func_Status`;
-6. obtains that symbol's `st_value` from the actual running 0260 executable;
+6. obtains that symbol's `st_value` from the exact running executable;
 7. confirms that address lies in a readable mapping in `/proc/<pid>/maps`;
 8. opens `/proc/<pid>/mem` **O_RDONLY**;
 9. reads exactly one byte at the resolved symbol address;
