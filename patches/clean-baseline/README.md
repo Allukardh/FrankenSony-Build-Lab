@@ -2,11 +2,11 @@
 
 These scripts reproduce and audit the project-controlled clean-root baseline for Frank without committing proprietary Sony binaries.
 
-Current authority: `docs/worklog/2026-09-13-r4-rejected-ui-trace-correction.md`.
+Current authority: `docs/worklog/2026-09-13-uart-global-log-gate-forensics.md`.
 
 ## Scope
 
-The clean baseline is intentionally minimal:
+The firmware delta remains intentionally minimal:
 
 ```text
 official M16.R.0257-derived firmware
@@ -15,24 +15,22 @@ official M16.R.0257-derived firmware
 + /bin/franktel wrapper invoking the physically proven telnetd argv
 ```
 
-No region-free change, Sony-host block, Force-UPG/fast-init edit, IFCON key-debug patch, serial-print suppression, or unrelated historical 0258/0259/0260 experiment belongs to the clean baseline.
+No region-free change, Sony-host block, Force-UPG/fast-init edit, IFCON key-debug patch, serial-print suppression, or unrelated historical 0258/0259/0260 experiment belongs to this firmware baseline.
 
-## r3 clean design — PHYSICAL PASS
-
-Keep Sony's BusyBox telnetd unchanged and preserve the historically proven argv exactly:
+## r3 telnet/root — PHYSICAL PASS
 
 ```text
 bdpprog command slot:
 /bin/franktel &
 
-rootfs wrapper /bin/franktel:
+/bin/franktel:
 #!/bin/sh
 exec /usr/sbin/telnetd -l /bin/sh
 ```
 
-Physical Frank result: **PASS**. TCP/23 opens directly to root `#`, without username/password.
+Physical Frank result: TCP/23 opens directly to root `#`, without username/password.
 
-Properties:
+r3 properties:
 
 - rebuilt from exact official M16.R.0257;
 - same physically proven 16-byte startup hook/timing;
@@ -41,29 +39,83 @@ Properties:
 - `/usr/sbin/telnetd` remains byte-identical official;
 - no BusyBox alias trick.
 
-## Serial/UI trace correction
+## UART runtime state — CLEAN BASELINE STILL PENDING
 
-The historical `aw2s_input_key` / `aw2s_input_kongge` output was repeatedly described as a persistent "key-debug avalanche". That interpretation is superseded.
+The firmware/rootfs itself is clean and audited, but the final clean-baseline acceptance is **not yet closed** because the Frank's persistent UART runtime state is still different from the proven original behavior.
 
-Runtime probing on physical r3 proved the actual `bdpdrv.ko` IFCON key-debug byte was already OFF:
+Original physical reference: `BDV-E2100_boot_115200(COMO ERA).txt`.
+
+Original behavior:
 
 ```text
+low-level/preloader/ARM2 boot output
+ -> normal boot mode
+ -> write dram: SBDV
+ -> UART becomes quiet
+```
+
+The original capture does not contain the later Linux/userspace flood (`enable log`, `enable cli input`, `aw2s_input_key`, playback/ACFG/UI traces).
+
+Current altered behavior includes:
+
+```text
+enable log
+enable cli input
+kernel/module output
+bdpprog/playback/ACFG/UI traces while the user operates Frank
+```
+
+This is a real state difference. The fact that the individual UI trace callsites are original Sony code does **not** mean their continuous exposure on UART is the original product state.
+
+## IFCON key-debug hypothesis — closed
+
+Read-only physical r3 probe:
+
+```text
+BDPDRV_BSS=0xbf6dd2c0
+KEYDBG_KVA=0xbf7e0c5a
 KEYDBG_VALUE=0
 KEYDBG_STATE=OFF
+RC=0
 ```
 
-The original Cherry/DeepSeek evidence also shows the first captured "flood" on a boot that explicitly reported:
+Therefore the global UART flood is not caused by `b_s_key_debug`.
+
+## Global UART log/CLI gate — current active forensic path
+
+Static reverse of the exact official M16.R.0257 kernel proves that a boot word at kernel VA `0xfd0080e8` controls at least two independent gates:
 
 ```text
-Not Force UPG mode!
-enable log
+bit 0 = 1 -> disable log
+bit 0 = 0 -> enable log
+
+bit 1 = 1 -> disable cli input
+bit 1 = 0 -> enable cli input
 ```
 
-and the user described the terminal output as appearing when interacting with the Frank. The strings themselves are ordinary `bdpprog` UI trace sites in `pb_normal_view_key_ui()`.
+The corresponding bootloader physical register is `0x700080e8`.
 
-Therefore these lines are **not accepted as evidence that DeepSeek left IFCON key-debug enabled**, and they are not a clean-baseline defect to patch out.
+Official U-Boot also exposes a native `dis_log` command. Its handler edits a field in the `upg_status` structure and persists it through `_i_set_upg_status_into_nand` to the NAND `upg_status` partition. This is strong evidence that the UART print state can persist independently of rootfs/firmware updates.
 
-### r4 — REJECTED, NEVER FLASH
+However, the exact translation between the persisted `upg_status` field and the final kernel boot word is **not yet closed**. Do not issue `dis_log on/off` or write NAND until that mapping is proven.
+
+## Pre-incident NAND reference found
+
+The preserved folder `NAND_BACKUP_2026-08-31_DO_NOT_MODIFY` contains a raw `upg_status.bin` captured before the DeepSeek Force-UPG incident.
+
+Identity:
+
+```text
+size   1,048,576
+MD5    fab6ff1f924b42824ca76cfada42ef16
+SHA256 8f8875d82404320349e4b51aebb7db4d0ac3150d237189a52f8d28fe23d2199e
+```
+
+The first valid structure is 0xAC bytes. At structure offset `+0xA0`, the pre-incident value is `0x00000000`.
+
+This is important: do **not** infer that the original quiet state corresponds to `upg_status+0xA0 = 0xFF`. The U-Boot command semantics and the persistent field require an additional translation step that is still under investigation.
+
+## r4 — REJECTED / NEVER FLASH
 
 A temporary r4 candidate replaced two original Sony `c_dbg_stmt()` callsites with ARM NOPs to suppress:
 
@@ -72,26 +124,9 @@ aw2s_input_key= %d
 aw2s_input_kongge= %d
 ```
 
-That build was audited correctly at the byte/package level, but the product premise was wrong: it would remove original Sony diagnostic/UI trace behavior rather than restore a proven altered state. It was never physically flashed and is permanently rejected.
+That package was byte-level audited correctly but solved the wrong problem. It would hide two symptoms while leaving the global UART log/CLI state untouched. It was never physically flashed.
 
-Do not reintroduce the two-NOP patch into the clean baseline.
-
-## Pipeline
-
-1. `patch_clean_root_telnet.py`
-   - accepts only exact official M16.R.0257 `bdpprog` SHA256;
-   - validates hook/string preimages;
-   - emits the proven 16-byte launch hook;
-   - installs `/bin/franktel &` only inside the original 19-byte command slot;
-   - asserts adjacent diagnostic text remains unchanged.
-
-2. Rebuild SquashFS with squashfs-tools-ng 1.0.0, gzip, preserving hardlinks through the established `sqfs2tar -r .` -> tar -> `tar2sqfs -c gzip` route. Add only patched `bdpprog` and executable `/bin/franktel`.
-
-3. `repack_mtk_clean.py` updates rootfs partition ID 17, BIT/PITIT and MediaTek inner XOR.
-
-4. `build_clean_sony.py` rebuilds the Sony container from archived official 0257 and stamps updater metadata `M16.R.0258` consistently.
-
-5. `audit_final_independent.py` reopens the package and verifies Sony MAIN/MB checksums, embedded 4.bin/rootfs, wrapper bytes, official telnetd identity, exact patch boundaries, official `bdpdrv.ko`, Heartily Demo, BIT/PITIT and checksum layers.
+Do not reintroduce the two-NOP patch.
 
 ## Canonical r3 identities
 
@@ -115,6 +150,14 @@ MD5    758dab309f2e17cf98173c7a5814b6b8
 size   107,023,773
 ```
 
-Classification: **r3 OFFLINE BUILD/AUDIT PASS + PHYSICAL TELNET PASS. Clean baseline accepted.**
+Classification:
 
-The UI/runtime remains Sony M16.R.0257-derived. Rebuild-only corrections stay under updater metadata 0258; reserve 0259 for the next meaningful feature deployment, expected AirPlay integration.
+```text
+r3 firmware/rootfs audit   PASS
+r3 telnet/root physical    PASS
+original UART runtime      PENDING RESTORATION
+final clean baseline       PENDING
+r4                          REJECTED / NEVER FLASH
+```
+
+Gate A v5 remains held until the original quiet UART log/CLI state is restored and cold-boot verified.
