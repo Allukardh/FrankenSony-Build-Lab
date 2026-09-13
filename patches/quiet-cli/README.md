@@ -1,15 +1,16 @@
 # M16.R.0259 — reset-proof quiet UART + persistent Sony service CLI
 
-This directory reproduces the **final pre-flash M16.R.0259 candidate**. It supersedes the earlier CLI-TX-only 0259 candidate (`SHA256 804886a0...`), which must not be flashed.
+This directory reproduces the **physically accepted M16.R.0259 production baseline**. It supersedes the earlier CLI-TX-only 0259 candidate (`SHA256 804886a0...`), which must not be flashed.
 
-Canonical diagnosis and physical proof:
+Canonical records:
 
 ```text
 docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md
 docs/worklog/2026-09-13-factory-reset-proof-uart-cli-pivot.md
+docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
 ```
 
-## Product target
+## Product result
 
 M16.R.0259 is based on the physically accepted M16.R.0258 r3 package and makes the three Frank service-access properties independent of Sony Factory Init persistent values:
 
@@ -19,20 +20,19 @@ M16.R.0259 is based on the physically accepted M16.R.0258 r3 package and makes t
 3. Sony service CLI remains reachable by Ctrl+C/password and has visible dedicated TX
 ```
 
-The current Frank already physically proved the effective runtime state:
+This is not only an offline design. The final package was installed on the real Frank and physically passed:
 
 ```text
-NMS_OUTPUT = 1 -> global log OFF
-NMS_INPUT  = 0 -> service CLI RX ON
+normal update/boot                   PASS
+true AC cold boot                    PASS
+true Sony Factory Init               PASS
+post-reset final AC cold boot        PASS
+direct-root telnet                   PASS
+Ctrl+C/password/Command>             PASS
+service-command output               PASS
+former global UART flood             ABSENT
+manual NMS repair after reset        NOT REQUIRED
 ```
-
-and physically proved direct CLI TX in RAM:
-
-```text
-cli_boot_print_str() -> SerPrintStr() -> /dev/drv_uart2
-```
-
-0259 persists those **behaviors**, not the fast-init register values themselves.
 
 ## Persistent firmware patches
 
@@ -67,7 +67,7 @@ At VA `0xC0008734`:
 01 20 B0 E3    MOVS r2,#1
 ```
 
-The original branch stores `1` and selects the existing **disable log** path when bit 0 is present. `MOVS r2,#1` forces that same branch/state regardless of fast-init/U-Boot bit 0.
+This forces the existing **disable global log** path regardless of fast-init/U-Boot bit 0.
 
 At VA `0xC000875C`:
 
@@ -77,15 +77,9 @@ At VA `0xC000875C`:
 00 00 13 E3    TST r3,#0
 ```
 
-The original EQ branch stores `1` in the CLI-input enable state when bit 1 is absent. `TST r3,#0` forces EQ and therefore the existing **enable CLI input** path regardless of fast-init/U-Boot bit 1.
+This forces the existing **enable CLI input** path regardless of fast-init/U-Boot bit 1.
 
-This is intentionally different from raw NAND repair: Sony may reset `NMS_OUTPUT/NMS_INPUT` to `FF`, `00`, or another value; the firmware behavior remains quiet-log + live-CLI-RX.
-
-## Why this survives Factory Init
-
-Historical evidence proved a Sony Factory Init can leave these fast-init fields at `FF`. U-Boot tests equality to `1`, so the earlier design could lose the quiet state after reset even though the CLI-TX patch remained in firmware.
-
-The reset-proof kernel still allows U-Boot to read/pass the persistent values normally, but ignores those two bits **only at the final kernel policy decisions**. Therefore Factory Init no longer requires a repair write to `fast_init_param` for the FrankenSony UART/CLI feature.
+Sony may therefore reset `NMS_OUTPUT/NMS_INPUT` to `FF`, `00`, or another value without changing the FrankenSony UART/CLI behavior.
 
 No package boot script writes NAND, and no raw `/dev/mtdblock24` operation is used.
 
@@ -128,7 +122,7 @@ python3 build_0259_from_r3.py \
   work/4_0259_resetproof.bin \
   work/final
 
-# Rename the resulting updater ZIP to the canonical delivery name:
+# Canonical delivery name:
 # UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
 
 python3 audit_0259_resetproof.py \
@@ -139,7 +133,7 @@ python3 audit_0259_resetproof.py \
 
 A clean-room rerun reproduced the final ZIP byte-for-byte.
 
-## Canonical offline output
+## Canonical output
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
@@ -194,7 +188,7 @@ SHA256 d6ae25e65e689d41ef438dcf94547d6bd20fcca7fae458f1a763d7504d2c82ce
 XOR-u64 0xFBE68D5997AE2DB5
 ```
 
-## Independent offline audit — PASS
+## Independent audit — PASS
 
 The final audit verifies:
 
@@ -213,26 +207,19 @@ decompressed kernel delta only two instructions  PASS
 clean-room rebuild byte-for-byte                 PASS
 ```
 
-## Physical status
+## Physical acceptance — PASS
 
-The **behavioral components** were individually proved on the real Frank before this package:
-
-```text
-NMS_OUTPUT=1 -> quiet global UART             PHYSICAL PASS
-NMS_INPUT=0  -> Ctrl+C / CLI RX              PHYSICAL PASS
-bp2012somt80 authentication                   PHYSICAL PASS
-CLI direct TX through SerPrintStr             PHYSICAL PASS
-Command> and setreg_rw output visible         PHYSICAL PASS
-menu/source/volume global flood absent        PHYSICAL PASS
-direct-root telnet                            PHYSICAL PASS
-```
-
-The final reset-proof 0259 package itself is:
+The final package is now the canonical production baseline. A true Sony Factory Init was performed after installation, with no manual `NMS_OUTPUT/NMS_INPUT` repair, and the Frank retained:
 
 ```text
-OFFLINE BUILD/AUDIT PASS
-PHYSICAL NORMAL-BOOT ACCEPTANCE PENDING
-PHYSICAL FACTORY-INIT ACCEPTANCE PENDING
+quiet normal UART
+persistent direct-root telnet
+Ctrl+C -> visible Password:
+bp2012somt80 -> visible Command>
+visible service-command output
+no former global flood
 ```
 
-Final acceptance requires update -> normal boot -> true AC cold boot -> Sony Factory Init -> network restoration if necessary -> quiet UART + telnet + Ctrl+C/password/Command> -> final AC cold boot, **without manually repairing NMS_OUTPUT/NMS_INPUT**.
+The same result remained after the final AC cold boot.
+
+The next active project gate is **AirPlay FunctionStatus Gate A v5**.
