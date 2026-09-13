@@ -6,75 +6,86 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 
 ## Start here
 
-1. [`docs/CANONICAL_STATE.md`](docs/CANONICAL_STATE.md) — exact current state and next physical gate.
-2. [`docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md`](docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md) — current decisive checkpoint: quiet UART + live Sony CLI + M16.R.0259 candidate.
-3. [`docs/worklog/`](docs/worklog/) — incremental checkpoints.
+1. [`docs/CANONICAL_STATE.md`](docs/CANONICAL_STATE.md) — exact current state and active gate.
+2. [`docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md`](docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md) — final M16.R.0259 physical acceptance, including Factory Init survival.
+3. [`docs/worklog/2026-09-12-gateA-runtime.md`](docs/worklog/2026-09-12-gateA-runtime.md) — Gate A v1-v4 history and native-host architecture pivot used by v5.
 4. [`docs/ROADMAP.md`](docs/ROADMAP.md) — ordered workstream.
-5. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes and engineering rules.
-6. [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md) — canonical evidence/artifact map.
-7. [`docs/ARCHIVE_INDEX.md`](docs/ARCHIVE_INDEX.md) — historical ChatGPT/Cherry/Drive locations.
-8. [`docs/airplay/README.md`](docs/airplay/README.md) — AirPlay product requirements.
-9. [`docs/airplay/HISTORY.md`](docs/airplay/HISTORY.md) and [`docs/airplay/DECISIONS.md`](docs/airplay/DECISIONS.md) — validated AirPlay history/decisions.
+5. [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md) — canonical evidence/artifact map.
+6. [`docs/airplay/README.md`](docs/airplay/README.md) — AirPlay product requirements.
+7. [`docs/airplay/HISTORY.md`](docs/airplay/HISTORY.md) and [`docs/airplay/DECISIONS.md`](docs/airplay/DECISIONS.md) — validated AirPlay history/decisions.
+8. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes and engineering rules.
+9. [`docs/ARCHIVE_INDEX.md`](docs/ARCHIVE_INDEX.md) — historical ChatGPT/Cherry/Drive locations.
 10. [`docs/legacy/README.md`](docs/legacy/README.md) — quarantine policy for rejected legacy builds.
 
-## Current physical state
+## Current physical baseline — M16.R.0259
 
-Installed on Frank:
+Installed and physically accepted on Frank:
 
 ```text
-M16.R.0258 r3
+M16.R.0259 reset-proof baseline
 Sony M16.R.0257-derived runtime
-persistent direct-root telnet TCP/23 = PHYSICAL PASS
+persistent direct-root telnet TCP/23
+quiet global UART
+persistent Sony service CLI via Ctrl+C/password/Command>
 ```
 
-Persistent project UART contract currently proved on hardware:
+Canonical package:
 
 ```text
-NMS_OUTPUT = 1   -> quiet global/kernel/userspace UART
-NMS_INPUT  = 0   -> Sony service-CLI RX remains enabled
-DMS_OUTPUT = 0   -> untouched; not required by the normal-boot gate
+UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
+size    107,024,600
+SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
+MD5     497963adfac1c4645fc41dabe97c3a4f
 ```
 
-Fresh reverse plus read-only RAM probes proved that, even while the normal TX path is suppressed:
+Physical acceptance:
 
 ```text
-Ctrl+C                -> received
-bp2012somt80           -> accepted
-Command> state         -> entered
+normal update/boot                   PASS
+true AC cold boot                    PASS
+true Sony Factory Init               PASS
+post-reset AC cold boot              PASS
+TCP/23 -> direct root #              PASS
+Ctrl+C -> Password:                  PASS
+bp2012somt80 -> Command>             PASS
+service-command responses            PASS
+former kernel/UI/menu flood          ABSENT
+manual NMS repair after reset        NOT REQUIRED
 ```
 
-A RAM-only experiment then routed only `cli_boot_print_str()` through Sony `SerPrintStr -> /dev/drv_uart2`. Physical result:
+The clean-baseline/UART/service-access workstream is therefore **CLOSED**.
+
+## Why 0259 survives Factory Init
+
+M16.R.0259 persists three independent service-access properties in firmware:
 
 ```text
-quiet normal operation              PASS
-visible Command>                    PASS
-visible setreg_rw response          PASS
-former menu/UI/kernel flood absent  PASS
-root telnet                         PASS
+1. direct-root telnet
+2. global UART log forced OFF in the kernel
+3. Sony service-CLI RX forced ON in the kernel + CLI TX routed directly through /dev/drv_uart2
 ```
 
-The earlier conclusion that `NMS_OUTPUT=1` killed the service CLI is superseded: RX remained alive; only its normal TX route was hidden.
-
-## M16.R.0259 candidate
-
-The next firmware is intentionally:
+Kernel policy patches:
 
 ```text
-M16.R.0258 r3 functionality
-+ one ARM instruction replacement in bdpprog
-  forcing only service-CLI boot text to Sony direct UART TX
+VA 0xC0008734
+ANDS r2,r3,#1 -> MOVS r2,#1
+=> force existing disable-log path
+
+VA 0xC000875C
+TST r3,#2 -> TST r3,#0
+=> force existing enable-CLI-input path
 ```
 
-No AirPlay integration is included yet.
-
-Patch:
+`bdpprog` CLI-TX patch:
 
 ```text
-bdpprog file offset 0x00F5E90C
-01 00 00 0A   BEQ common_TX
-     ->
-00 00 A0 E1   NOP / MOV r0,r0
+file offset 0x00F5E90C
+01 00 00 0A -> 00 00 A0 E1
+=> cli_boot_print_str always reaches SerPrintStr -> /dev/drv_uart2
 ```
+
+The firmware does not need to repair or overwrite Sony `NMS_OUTPUT/NMS_INPUT` after a Factory Init. This was physically proved by the Factory Init acceptance test.
 
 Reproducible tooling:
 
@@ -82,37 +93,21 @@ Reproducible tooling:
 patches/quiet-cli/
 ```
 
-Offline candidate:
-
-```text
-UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-size    107,024,057
-SHA256  804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
-MD5     b99a06a89e06d20dbec7832c1c2f87cc
-```
-
-Status:
-
-```text
-build/audit = OFFLINE PASS
-real-device package acceptance = PENDING
-```
-
-M16.R.0259 becomes canonical production baseline only after normal installation, root/CLI/quietness verification and a true AC cold boot.
+The earlier CLI-TX-only 0259 package (`SHA256 804886a0...`) is superseded and must not be flashed.
 
 ## Version policy
 
 ```text
-M16.R.0258 -> clean-root physical baseline
-M16.R.0259 -> clean-root + persistent quiet Sony service CLI
-M16.R.0260 -> expected AirPlay integration after 0259 physical acceptance
+M16.R.0258 -> clean-root development baseline
+M16.R.0259 -> accepted reset-proof root + quiet Sony service CLI baseline
+M16.R.0260 -> expected first AirPlay product integration, subject to Gate A/B/C results
 ```
 
-## AirPlay product goal
+## Active work — AirPlay Gate A v5
 
-Transport/Shairport Sync 5.5.1 is already runtime/physical PASS; native 44.1 kHz is solved.
+AirPlay Classic transport/Shairport Sync 5.5.1 is already runtime/physical PASS and native 44.1 kHz is solved.
 
-Target architecture:
+Accepted product target:
 
 ```text
 AirPlay/Shairport PCM
@@ -130,24 +125,44 @@ FunctionStatus 4 = TV
 FunctionStatus 9 = AUDIO
 ```
 
-AirPlay must be audible only when the user manually selects AUDIO; no automatic source switching. Gate A v5 resumes after M16.R.0259 physical acceptance.
+AirPlay must be audible only when the user manually selects AUDIO; no automatic source switching.
+
+Gate A v1-v4 are closed historical diagnostics. v4 proved that an independent `libX2.so` process cannot safely reproduce Sony's initialized host context and triggered the pivot to a native `bdpprog` surface.
+
+**Gate A v5 is now ACTIVE and UNBLOCKED.** It is intentionally read-only:
+
+```text
+TV selected manually    -> observe FunctionStatus, expected 4
+AUDIO selected manually -> observe FunctionStatus, expected 9
+```
+
+No PARTY lifecycle, PCM injection, source switching or XIF emulation belongs in Gate A v5.
+
+After Gate A v5 closes source semantics, continue to Gate B PARTY lifecycle/source isolation and then Gate C first native PCM.
 
 ## Repository layout
 
 ```text
-.github/workflows/    reproducible builds and static audit gates
-diagnostics/          narrow probes and reverse notes
-patches/clean-baseline reproducible 0258 clean-root tooling
-patches/quiet-cli/    reproducible 0259 quiet service-CLI tooling
-runtime/              historical/bench runtime helpers
-docs/                 canonical state, worklogs, roadmap and evidence
+.github/workflows/      reproducible builds and static audit gates
+diagnostics/            narrow probes and reverse notes
+patches/clean-baseline/ reproducible 0258 clean-root tooling
+patches/quiet-cli/      reproducible reset-proof 0259 tooling
+runtime/                historical/bench runtime helpers
+docs/                   canonical state, worklogs, roadmap and evidence
 ```
 
 ## Resume rule
 
-Do **not** reconstruct the project from old chats first. Read this README, `docs/CANONICAL_STATE.md`, then the current decisive worklog. Consult archived chats/SQLite only when a specific evidence gap requires them.
+Do **not** reconstruct the project from old chats first. Read, in order:
 
-When a gate is validated or killed, update GitHub before moving on.
+```text
+README.md
+docs/CANONICAL_STATE.md
+docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
+docs/worklog/2026-09-12-gateA-runtime.md
+```
+
+Then resume **Gate A v5**. Do not spend the next session revalidating the accepted 0259 baseline unless contradictory physical evidence appears.
 
 ## Operational boundary
 
