@@ -30,6 +30,21 @@ docs/worklog/2026-09-14-gateA-v5-physical-pass.md
 docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
 ```
 
+Closed Gate A history/pivots remain preserved in:
+
+```text
+docs/worklog/2026-09-12-gateA-runtime.md
+docs/worklog/2026-09-14-gateA-v5-physical-symbol-lookup.md
+docs/worklog/2026-09-14-gateA-v5-procmem-closed-native-registry-pivot.md
+```
+
+Quiet-UART/service-access physical history remains preserved in:
+
+```text
+docs/worklog/2026-09-13-quiet-uart-persistent-service-cli-physical-pass.md
+docs/worklog/2026-09-13-factory-reset-proof-uart-cli-pivot.md
+```
+
 ## M16.R.0259 — canonical accepted package
 
 ```text
@@ -67,6 +82,23 @@ file offset 0x00F5E90C
 01 00 00 0A -> 00 00 A0 E1
 ```
 
+Accepted quiet/service architecture:
+
+```text
+global normal UART flood OFF
+Sony CLI RX ON
+Sony CLI TX -> SerPrintStr -> /dev/drv_uart2
+```
+
+Temporary runtime commands used only for diagnostic visibility:
+
+```text
+log_stop
+log_stop_fn
+```
+
+They are not persistent configuration changes.
+
 ### Final reset-proof kernel
 
 ```text
@@ -100,6 +132,33 @@ SHA256 804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
 
 ## Gate A v5 — canonical physical evidence
 
+The canonical running 0259 host identity was physically verified before source work:
+
+```text
+bdpprog MD5 362dd6cac3be66fbc9d06616576a7846
+```
+
+Physical symbol evidence:
+
+```text
+ELF_SYMTAB_SECTIONS=0
+ELF_DYNSYM_SECTIONS=1
+FUNC_STATUS_DYNSYM_MATCHES=1
+FUNC_STATUS_SYMBOL_MATCHES=1
+FUNC_STATUS_SYMBOL_CONFLICT=0
+FUNC_STATUS_SYMBOL=_u1_Func_Status
+FUNC_STATUS_ADDR=0x018e3823
+FUNC_STATUS_SYMBOL_SIZE=1
+```
+
+External process-memory route result:
+
+```text
+pread(/proc/<pid>/mem)         -> ESRCH
+lseek()+read(/proc/<pid>/mem)  -> ESRCH
+route                          -> CLOSED
+```
+
 Accepted native source guard:
 
 ```text
@@ -117,7 +176,7 @@ AUDIO = FunctionStatus 9
 Gate A = PHYSICAL PASS / CLOSED
 ```
 
-The standalone-XIF and `/proc/<pid>/mem` routes remain CLOSED.
+No persistent write, XIF emulation, PARTY lifecycle or PCM occurred in Gate A.
 
 ## M16.R.0260 static design evidence
 
@@ -178,7 +237,7 @@ fd >= 0 -> preserve write(fd,...)
 fd < 0  -> SerPrintStr(buffer)
 ```
 
-The next function at `0x00F6652C` must remain untouched.
+The next function at `0x00F6652C` must remain untouched. `d_diag_printf` remains a separate route.
 
 ### FRANK_OMNI
 
@@ -249,6 +308,14 @@ Gate C remains blocked
 
 ## AirPlay Classic / PARTY architecture evidence
 
+Primary reverse sources:
+
+```text
+diagnostics/xif-party-probe/REVERSE_NOTES.md
+docs/airplay/HOST_CONTEXT_BRIDGE.md
+docs/airplay/README.md
+```
+
 Accepted target remains:
 
 ```text
@@ -259,13 +326,7 @@ PARTY LPCM S16 stereo
 native sample-rate enum 1 = 44100
 ```
 
-Primary reverse sources:
-
-```text
-diagnostics/xif-party-probe/REVERSE_NOTES.md
-docs/airplay/HOST_CONTEXT_BRIDGE.md
-docs/airplay/README.md
-```
+Static reverse also proves PARTY skips physical input switching while remaining upstream of the common Sony playback/SOUND EFFECT path.
 
 Gate B resumes only after 0260 acceptance; it still contains zero PCM.
 
