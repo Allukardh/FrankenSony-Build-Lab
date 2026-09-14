@@ -99,13 +99,81 @@ The service CLI read syntax is already physically established on the accepted M1
 setreg_rw r <ITEM>
 ```
 
-Therefore the next Gate A source observation is the native, in-process Sony read:
+Therefore the Gate A source observation uses the native, in-process Sony read:
 
 ```text
 setreg_rw r FUNCTION_OF_SYSCON
 ```
 
 This runs inside the already initialized `bdpprog` runtime and reads the same registry item used by Sony's own FunctionStatus getter. It does not recreate XIF, read another process's memory, invoke PARTY, inject PCM, or switch the selected source.
+
+## Quiet-baseline output caveat
+
+On the final M16.R.0259 quiet/reset-proof baseline, a bare:
+
+```text
+setreg_rw r FUNCTION_OF_SYSCON
+```
+
+returned no visible value. This was not interpreted as zero or as a failed registry read.
+
+The service-CLI handler prints through Sony's diagnostic path. Historical physical work had already established the paired runtime commands:
+
+```text
+log_stop
+  -> d_diag_set_log_stop(1)
+  -> cli_boot_set_polling_print(1)
+  -> diagnostic/direct output visible
+
+log_stop_fn
+  -> d_diag_set_log_stop(0)
+  -> cli_boot_set_polling_print(0)
+  -> temporary direct diagnostic mode ended
+```
+
+The operator explicitly authorized temporary runtime log enabling for this read-only gate. No persistent registry or firmware write is involved.
+
+## Physical run 4 — native TV observation PASS
+
+Frank remained manually selected on **TV**.
+
+Operator executed:
+
+```text
+Command>log_stop
+
+<Booting> LOG not output
+
+Command>setreg_rw r FUNCTION_OF_SYSCON
+
+FUNCTION_OF_SYSCON: 0x04
+
+Command>
+```
+
+Classification:
+
+```text
+native Sony registry read          PHYSICAL PASS
+registry item                      FUNCTION_OF_SYSCON / ID 95
+selected source                    TV
+observed value                     0x04
+expected TV FunctionStatus         4
+match                              YES
+PARTY lifecycle                    NONE
+PCM/audio APIs                     NONE
+persistent writes                  NONE
+```
+
+This closes the **TV half of Gate A** as PHYSICAL PASS.
+
+The result also cross-validates the earlier independent static routing reverse:
+
+```text
+TV = FunctionStatus 4
+```
+
+using the Sony-native registry surface consumed by the FunctionStatus getter itself.
 
 ## Safety boundary
 
@@ -121,14 +189,26 @@ ptrace                   NONE
 persistent writes       NONE
 ```
 
-`setreg_rw w ...` is explicitly out of scope.
+`setreg_rw w ...` remains explicitly out of scope.
 
-## Acceptance sequence
+## Remaining Gate A acceptance sequence
 
-1. Frank remains manually on **TV**.
-2. Run only `setreg_rw r FUNCTION_OF_SYSCON` in the accepted Sony service CLI.
-3. Preserve the full CLI output.
-4. A clean value corresponding to `4` closes the TV half.
-5. Only then manually select **AUDIO** and repeat the same read; expected value is `9`.
+1. End the temporary diagnostic-direct mode with `log_stop_fn`.
+2. Manually select **AUDIO** using the normal Frank UI/remote.
+3. Re-enter/authenticate the Sony service CLI if source switching leaves the current CLI session.
+4. Temporarily run `log_stop` again if required for visible registry output.
+5. Run only `setreg_rw r FUNCTION_OF_SYSCON`.
+6. Expected native value: `0x09`.
+7. End temporary diagnostic-direct mode with `log_stop_fn`.
 
-Until both physical source observations are accepted, Gate A remains **ACTIVE / PHYSICAL PENDING**. Gate B and Gate C remain blocked.
+A clean AUDIO observation of `0x09` closes Gate A completely.
+
+Current state:
+
+```text
+TV half    PHYSICAL PASS (0x04)
+AUDIO half PHYSICAL PENDING
+Gate A     ACTIVE
+Gate B     BLOCKED
+Gate C     BLOCKED
+```
