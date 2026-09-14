@@ -2,91 +2,15 @@
 
 **Date:** 2026-09-14  
 **Device:** Sony BDV-E2100 “Frank”  
-**Accepted physical baseline:** M16.R.0259 — PHYSICAL PASS  
-**Installed test firmware:** M16.R.0260 first artifact — PHYSICAL FAIL / SUPERSEDED  
-**Corrected M16.R.0260 replacement:** OFFLINE BUILD PASS / CLEAN-ROOM PASS / INDEPENDENT AUDIT PASS  
-**Active gate:** corrected M16.R.0260 physical acceptance  
-**Gate A v5:** PHYSICAL PASS / CLOSED  
-**Gate B:** INTENTIONALLY PAUSED until corrected 0260 acceptance  
-**Gate C:** BLOCKED
+**Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
+**Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
+**Gate A v5:** **PHYSICAL PASS / CLOSED**  
+**Gate B:** **READY / NEXT**  
+**Gate C:** **BLOCKED until Gate B passes**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-fail-corrective-pass.md`.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
 
-## 1. Accepted baseline — M16.R.0259
-
-```text
-UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-size    107024600
-SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
-MD5     497963adfac1c4645fc41dabe97c3a4f
-```
-
-Accepted properties remain unchanged:
-
-```text
-persistent direct-root telnet TCP/23        PASS
-quiet global UART                           PASS
-Sony service CLI Ctrl+C/password/Command>   PASS
-true AC cold boot                           PASS
-true Sony Factory Init survival             PASS
-```
-
-Canonical 0259 identities:
-
-```text
-bdpprog 0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
-rootfs  fb5e35ade626f51cb1f3dfeabdd1cf8c642cf346ab26d1038e3295ea4745fb08
-4.bin   50ce9d3113f3d8fe6761168dfb938e3e5d8c9f9cdec3b7f107f4bc42dd24fbe9
-kernel  1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
-```
-
-## 2. First M16.R.0260 artifact — PHYSICAL FAIL
-
-Superseded package:
-
-```text
-UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
-size    107024610
-SHA256  0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
-MD5     4a7a0a9f16bc0bc4a96713ec617df774
-```
-
-Physical evidence:
-
-```text
-whoami -> boot
-omni   -> Access right change successful!
-whoami -> Invalid command
-omni   -> Invalid command
-```
-
-Interpretation: the right5 -> right0 change succeeded; command lookup failed after entering right0.
-
-### Root cause
-
-`_search_tbl()` has two separate access-right filters.
-
-The first 0260 universalized only the later block:
-
-```text
-VA   0x00F7ECB8..0x00F7ECD7
-file 0x00F76CB8..0x00F76CD7
-```
-
-The earlier block remained stock:
-
-```text
-VA   0x00F7EA08..0x00F7EA27
-file 0x00F76A08..0x00F76A27
-```
-
-That earlier stock block still rejected command classes 4/5/6 under right0. Because `whoami` and `omni` were deliberately reclassified to class5, both became `Invalid command` immediately after the successful elevation.
-
-The previous offline auditor modeled only the later ACL path. That was a real audit coverage gap and is superseded.
-
-## 3. Corrected M16.R.0260 replacement
-
-**No version bump.** M16.R.0260 remains the CLI/FRANK_OMNI release until physical acceptance passes. M16.R.0261 remains reserved for AirPlay.
+## 1. Accepted physical baseline — M16.R.0260
 
 ```text
 UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
@@ -95,7 +19,7 @@ SHA256  a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb
 MD5     223c624b712546838bfcd8bc58fad4a2
 ```
 
-Corrected components:
+Accepted components:
 
 ```text
 bdpprog size    25946932
@@ -118,39 +42,11 @@ main XOR-u64 0xe933d723a7e10b7f
 MB XOR-u64   0xfbe68d5997ae0de3
 ```
 
-All decoded updater versions remain `M16.R.0260`.
+All decoded updater versions are `M16.R.0260`.
 
-## 4. Corrective delta
+## 2. Accepted CLI architecture
 
-Relative to the physically tested failed 0260 `bdpprog`, the corrected `bdpprog` changes **only**:
-
-```text
-file 0x00F76A08..0x00F76A27
-VA   0x00F7EA08..0x00F7EA27
-size 32 bytes
-```
-
-The corrected early block is:
-
-```text
-00 00 52 E3  05 00 00 0A
-02 00 53 E1  38 00 00 3A
-04 00 53 E3  01 00 00 3A
-06 00 53 E3  34 00 00 9A
-```
-
-It implements the same right0 exception already used by the late block:
-
-```text
-right0 / FRANK_OMNI -> classes 0..7
-rights1..7          -> native Sony semantics
-```
-
-The late block at file `0x00F76CB8..0x00F76CD7` remains unchanged from the first 0260 artifact.
-
-## 5. Intended 0260 CLI model — unchanged
-
-Normal state:
+Normal login:
 
 ```text
 Ctrl+C
@@ -158,7 +54,7 @@ Password: bp2012somt80
 right5 / boot
 ```
 
-Selective output:
+Selective output remains:
 
 ```text
 cli_boot_print_str -> SerPrintStr
@@ -167,15 +63,9 @@ usb_print fd<0     -> SerPrintStr(buffer)
 d_diag_printf      -> normally quiet
 ```
 
-Diagnostic output remains temporary:
+`log_stop` / `log_stop_fn` remain temporary diagnostic-output controls. Global kernel/UI/playback flood remains disabled.
 
-```text
-log_stop
-<diagnostic command>
-log_stop_fn
-```
-
-OMNI toggle remains:
+OMNI toggle:
 
 ```text
 right5 / boot --omni--> right0 / FRANK_OMNI
@@ -184,66 +74,108 @@ right0 / FRANK_OMNI --omni--> right5 / boot
 
 No second password, no timestamp challenge, no host helper, no NAND/fast-init state. FRANK_OMNI is RAM/session-only.
 
-## 6. Corrective offline gate — CLOSED / PASS
+Physical acceptance sequence:
 
 ```text
-accepted 0259 source identities exact                          PASS
-corrected bdpprog clean-room from accepted 0259               PASS
-rootfs A/B byte-for-byte                                      PASS
-4.bin A/B byte-for-byte                                       PASS
-package A/B byte-for-byte                                     PASS
-Sony BIN/ID remains M16.R.0260; size/XOR exact               PASS
-same-version replacement confined to main payload/checksum    PASS
-PIT/BIT metadata frozen                                       PASS
-kernel byte-identical to accepted 0259                        PASS
-rootfs semantic diff only /usr/local/bin/bdpprog              PASS
-corrected vs failed 0260 bdpprog: only early ACL 32 bytes     PASS
-0259 -> corrected 0260 diff confined to approved footprints   PASS
-both early + late ACL blocks exact                            PASS
-ACL 8x8 checked for both search paths                         PASS
-OMNI immediate elevation/downgrade exact                      PASS
-0259 telnet/root/direct CLI-TX preserved                      PASS
-selective usb_print unchanged from physically tested 0260     PASS
-independent corrective audit                                  PASS
+Command>omni
+Access right change successful!
+Command>whoami
+FRANK_OMNI
+Command>omni
+Access right change successful!
+Command>whoami
+boot
 ```
 
-The exact corrected package SHA256 `a1f7747b...33fb` is authorized for the **next physical acceptance test**.
+Result: **PHYSICAL PASS**.
 
-## 7. Superseded artifacts
+## 3. Post-login timing quirk
+
+One immediate `whoami` issued directly after the first `Command>` produced a one-time `Invalid command`. This is classified as a short post-authentication settling/timing quirk, not a firmware ACL defect, because:
 
 ```text
-0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
-PHYSICAL FAIL / SUPERSEDED / DO NOT USE
-
-36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
-OLDER SUPERSEDED CANDIDATE / DO NOT USE
+second whoami before any omni -> boot
+omni as first command          -> immediate success
+wait >5 s, then first whoami   -> boot
 ```
 
-## 8. Next physical acceptance
+Operational guidance: allow a few seconds after the first `Command>` before an initial `whoami` if deterministic output is desired. No patch is justified.
 
-After installing the corrected 0260, test only:
+## 4. Corrective history
+
+The first 0260 artifact:
 
 ```text
-1. normal boot; UART remains quiet
-2. root telnet PASS
-3. Ctrl+C
-4. bp2012somt80
-5. whoami -> boot
-6. omni -> Access right change successful!
-7. whoami -> FRANK_OMNI
-8. omni -> immediate downgrade
-9. whoami -> boot
-10. optional log_stop / diagnostic read / log_stop_fn
+SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
 ```
 
-Do not run PARTY/PCM in this acceptance pass.
+is **PHYSICAL FAIL / SUPERSEDED / DO NOT USE**. It patched only the late `_search_tbl()` ACL filter. After right5->right0 elevation, the still-stock early filter rejected class5 `whoami`/`omni`.
 
-## 9. Version / AirPlay policy
+Accepted corrected 0260 added the right0-universal exception to the early block:
 
 ```text
-M16.R.0259 -> accepted reset-proof baseline
-M16.R.0260 -> CLI/FRANK_OMNI; remains 0260 until physical PASS
-M16.R.0261 -> reserved for AirPlay integration after 0260 physical acceptance
+VA   0x00F7EA08..0x00F7EA27
+file 0x00F76A08..0x00F76A27
 ```
 
-Gate A remains CLOSED/PASS. Gate B remains intentionally paused. Gate C remains blocked.
+Relative to the physically failed 0260 `bdpprog`, the accepted corrected `bdpprog` differs only in this 32-byte block. The late block at file `0x00F76CB8..0x00F76CD7` remains the approved right0-universal implementation.
+
+Corrective offline audit covered both ACL paths and passed clean-room A/B reproduction.
+
+Older superseded candidate:
+
+```text
+SHA256 36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
+DO NOT USE
+```
+
+## 5. Historical predecessor — M16.R.0259
+
+```text
+UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
+SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
+```
+
+0259 remains the historical accepted reset-proof baseline that established persistent root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival. Its kernel policy and direct CLI-TX architecture are preserved in accepted 0260.
+
+## 6. AirPlay continuation
+
+Gate A remains CLOSED/PASS:
+
+```text
+registry ID 95 = FUNCTION_OF_SYSCON
+TV    = 4
+AUDIO = 9
+```
+
+Accepted native audio target remains:
+
+```text
+AirPlay/Shairport PCM
+ -> PB_MEDIA_AUDIO_PARTY = 29
+ -> AudioIn PARTY
+ -> CFA/MPC
+ -> Sony DSP / SOUND EFFECT
+ -> speakers
+```
+
+Gate B is now **READY / NEXT** and resumes exactly where paused:
+
+```text
+AUDIO(9) guard
+ -> PARTY 44.1 kHz configuration
+ -> start native PARTY lifecycle
+ -> verify state/source
+ -> stop PARTY
+ -> verify clean stop/source
+```
+
+Gate B contains zero PCM. Gate C is the first controlled native PCM gate.
+
+## 7. Version policy
+
+```text
+M16.R.0259 -> historical accepted reset-proof baseline
+M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
+M16.R.0261 -> reserved for AirPlay integration after Gate B/C
+```
