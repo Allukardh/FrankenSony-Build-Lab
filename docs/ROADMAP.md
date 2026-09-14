@@ -51,7 +51,17 @@ TV    = 4
 AUDIO = 9
 ```
 
-Resume Gate B in Chat 09 exactly where paused:
+Product source policy was updated on 2026-09-14:
+
+```text
+AirPlay activation -> automatically select AUDIO(9)
+```
+
+Manual-only source selection is superseded.
+
+### Gate B1 — PARTY lifecycle, zero PCM
+
+Resume from the accepted 0260 baseline. First close read-only OMNI visibility of the hierarchical playback/PARTY tree, then run:
 
 ```text
 AUDIO(9) guard
@@ -62,14 +72,38 @@ AUDIO(9) guard
  -> verify clean stop/source
 ```
 
-Gate B contains zero PCM. Gate C is the first controlled native PCM gate.
+AUDIO remains manually selected for B1 only so PARTY behavior is isolated from source-control behavior.
+
+### Gate B2 — automatic source control, zero PCM
+
+After B1 passes:
+
+```text
+start from non-AUDIO function
+ -> invoke audited Sony-native function-switch path
+ -> require FunctionStatus -> AUDIO(9)
+ -> validate manual-override semantics
+```
+
+Static candidate under reverse:
+
+```text
+func_switch [type]
+ -> d_ifcon_set_target_function(value)
+```
+
+Physical proof is required before production use.
+
+### Gate C — first native PCM
+
+Only after B1 and B2 pass, feed the first controlled PARTY LPCM 16-bit stereo / 44.1 kHz stream and validate SOUND EFFECT, speaker distribution, source isolation, stop/flush and stale-audio behavior.
 
 Expected version sequence:
 
 ```text
 0259 -> historical accepted reset-proof baseline
 0260 -> accepted physical selective usb_print + FRANK_OMNI baseline
-0261 -> AirPlay integration after Gate B/C
+0261 -> AirPlay integration after Gate B1/B2/C
 ```
 
 ## Later priorities
