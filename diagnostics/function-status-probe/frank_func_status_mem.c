@@ -199,6 +199,38 @@ static int address_is_readable(pid_t pid, unsigned long addr) {
     return 0;
 }
 
+static int read_proc_mem_byte(int fd, unsigned long addr, unsigned char *value) {
+    ssize_t n;
+    int saved;
+
+    n = pread(fd, value, 1, (off_t)addr);
+    if (n == 1) {
+        printf("PROC_MEM_READ_METHOD=pread\n");
+        return 0;
+    }
+
+    saved = errno;
+    printf("PROC_MEM_PREAD_FAIL n=%ld errno=%d\n", (long)n, saved);
+
+    if (lseek(fd, (off_t)addr, SEEK_SET) == (off_t)-1) {
+        printf("PROC_MEM_LSEEK_FAIL errno=%d\n", errno);
+        return -1;
+    }
+
+    do {
+        n = read(fd, value, 1);
+    } while (n < 0 && errno == EINTR);
+
+    if (n != 1) {
+        saved = errno;
+        printf("PROC_MEM_READ_FAIL n=%ld errno=%d\n", (long)n, saved);
+        return -1;
+    }
+
+    printf("PROC_MEM_READ_METHOD=lseek_read\n");
+    return 0;
+}
+
 int main(void) {
     pid_t pid;
     char exe_path[64], mem_path[64];
@@ -206,7 +238,6 @@ int main(void) {
     struct stat st;
     unsigned long addr = 0, sym_size = 0;
     unsigned char value = 0;
-    ssize_t n;
 
     setvbuf(stdout, NULL, _IONBF, 0);
     printf("GATE_A_V5=FUNCTION_STATUS_DYNAMIC_SYMBOL_READ\n");
@@ -251,11 +282,9 @@ int main(void) {
         return 14;
     }
 
-    n = pread(mem_fd, &value, 1, (off_t)addr);
-    if (n != 1) {
-        int saved = errno;
+    if (read_proc_mem_byte(mem_fd, addr, &value) != 0) {
         close(mem_fd);
-        printf("GATE_A_V5_FAIL=READ_PROC_MEM n=%ld errno=%d\n", (long)n, saved);
+        printf("GATE_A_V5_FAIL=READ_PROC_MEM\n");
         return 15;
     }
     close(mem_fd);
