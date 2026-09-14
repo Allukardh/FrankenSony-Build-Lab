@@ -35,7 +35,8 @@ AirPlay Classic is complete only when all of the following are true:
 8. volume/mute/source changes do not corrupt state;
 9. reconnect works without reboot/reset;
 10. flush/cleanup is predictable;
-11. activating AirPlay automatically selects Frank's AUDIO function without requiring a separate manual source change.
+11. activating AirPlay automatically selects Frank's AUDIO function without requiring a separate manual source change;
+12. normal AirPlay disconnect returns Frank to HOME when AirPlay still owns the AUDIO function.
 
 Protocol success alone is not product success.
 
@@ -72,11 +73,10 @@ AirPlay is assigned to **AUDIO(9)**. TV is **4**.
 
 Previous manual-only source selection is superseded. When a real AirPlay playback/session becomes active, Frank should automatically select AUDIO through a Sony-native control-plane path before PARTY audio becomes active.
 
-The automation must not repeatedly fight deliberate user input. Recommended behavior is:
+Accepted behavior:
 
 ```text
 AirPlay activation
- -> remember current function
  -> request AUDIO(9)
  -> wait until FunctionStatus == 9
  -> enable PARTY audio
@@ -85,21 +85,33 @@ manual source change while session is active
  -> treat as user override
  -> stop/mute PARTY delivery rather than forcing AUDIO repeatedly
 
-normal AirPlay end
- -> optionally restore the previous function only if no manual override occurred
+AirPlay disconnect while AirPlay still owns AUDIO
+ -> stop/flush PARTY cleanly
+ -> return Frank to HOME
+
+AirPlay disconnect after a deliberate manual source override
+ -> leave the user's current function alone
 ```
 
-Automatic restoration of the pre-AirPlay function is still a recommendation pending final product decision and physical validation. Wake-from-standby is separate future scope.
+The previous recommendation to restore the pre-AirPlay function is superseded. The HOME transition must use a Sony-native path that is still to be reversed and physically validated; no HOME function number is assumed.
+
+Wake-from-standby is separate future scope.
 
 ## Current testing sequence
 
 ```text
 Gate A: native FunctionStatus TV=4 / AUDIO=9                         CLOSED/PASS
   -> Gate B1: PARTY start/state/stop, no PCM, AUDIO selected manually
-  -> Gate B2: native automatic source-control transition to AUDIO(9), no PCM
+  -> Gate B2: native source-control AUDIO activation + HOME return, no PCM
   -> Gate C: minimal PARTY PCM + Sony SOUND EFFECT verification
   -> backend integration with Shairport callbacks/delay/flush/lifecycle
   -> long-run product acceptance
+```
+
+Before B1 lifecycle, the corrected Sony CLI hierarchy must be physically listed:
+
+```text
+root -> app -> playback -> party
 ```
 
 Never collapse these gates into one first physical test.
