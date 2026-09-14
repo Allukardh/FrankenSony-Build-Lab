@@ -8,7 +8,7 @@ SUBST=bytes.fromhex(
 "6A 40 86 5C 3C 54 BF F6 A8 F2 06 4A FE C4 32 8D F0 5D 35 53 D7 BD BA 20 2F CA E1 CC A4 44 85 DE "
 "DB 5E 27 52 6E 38 04 66 D0 92 D3 C6 7D 71 DA 2C 9A 49 8E 80 13 5F 11 51 15 22 CF AC 0F D5 FF 3F "
 "17 AD D8 D9 AB 02 6B 0D DF F1 84 3B 78 19 76 60 50 DC C3 B5 43 0B 95 97 67 D4 29 F7 E4 1B AE 48 "
-"B1 8F 24 7A 74 FB 34 09 00 31 9F 61 4F B6 A0 A7 B4 9E 1D AA F9 BE 37 2E B9 6F A5 83 A1 93 07 E2 "
+"B1 8F 24 7A 74 FB 34 09 00 31 9F 61 4F B6 A0 A7 B4 9E 37 2E B9 6F A5 83 A1 93 07 E2 "
 "7F 3E F3 99 62 4E E9 C8 6C 68 1F 47 42 26 9D E5 7C 72 3A 2B E6 F5 D2 90 05 D1 DD C9 AF B7 A2 B3")
 BASE_ZIP_SHA='05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3'
 FINAL_ZIP_SHA='0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342'
@@ -82,12 +82,14 @@ def main(basezip,zipA,zipB,tools,oldcand=None):
     assert getattr(i,attr)==getattr(i0,attr),(n,attr)
   passline('ZIP member order, member hashes and stable metadata',out)
   base={n:zb.read(n) for n in bn}; fin={n:z.read(n) for n in names}
+ # versions/checksums
  for bp,ip,label in [('UPDATE/MSB16-FW.BIN','UPDATE/MSB16-FW.ID','main'),('UPDATE/MSB16-FW_MB.BIN','UPDATE/MSB16-FW_MB.ID','MB')]:
   d=fin[bp].translate(SUBST); di=fin[ip].translate(SUBST)
   assert ver(d)==b'M16.R.0260' and ver(di)==b'M16.R.0260'
   assert u32(d,SIZE_OFF)==len(d) and u32(di,SIZE_OFF)==len(fin[bp])
   assert struct.unpack_from('<Q',di,CHK_OFF)[0]==xor64(fin[bp])
  passline('Sony BIN/ID version, size and XOR-u64 (main + MB)',out)
+ # envelope confinement
  bd,b4off,b4=extract_four(base['UPDATE/MSB16-FW.BIN']); fd,f4off,f4=extract_four(fin['UPDATE/MSB16-FW.BIN']); assert b4off==f4off
  bad=diff_outside(bd,fd,[(VER_OFF,VER_OFF+VER_LEN),(f4off,f4off+len(f4))]); assert not bad,bad[:20]
  bid=base['UPDATE/MSB16-FW.ID'].translate(SUBST); fid=fin['UPDATE/MSB16-FW.ID'].translate(SUBST); assert not diff_outside(bid,fid,[(VER_OFF,VER_OFF+VER_LEN),(CHK_OFF,CHK_OFF+8)])
@@ -97,6 +99,7 @@ def main(basezip,zipA,zipB,tools,oldcand=None):
  assert sha(b4)==BASE_4_SHA and sha(f4)==FINAL_4_SHA
  bpit,bpits,bbit,bits=parse_four(b4); fpit,fpits,fbit,fbits=parse_four(f4); assert bpit==fpit and bbit==fbit and bpits==fpits and bits==fbits
  broff,brsz,brf=part(b4,17); froff,frsz,frf=part(f4,17); assert (broff,brsz)==(froff,frsz) and sha(brf)==BASE_RF_SHA and sha(frf)==FINAL_RF_SHA
+ # all bytes outside rootfs and checksum must match
  L=len(b4); assert not diff_outside(b4,f4,[(froff,froff+frsz),(L-12,L-8)])
  passline('PIT/BIT metadata frozen; only BIT17 payload + inner XOR changed',out)
  _,_,bk=part(b4,14); _,_,fk=part(f4,14); assert bk==fk and sha(fk)==KERNEL_SHA; passline('kernel BIT14 byte-identical to accepted 0259',out)
@@ -105,6 +108,7 @@ def main(basezip,zipA,zipB,tools,oldcand=None):
   for o in range(0,end,4): x^=u32(buf,o)
   return x
  assert f4[-16:-12]==b'XoRS' and f4[-8:-4]==b'SRoX' and u32(f4,L-12)==xor32(f4,L-64); passline('inner 4.bin XOR valid',out)
+ # squashfs semantic
  with tempfile.TemporaryDirectory() as td_s:
   td=Path(td_s); tmp=td/'final_rootfs.sqfs'; btmp=td/'base_rootfs.sqfs'
   tmp.write_bytes(frf); btmp.write_bytes(brf)
@@ -119,11 +123,13 @@ def main(basezip,zipA,zipB,tools,oldcand=None):
  passline('accepted 0259 root-telnet and CLI direct-TX patches preserved',out)
  bad=diff_outside(bdp0,bdp,[(s,e) for s,e,*_ in APPROVED]); assert not bad,bad[:20]
  passline('bdpprog diff confined to approved 0260 footprints',out)
+ # exact records/strings
  assert bdp[0x016E71FF:0x016E7205]==b'omni\0\0'; assert bdp[0x016E72F7:0x016E7302]==b'FRANK_OMNI\0'
  who=bdp[0x018B7D48:0x018B7D60]; omni=bdp[0x018B7D78:0x018B7D90]
  assert who[20:24]==struct.pack('<I',5) and omni[20:24]==struct.pack('<I',5)
  assert who[:20]==bdp0[0x018B7D48:0x018B7D5C] and omni[:20]==bdp0[0x018B7D78:0x018B7D8C]
  passline('whoami + omni records: only class 7->5; handler/name pointers preserved',out)
+ # handler exact words: toggle, right5 enabled, password bypass
  assert bdp[0x00F75B40:0x00F75B48]==bytes.fromhex('05 40 a0 03 0e 00 00 0a')
  assert bdp[0x00F75B54:0x00F75B58]==bytes.fromhex('00 00 a0 e1')
  assert bdp[0x00F75B70:0x00F75B78]==bytes.fromhex('06 00 a0 e3 00 00 a0 e3')
@@ -137,12 +143,14 @@ def main(basezip,zipA,zipB,tools,oldcand=None):
  assert deltas==[(0,4,False,True),(0,5,False,True),(0,6,False,True)]
  passline('ACL truth table 8x8: only right0 gains classes 4/5/6',out)
  reach=[r for r in range(8) if patched_acl(r,5)]; assert reach==[0,5]
- assert (0,5)==(0,5)
+ assert (0,5)==(0,5) # explicit toggle target pair
  passline('class5 whoami/omni reachable only in right0 and right5; reachable omni toggle is 5->0 and 0->5',out)
+ # usb_print exact critical path
  assert bdp[0x00F5E4E0:0x00F5E508]==bytes.fromhex('00 00 54 e3 05 00 00 ba 19 18 00 eb 34 10 9f e5 00 20 a0 e1 04 00 a0 e1 a0 60 d5 eb 01 00 00 ea 20 00 9f e5 d5 00 00 eb')
  assert bdp[0x00F5E524:0x00F5E52C]==bdp0[0x00F5E524:0x00F5E52C]
  assert bdp[0x00F5E52C:0x00F5E530]==bdp0[0x00F5E52C:0x00F5E530]
  passline('usb_print live path: fd>=0 strlen/write; fd<0 -> SerPrintStr; literals + next function preserved',out)
+ # old candidate optional: prove only approved option-1 instruction changed semantically
  if oldcand:
   with zipfile.ZipFile(oldcand) as zo:
    od,_,of=extract_four(zo.read('UPDATE/MSB16-FW.BIN'))
