@@ -6,7 +6,7 @@ Canonical accepted updater:
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-SHA256 05759e8416b1b68f1dc57802d04b68bf72847e0d16ea62e88ec7aa936a9d0
+SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 ```
 
 Root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival are all accepted. Do not reopen this workstream without contradictory physical evidence.
