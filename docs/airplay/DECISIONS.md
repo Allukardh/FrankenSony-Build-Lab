@@ -174,44 +174,93 @@ Only a session that still owns AUDIO may send Frank HOME when it ends.
 
 ## D-017 — active AirPlay playback must defeat Frank Auto Standby; wake-on-AirPlay is not required
 
-**Status:** ACCEPTED PRODUCT REQUIREMENT
+**Status:** SUPERSEDED IN IMPLEMENTATION DETAIL by D-020
 
-The operator does not require AirPlay to wake Frank from standby for M16.R.0261. Frank may be powered on normally before use.
+The product requirement remains that genuine AirPlay playback must not be interrupted by Frank Auto Standby, and wake-on-AirPlay is not required.
 
-The mandatory power behavior is:
-
-```text
-continuous genuine AirPlay playback
- -> Frank must remain powered
- -> Frank Auto Standby must not interrupt playback
-```
-
-The operator's Frank uses a 30-minute Auto Standby interval. Sustained AirPlay playback longer than that interval must be part of product acceptance with no remote/front-panel key activity.
-
-Static reverse exposes native Sony Auto Standby timer controls (`appchg_autopoweroff_stoptimer` / `appchg_autopoweroff_resettimer`) and native network-playback logic that can suppress standby. Prefer those Sony semantics if PARTY itself does not already keep the device active.
-
-Do not implement fake periodic remote-key input merely to keep Frank awake unless all native activity/timer routes are disproved.
+Earlier wording kept open the possibility of explicit FrankenSony timer management. Fresh PARTY-specific reverse now proves that Sony PARTY lifecycle itself participates in the native Auto Standby/power policy. Therefore no custom keepalive/timer workaround is to be designed unless contradictory physical evidence appears.
 
 ## D-018 — reuse Sony native PARTY UI before considering a custom AirPlay screen
 
-**Status:** ACCEPTED PRODUCT DIRECTION
+**Status:** STRENGTHENED / SUPERSEDED by D-019
 
-Static reverse proves the native PARTY path updates real Sony GUI widgets for title, artist, album, playback state/icon and timebar.
+Earlier reverse proved individual PARTY metadata widgets. Fresh display-dispatch reverse now proves the stronger statement that `PB_MEDIA_AUDIO_PARTY=29` has an explicit normal Sony playback-screen path.
 
-Therefore UI priority is:
+## D-019 — PB_MEDIA_AUDIO_PARTY=29 native Sony UI is the accepted primary AirPlay presentation architecture
 
-```text
-1. observe/reuse native PARTY playback UI
-2. expose/reuse native PARTY widgets on AUDIO if needed
-3. only then consider a custom FrankenSony AirPlay UI
-```
+**Status:** ACCEPTED STATIC ARCHITECTURE / PHYSICAL UI ACCEPTANCE PENDING
 
-The existing plain AUDIO screen does not prove that PARTY lacks a visual player; native PARTY listener and physical AUDIO input are different Sony playback paths.
-
-Bluetooth UI is a useful UX reference but must not be cloned blindly when Sony already ships a PARTY presentation path designed for network audio.
-
-Primary evidence/policy record:
+Static reverse proves both Sony normal-display entry points contain explicit media-type-29 branches:
 
 ```text
-docs/worklog/2026-09-14-airplay-auto-standby-native-party-ui.md
+pb_normal_display()
+pb_normal_first_display()
 ```
+
+The PARTY branch performs:
+
+```text
+pb_normal_basebar_display(...)
+pb_normal_show_party_mode_id()
+pb_normal_show_party_wgt(1)
+pb_party_mode()
+```
+
+Native PARTY metadata/state paths then drive real Sony WGL widgets for:
+
+```text
+title
+artist
+album
+device/singer name
+channel/bitrate context
+playback state/icon
+current time
+total time
+progress/timebar
+```
+
+PARTY stop/uninit hides the PARTY widgets and ID3 presentation through Sony's own cleanup path.
+
+Shairport Sync 5.5.1 exposes matching metadata/session information (`minm`, `asar`, `asal`, `astm`, `caps`, `prgr`, `pbeg`, `pend`, `pfls`, `prsm`, `pvol`, `snam`), so the production adapter can map AirPlay state into the native Sony PARTY presentation rather than owning a parallel UI.
+
+Accepted UI hierarchy:
+
+```text
+1. Sony native PARTY playback UI
+2. expose/reuse additional native PARTY widgets if physical presentation needs adjustment
+3. custom FrankenSony AirPlay screen only if native PARTY UI is physically disproved as usable
+```
+
+Album artwork is explicitly **not yet proved** on the PARTY UI. Shairport can provide cover art, but no native PARTY artwork setter has been established; artwork is optional/deferred and must not force a custom player architecture.
+
+Primary proof:
+
+```text
+docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md
+```
+
+## D-020 — Auto Standby is closed as a native Sony PARTY lifecycle concern
+
+**Status:** ACCEPTED / ARCHITECTURALLY CLOSED
+
+Fresh static reverse proves PARTY lifecycle directly participates in Sony power/Auto-Standby policy:
+
+```text
+pb_party_init()
+ -> d_md_get_auto_power_off_type()
+ -> a_cfg_get_bdv_auto_standby()
+ -> d_ifcon_set_bdv_host_status()
+
+pb_party_uninit()
+ -> d_ifcon_set_playing_music(0)
+ -> a_cfg_get_bdv_auto_standby()
+ -> d_md_get_auto_power_off_type()
+ -> d_ifcon_set_bdv_host_status()
+```
+
+Therefore FrankenSony must **not** add periodic fake keys, a custom keepalive or an independent Auto-Standby timer hack for AirPlay.
+
+Normal long-run product testing may still confirm that continuous PARTY/AirPlay playback remains powered beyond the operator's 30-minute interval, but this is validation of Sony's native behavior rather than an open architecture task.
+
+Reopen Auto Standby engineering only if contradictory physical evidence appears.
