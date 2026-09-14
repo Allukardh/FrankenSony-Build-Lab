@@ -1,133 +1,60 @@
-# Sony CLI access-right preflight
+# Sony CLI access / FRANK_OMNI
 
-Purpose: reach the native Sony CLI `access 0` class required to *inspect* the `playback`/`party` command tree, without RAM writes, process injection or firmware changes.
+## Current production model
 
-## Why the fixed service password is insufficient
-
-The accepted service credential:
+The accepted service credential remains:
 
 ```text
-bp2012somt80
+bp2012somt80 -> native right5 / boot
 ```
 
-is a hardcoded special case that executes:
+M16.R.0260 FINAL makes the reclassified `omni` command available in right5 and right0:
 
 ```text
-SetAccessRight(5)
+right5 / boot       --omni--> right0 / FRANK_OMNI
+right0 / FRANK_OMNI --omni--> right5 / boot
 ```
 
-This is sufficient for `setreg_rw`, `log_stop`, `fact_init` and the other access-5 service commands, but not for the `playback` tree. Static command-table inspection shows:
+There is **no second password, no UTC challenge and no host-side calculator** in the final design.
+
+The final handler patch deliberately replaces only:
 
 ```text
-playback        access 0
-playback.party  access 0
-PARTY handlers  access 0
+VA       0x00F7DB74
+file off 0x00F75B74
+F3 AD FF EB   BL x_cli_passwd(6)
+00 00 A0 E3   MOV r0,#0
 ```
 
-## Native Sony path to access 0
+The native Sony success path already treats zero as success, executes `SUBS r4,r0,#0`, stores right0 and prints through `usb_print`.
 
-The initial CLI password handler snapshots UTC, converts it to a Sony date/time structure, and calculates seven values with `calc_password()`.
+The same handler's right0 path remains the immediate downgrade to right5.
 
-Two calculated values are accepted directly by the initial login:
+## Command visibility
+
+`whoami` and `omni` are class5 in 0260. Under the patched ACL, class5 is reachable only from right5 and FRANK_OMNI/right0.
+
+FRANK_OMNI right0 is universal for classes0..7. Other rights retain stock semantics.
+
+## Output model
+
+Normal CLI output is selectively direct:
 
 ```text
-calc_password(..., 1) -> access right 2
-calc_password(..., 4) -> access right 3
+cli_boot_print_str -> SerPrintStr
+usb_print fd<0     -> SerPrintStr
 ```
 
-The access-3 route is used here.
-
-The mandatory `sumtk` command then behaves as:
+Global diagnostics remain quiet. For a service command whose response still uses `d_diag_printf`:
 
 ```text
-current access 0       -> already privileged
-current access 4/5/6   -> promotion refused
-other access           -> x_cli_passwd(6)
-                       -> success sets access 0
+log_stop
+<command>
+log_stop_fn
 ```
 
-Therefore the intended native chain is:
+This temporarily enables the diagnostic-direct route; it does not restore the former global UART flood.
 
-```text
-time-derived login -> access 3
-sumtk              -> time-derived class-6 check -> access 0
-```
+## Superseded dynamic-password research
 
-No memory write is required.
-
-## Timestamp source
-
-Both password paths obtain UTC with Sony's own date/time functions and print:
-
-```text
-MM/DD/YYYY HH:MM:SS *
-Password:
-```
-
-Use the exact timestamp printed for that specific prompt. The calculation is based on the snapshot taken before input, so it does not continue changing while the operator types.
-
-## Reversed formulas
-
-For the initial access-3 login (`calc_password(...,4)`), the returned 32-bit value is represented as eight hexadecimal nibbles:
-
-```text
-1
-month ones
-day ones
-(year / 100) ones
-year ones
-hour tens
-minute tens
-second tens
-```
-
-For `sumtk` (`calc_password(...,6)`), the raw eight hexadecimal nibbles are:
-
-```text
-4
-second ones
-minute ones
-hour ones
-year ones
-(year / 100) ones
-day ones
-month ones
-```
-
-`x_cli_passwd(6)` requires Sony's encrypted-command notation beginning with `~`. The companion tool `frank_cli_access_calc.py` emits the exact operator input.
-
-Example vector:
-
-```text
-Sony CLI UTC           09/14/2026 04:15:10
-ACCESS3_LOGIN          19406011
-SUMTK_RAW_ACCESS0      40546049
-SUMTK_INPUT            ~A'#(')#',!!
-```
-
-The encoded `SUMTK_INPUT` decrypts to the raw eight hex digits followed by non-hex terminators, so the Sony `x_strtoull(...,16)` consumes exactly the intended value.
-
-## Calculator
-
-```text
-python diagnostics/cli-access/frank_cli_access_calc.py "09/14/2026 04:15:10"
-```
-
-The tool is offline calculation only. It never connects to Frank and has no write capability.
-
-## Physical safety sequence
-
-Do not attempt PARTY lifecycle merely after obtaining access 0. First validate only:
-
-```text
-whoami
-ls
-cd playback
-ls
-cd party
-ls
-```
-
-The physical acceptance criterion for this preflight is that `whoami` reports access 0 and the expected PARTY commands become visible through Sony's own CLI hierarchy.
-
-Only after that read-only tree-visibility gate passes should the separate Gate B lifecycle sequence be executed.
+The earlier reverse of `x_cli_passwd(6)`, its UTC formula and Sony `~ciphertext` remains historical reverse evidence in Git history/raw Chat 08, but it is not part of final 0260 operation or acceptance. The old `frank_cli_access_calc.py` helper has therefore been removed from the active tree to avoid accidental use.
