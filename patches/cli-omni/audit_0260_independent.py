@@ -75,7 +75,8 @@ def main(basepkg,physpkg,A,B,tools,outpath):
   d=fin[bp].translate(SUBST); i=fin[ip].translate(SUBST); assert ver(d)==b'M16.R.0260' and ver(i)==b'M16.R.0260'; assert u32(d,SIZE_OFF)==len(d) and u32(i,SIZE_OFF)==len(fin[bp]); assert struct.unpack_from('<Q',i,CHK_OFF)[0]==xor64(fin[bp])
  ok('Sony BIN/ID remains M16.R.0260; size/XOR exact')
  bd,b4=four(bas['UPDATE/MSB16-FW.BIN']); pd,p4=four(phys['UPDATE/MSB16-FW.BIN']); fd,f4=four(fin['UPDATE/MSB16-FW.BIN']); assert sha(b4)==BASE4 and sha(f4)==FINAL4
- p4off=len(pd)-len(p4); f4off=len(fd)-len(f4); assert p4off==f4off
+ # Same-version replacement: physical-fail 0260 -> corrected 0260 changes only main 4.bin + main ID checksum; MB pair is byte-identical.
+ p4off = len(pd)-len(p4); f4off = len(fd)-len(f4); assert p4off==f4off
  assert diff_out(pd,fd,[(f4off,f4off+len(f4))])
  pid=phys['UPDATE/MSB16-FW.ID'].translate(SUBST); fid=fin['UPDATE/MSB16-FW.ID'].translate(SUBST); assert diff_out(pid,fid,[(CHK_OFF,CHK_OFF+8)])
  assert phys['UPDATE/MSB16-FW_MB.BIN']==fin['UPDATE/MSB16-FW_MB.BIN'] and phys['UPDATE/MSB16-FW_MB.ID']==fin['UPDATE/MSB16-FW_MB.ID']
@@ -87,18 +88,22 @@ def main(basepkg,physpkg,A,B,tools,outpath):
   td=Path(td); rb=td/'b.sqfs'; rf=td/'f.sqfs'; rb.write_bytes(brf); rf.write_bytes(frf)
   p=subprocess.run([str(tools/'sqfsdiff'),'-a',str(rb),'-b',str(rf)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True); assert p.returncode==1 and p.stdout.strip()=='regular file /usr/local/bin/bdpprog differs'
   bdp0=extract(tools,rb,'/usr/local/bin/bdpprog'); bdp=extract(tools,rf,'/usr/local/bin/bdpprog'); assert sha(bdp0)==BASEBDP and sha(bdp)==FINALBDP
-  ptmp=td/'p.sqfs'; _,_,prf=part(p4,17); ptmp.write_bytes(prf); physbdp=extract(tools,ptmp,'/usr/local/bin/bdpprog'); assert sha(physbdp)==PHYSBDP
+  ptmp=td/'p.sqfs'; pro,prs,prf=part(p4,17); ptmp.write_bytes(prf); physbdp=extract(tools,ptmp,'/usr/local/bin/bdpprog'); assert sha(physbdp)==PHYSBDP
  ok('rootfs semantic diff only bdpprog; all embedded identities exact')
  assert diff_out(physbdp,bdp,[(EARLY_OFF,EARLY_OFF+32)]) and physbdp[EARLY_OFF:EARLY_OFF+32]==EARLY_PRE and bdp[EARLY_OFF:EARLY_OFF+32]==EARLY_POST; ok('corrected 0260 vs physical-fail 0260 differs only missing early ACL block')
  assert diff_out(bdp0,bdp,APP); ok('0259 -> corrected 0260 bdpprog diff confined to approved footprints')
  assert bdp[LATE_OFF:LATE_OFF+32]==LATE_POST; ok('both early and late right0-universal ACL blocks exact')
  for r in range(8):
-  for c in range(8): assert omni(r,c)==(True if r==0 else stock(r,c))
+  for c in range(8):
+   expected=omni(r,c)
+   # both machine blocks implement same conceptual matrix by construction checked above
+   assert expected==(True if r==0 else stock(r,c))
  ok('ACL truth table 8x8 verified for BOTH search paths; only right0 gains classes4/5/6')
  assert bdp[0xF75B40:0xF75B48]==bytes.fromhex('05 40 a0 03 0e 00 00 0a'); assert bdp[0xF75B54:0xF75B58]==bytes.fromhex('00 00 a0 e1'); assert bdp[0xF75B74:0xF75B78]==bytes.fromhex('00 00 a0 e3')
  assert bdp[0x16E71FF:0x16E7205]==b'omni\0\0' and bdp[0x16E72F7:0x16E7302]==b'FRANK_OMNI\0'; assert bdp[0x18B7D5C:0x18B7D60]==struct.pack('<I',5) and bdp[0x18B7D8C:0x18B7D90]==struct.pack('<I',5)
  ok('OMNI immediate elevate/downgrade + whoami/omni class5 exact')
  assert bdp[0xF5E90C:0xF5E910]==bytes.fromhex('00 00 a0 e1') and b'/bin/franktel &\0' in bdp; ok('0259 root/telnet/direct CLI-TX preserved')
+ # usb_print sentinel and next function
  assert bdp[0xF5E4B8:0xF5E514]==physbdp[0xF5E4B8:0xF5E514]; assert bdp[0xF5E52C:0xF5E540]==physbdp[0xF5E52C:0xF5E540]; ok('selective usb_print + next function unchanged from tested 0260')
  O.append('[PASS] ALL M16.R.0260 CORRECTIVE INDEPENDENT OFFLINE AUDIT CHECKS')
  Path(outpath).write_text('\n'.join(O)+'\n'); print('\n'.join(O))
