@@ -59,6 +59,9 @@ jobs:
           strings frank_func_status_mem | grep -F 'GATE_A_V5_READ_PASS'
           strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=TV'
           strings frank_func_status_mem | grep -F 'FUNC_STATUS_NAME=AUDIO'
+          strings frank_func_status_mem | grep -F 'ELF_SYMTAB_SECTIONS='
+          strings frank_func_status_mem | grep -F 'ELF_DYNSYM_SECTIONS='
+          strings frank_func_status_mem | grep -F 'FUNC_STATUS_SYMBOL_CONFLICT='
 
           # Compile-time/source safety: reject actual write/ptrace capability,
           # but allow the literal audit marker PTRACE_USAGE=NONE.
@@ -79,6 +82,8 @@ jobs:
           grep -Fq 'strcmp(name, TARGET_SYMBOL)' frank_func_status_mem.c
           grep -Fq 'sym.st_value' frank_func_status_mem.c
           grep -Fq 'SHT_SYMTAB' frank_func_status_mem.c
+          grep -Fq 'SHT_DYNSYM' frank_func_status_mem.c
+          grep -Fq 'sym.st_shndx == SHN_UNDEF' frank_func_status_mem.c
 
           # This gate must remain independent of XIF/audio lifecycle/PCM.
           for forbidden in \
