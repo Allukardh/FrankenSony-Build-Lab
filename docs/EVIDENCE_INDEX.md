@@ -5,25 +5,26 @@ Read `docs/CANONICAL_STATE.md` first. This file maps current conclusions to cano
 ## Current restart checkpoint
 
 ```text
-docs/worklog/2026-09-14-m16r0260-final-offline-pass.md
+docs/worklog/2026-09-14-m16r0260-physical-fail-corrective-pass.md
 ```
 
 Current state:
 
 ```text
-installed physical baseline: M16.R.0259 PASS
-M16.R.0260 final: offline build/audit PASS
-active gate: 0260 physical acceptance
-Gate A: PHYSICAL PASS / CLOSED
-Gate B: intentionally paused
-Gate C: blocked
+accepted physical baseline: M16.R.0259 PASS
+installed test firmware:    first M16.R.0260 artifact / PHYSICAL FAIL
+corrected M16.R.0260:       offline corrective PASS
+active gate:                corrected 0260 physical acceptance
+Gate A:                     PHYSICAL PASS / CLOSED
+Gate B:                     intentionally paused
+Gate C:                     blocked
 ```
 
 ## Accepted M16.R.0259
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-size    107,024,600
+size    107024600
 SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 MD5     497963adfac1c4645fc41dabe97c3a4f
 
@@ -33,92 +34,127 @@ rootfs  fb5e35ade626f51cb1f3dfeabdd1cf8c642cf346ab26d1038e3295ea4745fb08
 kernel  1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
 ```
 
-Primary physical records:
+## First M16.R.0260 — physical failure evidence
 
-```text
-docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
-docs/worklog/2026-09-14-gateA-v5-physical-pass.md
-```
-
-## M16.R.0260 FINAL — offline evidence
-
-Final package:
+Superseded artifact:
 
 ```text
 UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
-size    107,024,610
-SHA256  0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
-MD5     4a7a0a9f16bc0bc4a96713ec617df774
+SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
+```
+
+Physical transcript:
+
+```text
+whoami -> boot
+omni   -> Access right change successful!
+whoami -> Invalid command
+omni   -> Invalid command
+```
+
+This proves elevation itself succeeded and command lookup failed after entering right0.
+
+Root cause evidence:
+
+```text
+_search_tbl early ACL
+VA   0x00F7EA08..0x00F7EA27
+file 0x00F76A08..0x00F76A27
+status in failed 0260: STOCK
+
+_search_tbl late ACL
+VA   0x00F7ECB8..0x00F7ECD7
+file 0x00F76CB8..0x00F76CD7
+status in failed 0260: patched right0-universal
+```
+
+The earlier stock block rejected class5 `whoami`/`omni` under right0. The previous 8x8 audit covered only the later path and is superseded.
+
+## Corrected M16.R.0260 — offline evidence
+
+No version bump. Corrected package replaces the failed 0260:
+
+```text
+UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
+size    107024599
+SHA256  a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb
+MD5     223c624b712546838bfcd8bc58fad4a2
 ```
 
 Components:
 
 ```text
-bdpprog SHA256 967560d2bc7d64d716db5870141e1e13657b58c4fee623f4e7469cadab80373c
-rootfs  SHA256 d59996ea49323b9210e3b0429b140c19383839d2efcbba6373626cf65f9edbed
-4.bin   SHA256 cb360802134dfaefaffddf2399675490c64e4eb14e6af08e8f4b83ab212bfc85
+bdpprog 2ce4ba87313c54cb0576837b713b75d96015bcadfa5aeeea552bcdbc4c4e5186
+rootfs  5bddc5469174c0b9462954474fd593260cae1527a1931215a91575c87080b755
+4.bin   bf5cade6435b5493005be4175fd370bcc23ad4e1585bf4eb192b8a8550401c53
+kernel  1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
 ```
 
 Updater members:
 
 ```text
-1f3da9152baa4c5df1736f8c6ebd8531e2625290dc79cb1b6c959a07cb8b5f84  UPDATE/MSB16-FW.BIN
-c6de0e942cb1ee5801cd915317b6d08e67e11541b9e2af0c24a14b5f41369d47  UPDATE/MSB16-FW.ID
+8fc4375c398046eec2cb5fb686e8c9f7f90259dd89770450102e9c264d7cdb13  UPDATE/MSB16-FW.BIN
+2eb61dcb26e730db58b1510a6aed4de471d416e80c258774065d8b76ce699984  UPDATE/MSB16-FW.ID
 50c8bde6be328d5ec907fbddb6ca712f7dbb9ecd620a31b46f2186c918aaac07  UPDATE/MSB16-FW_MB.BIN
 c72fa46c9b80309c1e39f55235ea9e95a1d80aeef260885c8d002e9e3e2efc13  UPDATE/MSB16-FW_MB.ID
 ```
 
-Main XOR-u64 `0xa9c6daa39637dc12`; MB XOR-u64 `0xfbe68d5997ae0de3`. All decoded versions are `M16.R.0260`.
+Main XOR-u64 `0xe933d723a7e10b7f`; MB XOR-u64 `0xfbe68d5997ae0de3`. All decoded versions remain `M16.R.0260`.
 
-Offline gate evidence:
+Corrective delta vs physically tested failed 0260 `bdpprog`:
 
 ```text
-accepted 0259 input hash exact                      PASS
-rootfs A/B byte-for-byte                            PASS
-4.bin A/B byte-for-byte                             PASS
-package A/B byte-for-byte                           PASS
-ZIP structure/member hashes                         PASS
-Sony envelope/version/checksums                     PASS
-PIT/BIT metadata freeze                             PASS
-kernel unchanged                                    PASS
-inner 4.bin XOR                                     PASS
-rootfs semantic diff only /usr/local/bin/bdpprog    PASS
-bdpdrv + franktel preserved                         PASS
-approved bdpprog footprint confinement              PASS
-whoami/omni records                                 PASS
-ACL 8x8                                             PASS
-usb_print semantics                                 PASS
-immediate right5->right0 OMNI path                  PASS
-right0->right5 downgrade                            PASS
-independent audit                                   PASS
+ONLY file 0x00F76A08..0x00F76A27 changes
+32 bytes
+```
+
+Corrected early block:
+
+```text
+00 00 52 E3  05 00 00 0A
+02 00 53 E1  38 00 00 3A
+04 00 53 E3  01 00 00 3A
+06 00 53 E3  34 00 00 9A
+```
+
+The late block remains exactly the previously approved right0-universal patch.
+
+## Corrective offline audit evidence
+
+```text
+accepted 0259 + failed 0260 identities exact                     PASS
+corrected 0260 package A == B byte-for-byte                      PASS
+ZIP members/order/hashes exact                                   PASS
+Sony BIN/ID remains M16.R.0260; size/XOR exact                  PASS
+same-version replacement envelope confined to main payload/ID    PASS
+PIT/BIT metadata frozen                                          PASS
+kernel byte-identical to accepted 0259                           PASS
+rootfs semantic diff only /usr/local/bin/bdpprog                 PASS
+corrected vs failed 0260 differs only early ACL 32-byte block    PASS
+0259 -> corrected 0260 diff confined to approved footprints      PASS
+both early and late right0-universal ACL blocks exact            PASS
+ACL 8x8 verified for BOTH search paths                           PASS
+OMNI immediate elevate/downgrade + whoami/omni class5 exact     PASS
+0259 root/telnet/direct CLI-TX preserved                         PASS
+selective usb_print + next function unchanged from tested 0260   PASS
+independent corrective audit                                     PASS
 ```
 
 Reproducible scripts and frozen result summary live in `patches/cli-omni/`.
 
-## Final 0260 functional delta
-
-The dynamic `x_cli_passwd(6)` route is deliberately superseded. The only functional change from the previously audited 0260 candidate is:
+## Superseded 0260 artifacts
 
 ```text
-bdpprog file 0x00F75B74
-F3 AD FF EB   BL x_cli_passwd(6)
-00 00 A0 E3   MOV r0,#0
+0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
+PHYSICAL FAIL / DO NOT USE
+
+36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
+OLDER SUPERSEDED CANDIDATE / DO NOT USE
 ```
-
-The existing Sony success path converts `r0=0` into right0. Final vs superseded candidate extracted `bdpprog` differs only at these four bytes.
-
-Superseded candidate:
-
-```text
-SHA256 36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
-DO NOT FLASH
-```
-
-The former host timestamp/cipher calculator is not part of the final 0260 product or acceptance path.
 
 ## Selective CLI output evidence
 
-Final 0260 retains:
+Corrected 0260 retains:
 
 ```text
 cli_boot_print_str -> SerPrintStr
@@ -127,11 +163,9 @@ usb_print fd<0  -> SerPrintStr(buffer)
 d_diag_printf   -> normally quiet
 ```
 
-Use `log_stop` temporarily for commands that need the diagnostic-direct route; use `log_stop_fn` to return to the quiet state. This is not the former global kernel/UI/playback flood.
+`log_stop` / `log_stop_fn` remain temporary diagnostic-output controls.
 
 ## Gate A / AirPlay evidence
-
-Canonical source guard:
 
 ```text
 registry ID 95 = FUNCTION_OF_SYSCON
@@ -139,8 +173,4 @@ TV    = 0x04
 AUDIO = 0x09
 ```
 
-Gate A is CLOSED/PASS. Accepted later audio target remains `PB_MEDIA_AUDIO_PARTY = 29`, LPCM S16 stereo, native sample-rate enum `1 = 44100`, upstream of the normal Sony SOUND EFFECT path.
-
-## Archive policy
-
-Large/proprietary binaries and raw chats remain in Drive. GitHub `main` is canonical; raw historical sources are secondary evidence.
+Gate A remains CLOSED/PASS. M16.R.0261 remains reserved for AirPlay integration after corrected 0260 physical acceptance.
