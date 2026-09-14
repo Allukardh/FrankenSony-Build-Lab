@@ -2,62 +2,54 @@
 
 ## Scope
 
-Static audit of the exact canonical Sony `bdpprog` before any physical Gate B PARTY command.
-
-Gate B purpose remains:
+Gate B remains strictly:
 
 ```text
 native PARTY lifecycle/source isolation
 ZERO PCM
 ```
 
-No `party_data_send`, file-backed PCM helper, Shairport PCM, EffectSound or other audio injection belongs in this gate.
+No `party_data_send`, file-backed PCM, Shairport PCM, EffectSound or other audio injection belongs in this gate.
 
-## Exact native CLI subtree
+## Static PARTY surface
 
-The Sony playback CLI exposes the PARTY subtree:
+The canonical Sony `bdpprog` contains a hierarchical CLI tree.
 
-```text
-playback party party_listener_start
-playback party party_stop
-playback party get_party_state
-playback party party_set_sample_rate [rate]
-```
-
-Separate PCM/test commands exist, including `party_data_send`; they are explicitly excluded from Gate B.
-
-## Sample-rate command — exact syntax and enum
-
-Handler:
+Top-level playback entry:
 
 ```text
-_party_set_sample_rate @ 0x0058D2A0
+VA       0x01859E40
+name     playback
+handler  NULL
+child    0x01859E70
+help     Playback commands
+access   0
 ```
 
-Static behavior:
+Within the playback child table, PARTY is another directory:
 
 ```text
-argc must equal 2
-argv[1] -> a_atoi()
-       -> config_party_audio_frequency_set()
+VA       0x0185A218
+name     party
+handler  NULL
+child    0x0185A2C0
+help     party mode test
+access   0
 ```
 
-Embedded Sony help:
+The PARTY child table includes:
 
 ```text
-party_set_sample_rate [rate]
-        [rate] 0 -> 32k
-               1 -> 44.1k
-               2 -> 48k
+party_listener_start     handler 0x0058D348  access 0
+party_stop               handler 0x0058D328  access 0
+get_party_state          handler 0x0058D2D0  access 0
+party_set_sample_rate    handler 0x0058D2A0  access 0
+party_data_send          handler 0x0058D224  access 0   [PROHIBITED IN GATE B]
 ```
 
-`config_party_audio_frequency_set @ 0x00582674` validates only 0/1/2 and stores the resulting frequency in:
+### Sample rate
 
-```text
-_ui4_party_listener_sample_rate @ 0x01858D98
-```
-
-Mapping:
+`party_set_sample_rate` accepts one argument:
 
 ```text
 0 -> 32000
@@ -65,33 +57,11 @@ Mapping:
 2 -> 48000
 ```
 
-Therefore the Gate B command is exactly:
+Therefore Gate B will eventually use `party_set_sample_rate 1` after entering the PARTY directory.
 
-```text
-playback party party_set_sample_rate 1
-```
+### Lifecycle state
 
-This is RAM/runtime configuration only; it does not send PCM.
-
-## PARTY state command — exact meanings
-
-Handler:
-
-```text
-_playback_cli_get_party_state @ 0x0058D2D0
-```
-
-It calls `pb_party_mode @ 0x00581398` and prints native Sony state strings.
-
-Reversed mapping:
-
-```text
-pb_party_mode() == 0 -> LISTENER
-pb_party_mode() == 1 -> SINGER / SHY SINGER
-other                -> IDLE
-```
-
-For Gate B only these observations are expected:
+`get_party_state` uses Sony's native PARTY mode state. Gate B expects:
 
 ```text
 before listener start -> IDLE
@@ -99,106 +69,163 @@ listener active       -> LISTENER
 after stop            -> IDLE
 ```
 
-## Listener start — zero-PCM lifecycle
+`party_listener_start` reaches `pbk_party_listener_start()` and creates the native `PB_MEDIA_AUDIO_PARTY=29` lifecycle without embedding a PCM payload. `party_stop` sends the Sony internal PARTY stop message. The stop path may be asynchronous.
 
-CLI handler:
+## Physical attempt 1 — command-path rejected before PARTY
 
-```text
-_playback_cli_party_listener @ 0x0058D348
- -> pbk_party_listener_start @ 0x00583058
-```
-
-`pbk_party_listener_start()`:
-
-- prepares the native Sony playback start structure;
-- sets media type `29` (`PB_MEDIA_AUDIO_PARTY`);
-- sets PARTY input-table value `1`;
-- submits through `pb_send_appmsg()`;
-- resumes the native playback application path.
-
-It does not contain a PCM payload and does not call the separate `party_data_send` helper.
-
-The command is exactly:
+Captured physical output:
 
 ```text
-playback party party_listener_start
+file    saida(20260914-011510)
+size    698 bytes
+MD5     febd8badaf1327cdddda0d71ae82e416
+SHA256  c5d003eade8131133aab158ac858ec1341f6e88f8491f802e94eca1c22caa7f5
 ```
 
-## PARTY stop
-
-CLI handler:
-
-```text
-_playback_cli_party_stop @ 0x0058D328
- -> pb_party_send_stop_internal_msg @ 0x005814C0
-```
-
-The stop helper sends the native internal PARTY stop message. The downstream Sony stop path calls `pb_stop_media_playback()` for the active PARTY mode and pauses the relevant playback app state.
-
-Command:
-
-```text
-playback party party_stop
-```
-
-No PCM is involved.
-
-## Gate A source guard reused by Gate B
-
-Accepted native source observation:
-
-```text
-setreg_rw r FUNCTION_OF_SYSCON
-```
-
-Expected throughout Gate B:
+Frank was manually selected on AUDIO. Native source reads before, during and after the attempted command sequence all returned:
 
 ```text
 FUNCTION_OF_SYSCON: 0x09
 ```
 
-Source switching remains manual only. Gate B must not invoke any function-switch command.
-
-## Physical Gate B sequence
-
-With Frank manually on AUDIO:
+Every attempted one-line hierarchical PARTY command was rejected by the CLI parser:
 
 ```text
-log_stop
-setreg_rw r FUNCTION_OF_SYSCON
 playback party get_party_state
+ -> Invalid command
+
 playback party party_set_sample_rate 1
+ -> Invalid command
+
 playback party party_listener_start
-playback party get_party_state
-setreg_rw r FUNCTION_OF_SYSCON
+ -> Invalid command
+
 playback party party_stop
-playback party get_party_state
-setreg_rw r FUNCTION_OF_SYSCON
-log_stop_fn
+ -> Invalid command
 ```
 
-Expected observations:
+Classification:
 
 ```text
-initial source     0x09
-initial PARTY      IDLE
-active PARTY       LISTENER
-source while PARTY 0x09
-stopped PARTY      IDLE
-final source       0x09
+selected source remained AUDIO(9)    PHYSICAL PASS
+PARTY handler reached                NO
+PARTY sample rate changed            NO
+PARTY listener started               NO
+PARTY stop executed                  NO
+PCM sent                             NO
+side effect from rejected commands   NONE OBSERVED
+Gate B lifecycle result              NOT EXECUTED
 ```
 
-If the first `get_party_state` immediately after `party_stop` still reports `LISTENER`, do not issue a second stop blindly. Allow the asynchronous internal stop message to process, then query `get_party_state` again. The discriminant is transition to `IDLE`, not a fixed timing assumption.
+This is **not** a PARTY lifecycle failure. It is a CLI command-path/access failure occurring before any PARTY handler executes.
+
+## Corrected CLI model
+
+Fresh reverse of the canonical parser shows that the Sony CLI is hierarchical. Mandatory commands include:
+
+```text
+cd       Change directory    access 7
+ls       List commands       access 7
+whoami   Get access right    access 7
+suadmin  Change access right access 7
+sumtk    Change access right access 7
+```
+
+Therefore `playback party ...` must not be treated as a shell-like multiword path. The native model is directory navigation, conceptually:
+
+```text
+cd playback
+cd party
+<party command>
+```
+
+However syntax was only half of the problem.
+
+## Access-right boundary — decisive finding
+
+The fixed service credential used for the accepted M16.R.0259 CLI:
+
+```text
+bp2012somt80
+```
+
+is hardcoded to call:
+
+```text
+SetAccessRight(5)
+```
+
+The `playback` root entry, its `party` directory and all relevant PARTY commands are registered with:
+
+```text
+access = 0
+```
+
+The parser applies access filtering before exposing/executing commands. Therefore the absence of `playback` from the access-5 `Help` output and the physical `Invalid command` result are expected.
+
+This closes the ambiguity:
+
+```text
+one-line path syntax       WRONG
+current access right       5
+required playback access   0
+```
+
+Do not retry PARTY commands under access 5.
+
+## Native access-0 route under reverse
+
+Sony already contains a native privilege path; no RAM/process write is justified at this stage.
+
+The initial password handler calculates seven time-derived values through `calc_password()`. The fixed service credentials are separate special cases. Native mandatory commands `suadmin` and `sumtk` implement privilege transitions.
+
+`sumtk` behavior is especially relevant:
+
+```text
+current access 0       -> already privileged
+current access 4/5/6   -> promotion refused
+other access           -> x_cli_passwd(6)
+                       -> success sets access 0
+```
+
+Thus the current access-5 login cannot call `sumtk` to reach access 0. The intended native route is to enter through an eligible time-derived access class and then use `sumtk` with Sony's own second-stage password mechanism.
+
+The time-derived password and its CLI encoding are being reversed offline before any physical privilege test. Until that is complete, do not use RAM pokes, process writes, firmware patches or undocumented privilege forcing merely to enter the playback tree.
+
+## Gate A source guard reused by Gate B
+
+Accepted source observation remains:
+
+```text
+setreg_rw r FUNCTION_OF_SYSCON
+```
+
+Required throughout the eventual lifecycle test:
+
+```text
+FUNCTION_OF_SYSCON: 0x09
+```
+
+Source switching remains manual only.
 
 ## Safety boundary
 
 ```text
 persistent writes       NONE
 firmware/NAND writes    NONE
+process/RAM writes      NONE
 automatic source switch NONE
 PCM send                NONE
 party_data_send         PROHIBITED IN GATE B
 XIF emulation           NONE
 ```
 
-Gate C remains blocked until this sequence physically passes.
+## Current status
+
+```text
+Gate A FunctionStatus     PHYSICAL PASS / CLOSED
+Gate B PARTY lifecycle    ACTIVE / BLOCKED ON NATIVE CLI ACCESS 0
+Gate C native PCM         BLOCKED
+```
+
+Next discriminant is native access-0 authentication and read-only CLI-tree visibility. PARTY lifecycle must not be executed until that access boundary is physically closed.
