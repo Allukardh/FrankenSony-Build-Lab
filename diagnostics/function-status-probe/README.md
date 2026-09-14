@@ -35,8 +35,10 @@ v5 is a standalone read-only ELF that:
 7. requires the resolved symbol size to be exactly one byte;
 8. obtains the symbol `st_value` from the exact running executable;
 9. confirms that address lies in a readable mapping in `/proc/<pid>/maps`;
-10. opens `/proc/<pid>/mem` **O_RDONLY** and reads exactly one byte;
-11. reports TV=4, AUDIO=9 or OTHER.
+10. opens `/proc/<pid>/mem` **O_RDONLY**;
+11. first attempts a one-byte `pread()` at the resolved symbol address;
+12. if that read path fails, records the error and retries only through `lseek(..., SEEK_SET)` plus one-byte `read()`;
+13. reports TV=4, AUDIO=9 or OTHER.
 
 It does not use XIF, `ptrace`, process signals, process writes, Party lifecycle, audio APIs or PCM.
 
@@ -51,6 +53,19 @@ FUNC_STATUS_SYMBOL_MATCHES=...
 FUNC_STATUS_SYMBOL_CONFLICT=0
 ```
 
+The process-memory path also reports which read mechanism succeeded:
+
+```text
+PROC_MEM_READ_METHOD=pread
+```
+
+or, after an explicitly logged `pread()` failure:
+
+```text
+PROC_MEM_PREAD_FAIL n=... errno=...
+PROC_MEM_READ_METHOD=lseek_read
+```
+
 ## Safety invariants
 
 Expected audit markers:
@@ -61,9 +76,9 @@ PTRACE_USAGE=NONE
 HARDCODED_STATUS_ADDRESS=NONE
 ```
 
-The source must contain no actual ptrace request, no `/usr/local/lib/libX2.so`, no Party/Playback/PCM strings and no hardcoded legacy `_u1_Func_Status` address.
+The source contains no actual ptrace request, no `/usr/local/lib/libX2.so`, no Party/Playback/PCM strings and no hardcoded legacy `_u1_Func_Status` address.
 
-All target files are opened with `O_RDONLY`. `/proc/<pid>/mem` is read with one-byte `pread()` only.
+All target files are opened with `O_RDONLY`. `/proc/<pid>/mem` is accessed only by one-byte read operations. The fallback changes only the file position of the already-open read-only proc-mem descriptor; it does not write target memory.
 
 ## Physical history
 
@@ -76,7 +91,23 @@ GATE_A_V5_FAIL=SYMBOL_LOOKUP
 RC=12
 ```
 
-That first implementation scanned only `SHT_SYMTAB`. No `/proc/<pid>/mem` read occurred. The resolver was then corrected to inspect both ELF symbol-table types while preserving the same read-only safety boundary.
+That first implementation scanned only `SHT_SYMTAB`.
+
+The corrected resolver then physically proved on the accepted M16.R.0259 `bdpprog`:
+
+```text
+ELF_SYMTAB_SECTIONS=0
+ELF_DYNSYM_SECTIONS=1
+FUNC_STATUS_DYNSYM_MATCHES=1
+FUNC_STATUS_SYMBOL_MATCHES=1
+FUNC_STATUS_SYMBOL_CONFLICT=0
+FUNC_STATUS_SYMBOL=_u1_Func_Status
+FUNC_STATUS_ADDR=0x018e3823
+FUNC_STATUS_SYMBOL_SIZE=1
+FUNC_STATUS_MAP=018ce000-0299b000 rwxp
+```
+
+The final `pread()` then returned `errno=3` / `ESRCH`, so no FunctionStatus byte was accepted. The lseek/read fallback exists only to discriminate that proc-mem read-path behavior without introducing ptrace or writes.
 
 ## Acceptance
 
@@ -106,4 +137,4 @@ GATE_A_V5_READ_PASS
 
 TV=4 followed by AUDIO=9 closes Gate A for source gating.
 
-If `/proc/<pid>/mem` is denied by the old kernel, preserve the output and stop. Do not add `ptrace` as an automatic workaround.
+If both proc-mem read paths fail, preserve the output and stop. Do not add `ptrace` as an automatic workaround.
