@@ -122,3 +122,39 @@ AirPlay session owns AUDIO
 Manual user control remains authoritative. If the user deliberately leaves AUDIO while the AirPlay session is still alive, the backend must not repeatedly force AUDIO, and a later background-session disconnect must not tear the user away from that manually selected function merely to go HOME.
 
 The exact Sony-native HOME transition mechanism remains to be reversed and physically validated. No HOME function number or synthetic remote-key path is accepted by assumption.
+
+## D-015 — receiver behavior must be frozen before M16.R.0261 is product-complete
+
+**Status:** ACCEPTED PROCESS REQUIREMENT
+
+The project must not wait until the final AirPlay firmware is installed to decide routine receiver behavior such as pause handling, manual source override, reconnect, volume or standby policy.
+
+Before M16.R.0261 can be declared product-complete, the receiver-policy matrix in:
+
+```text
+docs/worklog/2026-09-14-airplay-product-behavior-research.md
+```
+
+must be reviewed, implemented where in scope and physically validated where behavior is externally visible.
+
+Already accepted invariants remain:
+
+```text
+real playback activation -> AUDIO(9)
+normal end while AirPlay owns AUDIO -> HOME
+manual source choice -> user wins
+Sony SOUND EFFECT remains authoritative
+```
+
+Cross-device research establishes the following engineering direction pending per-item implementation proof:
+
+```text
+mere discovery/pre-connect must not steal source
+pause/seek/track gaps must not bounce AUDIO/HOME
+manual source override should end/drop active AirPlay playback when practical
+only the session that still owns AUDIO may send Frank HOME
+quick reconnect/session replacement should not flash HOME between sessions
+volume/mute, standby/wake, metadata and remote-control behavior must be explicit rather than accidental
+```
+
+Standby/wake is not promised until Frank's actual standby network/runtime behavior is proved. AirPlay 2 multiroom remains a later protocol phase.
