@@ -1,0 +1,19 @@
+[PASS] accepted 0259 input hash exact
+[PASS] clean-room package rebuild A == B byte-for-byte
+[PASS] ZIP member order, member hashes and stable metadata
+[PASS] Sony BIN/ID version, size and XOR-u64 (main + MB)
+[PASS] Sony envelope diff confined to version/checksum/new 4.bin
+[PASS] PIT/BIT metadata frozen; only BIT17 payload + inner XOR changed
+[PASS] kernel BIT14 byte-identical to accepted 0259
+[PASS] inner 4.bin XOR valid
+[PASS] SquashFS semantic diff only /usr/local/bin/bdpprog
+[PASS] embedded candidate bdpprog exact; bdpdrv + franktel preserved
+[PASS] accepted 0259 root-telnet and CLI direct-TX patches preserved
+[PASS] bdpprog diff confined to approved 0260 footprints
+[PASS] whoami + omni records: only class 7->5; handler/name pointers preserved
+[PASS] omni handler: right0->right5 preserved; right5 skips x_cli_passwd(6) with MOV r0,#0
+[PASS] ACL truth table 8x8: only right0 gains classes 4/5/6
+[PASS] class5 whoami/omni reachable only in right0 and right5; reachable omni toggle is 5->0 and 0->5
+[PASS] usb_print live path: fd>=0 strlen/write; fd<0 -> SerPrintStr; literals + next function preserved
+[PASS] new final vs superseded 0260 candidate: only 4-byte x_cli_passwd(6) call changed
+[PASS] ALL M16.R.0260 FINAL INDEPENDENT OFFLINE AUDIT CHECKS

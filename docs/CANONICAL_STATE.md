@@ -1,22 +1,17 @@
 # Frank — canonical current state
 
-**Canonical scope:** current ChatGPT-led FrankenSony engineering process.  
-**Device:** Sony BDV-E2100 “Frank”.  
-**Installed physical firmware:** **M16.R.0259 reset-proof baseline**.  
-**Direct-root telnet TCP/23:** **PHYSICAL PASS**.  
-**Quiet global UART:** **PHYSICAL PASS**.  
-**Sony service CLI via Ctrl+C/password/Command>:** **PHYSICAL PASS**.  
-**True AC cold boot:** **PHYSICAL PASS**.  
-**True Sony Factory Init survival:** **PHYSICAL PASS**.  
-**AirPlay FunctionStatus Gate A v5:** **PHYSICAL PASS / CLOSED**.  
-**Gate B:** **INTENTIONALLY PAUSED**.  
-**Active project gate:** **M16.R.0260 offline build/audit — selective `usb_print` + deliberate FRANK_OMNI**.
+**Date:** 2026-09-14  
+**Device:** Sony BDV-E2100 “Frank”  
+**Installed physical firmware:** **M16.R.0259 reset-proof baseline — PHYSICAL PASS**  
+**M16.R.0260 final artifact:** **OFFLINE BUILD PASS / CLEAN-ROOM PASS / INDEPENDENT AUDIT PASS**  
+**Active gate:** **M16.R.0260 physical acceptance**  
+**Gate A v5:** **PHYSICAL PASS / CLOSED**  
+**Gate B:** **INTENTIONALLY PAUSED until 0260 physical acceptance**  
+**Gate C:** **BLOCKED**
 
-> **Restart point:** read this file, then `docs/worklog/2026-09-14-cli-access-rights-usb-print-frank-omni-0260-design.md`. The 0259 baseline and Gate A are CLOSED. Gate B is paused by design until 0260 is accepted. Do not reopen raw MTD repair, whole fast-init restore, r4 `aw2s_*` suppression, IFCON key-debug, old XIF standalone emulation, or `/proc/<pid>/mem` FunctionStatus reads unless contradictory physical evidence appears.
+> Restart from `docs/worklog/2026-09-14-m16r0260-final-offline-pass.md`. Do not reopen 0259, fast-init repair, UART recovery, old XIF emulation, process-memory observation or dynamic OMNI password work unless contradictory physical evidence appears.
 
-## 1. Canonical physical baseline — M16.R.0259
-
-Final accepted updater:
+## 1. Accepted physical baseline — M16.R.0259
 
 ```text
 UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
@@ -25,215 +20,111 @@ SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 MD5     497963adfac1c4645fc41dabe97c3a4f
 ```
 
-Physical acceptance:
+Accepted properties:
 
 ```text
-normal Sony update installation      PASS
-normal boot                          PASS
-true AC cold boot                    PASS
-true Sony Factory Init               PASS
-post-reset first boot                PASS
-post-reset final AC cold boot        PASS
-quiet normal UART                    PASS
-direct-root telnet                   PASS
-Ctrl+C service CLI                   PASS
-bp2012somt80 authentication          PASS
-visible Command>                     PASS
-visible service-command responses    PASS
-former global menu/UI/kernel flood   ABSENT
-manual NMS repair after reset        NOT REQUIRED
+persistent direct-root telnet TCP/23        PASS
+quiet global UART                           PASS
+Sony service CLI Ctrl+C/password/Command>   PASS
+true AC cold boot                           PASS
+true Sony Factory Init survival             PASS
 ```
 
-This remains the production foundation for all subsequent FrankenSony work.
-
-## 2. Persistent root and service-access architecture
-
-Persistent root hook:
+Accepted 0259 identities:
 
 ```text
-bdpprog command slot -> /bin/franktel &
-/bin/franktel -> /usr/sbin/telnetd -l /bin/sh
-TCP/23 -> direct root #
+bdpprog SHA256 0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
+rootfs  SHA256 fb5e35ade626f51cb1f3dfeabdd1cf8c642cf346ab26d1038e3295ea4745fb08
+4.bin   SHA256 50ce9d3113f3d8fe6761168dfb938e3e5d8c9f9cdec3b7f107f4bc42dd24fbe9
+kernel  SHA256 1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
 ```
 
-Persistent service-CLI TX patch in final `bdpprog`:
+Persistent CLI-TX patch remains:
 
 ```text
-cli_boot_print_str @ VA 0x00F668F8
-file offset 0x00F5E90C
+bdpprog file 0x00F5E90C
 01 00 00 0A -> 00 00 A0 E1
-```
-
-Effect:
-
-```text
 cli_boot_print_str -> SerPrintStr -> /dev/drv_uart2
 ```
 
-Final accepted 0259 `bdpprog`:
+Reset-proof kernel policy remains:
 
 ```text
-size    25,946,932
-SHA256  0a94df8e0bb68fed95d816e39ce89b5b38b4dab2d0ff83a790f9f7ca446d0503
-MD5     362dd6cac3be66fbc9d06616576a7846
+VA 0xC0008734  ANDS r2,r3,#1 -> MOVS r2,#1   => global log forced OFF
+VA 0xC000875C  TST  r3,#2   -> TST  r3,#0   => service CLI RX forced ON
 ```
 
-Reset-proof kernel policy:
+## 2. M16.R.0260 FINAL artifact
 
 ```text
-VA 0xC0008734
-ANDS r2,r3,#1 -> MOVS r2,#1
-=> force global log disabled path
-
-VA 0xC000875C
-TST r3,#2 -> TST r3,#0
-=> force service CLI input enabled path
+UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
+size    107,024,610
+SHA256  0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
+MD5     4a7a0a9f16bc0bc4a96713ec617df774
 ```
 
-Final kernel SHA256:
+Final component identities:
 
 ```text
-1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
+bdpprog size   25,946,932
+bdpprog SHA256 967560d2bc7d64d716db5870141e1e13657b58c4fee623f4e7469cadab80373c
+bdpprog MD5    1fa9c88a494d0f7b4a306ed10ec7ae76
+
+rootfs size    77,791,232
+rootfs SHA256  d59996ea49323b9210e3b0429b140c19383839d2efcbba6373626cf65f9edbed
+
+4.bin size     80,972,848
+4.bin SHA256   cb360802134dfaefaffddf2399675490c64e4eb14e6af08e8f4b83ab212bfc85
+inner XOR-u32  0x67a924b1
 ```
 
-Final rootfs SHA256:
+Updater members:
 
 ```text
-fb5e35ade626f51cb1f3dfeabdd1cf8c642cf346ab26d1038e3295ea4745fb08
+1f3da9152baa4c5df1736f8c6ebd8531e2625290dc79cb1b6c959a07cb8b5f84  UPDATE/MSB16-FW.BIN    82810144
+c6de0e942cb1ee5801cd915317b6d08e67e11541b9e2af0c24a14b5f41369d47  UPDATE/MSB16-FW.ID     160
+50c8bde6be328d5ec907fbddb6ca712f7dbb9ecd620a31b46f2186c918aaac07  UPDATE/MSB16-FW_MB.BIN 26424128
+c72fa46c9b80309c1e39f55235ea9e95a1d80aeef260885c8d002e9e3e2efc13  UPDATE/MSB16-FW_MB.ID  160
+main XOR-u64 0xa9c6daa39637dc12
+MB XOR-u64   0xfbe68d5997ae0de3
 ```
 
-Final MediaTek `4.bin` SHA256:
+Decoded versions in main BIN/ID and MB BIN/ID are all `M16.R.0260`.
+
+## 3. Final CLI architecture
+
+Normal state:
 
 ```text
-50ce9d3113f3d8fe6761168dfb938e3e5d8c9f9cdec3b7f107f4bc42dd24fbe9
+Ctrl+C
+Password: bp2012somt80
+right5 / boot
 ```
 
-Superseded older 0259 package — **DO NOT FLASH**:
+Selective output:
 
 ```text
-SHA256 804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
+cli_boot_print_str -> SerPrintStr
+usb_print fd>=0    -> original write(fd,buffer,len)
+usb_print fd<0     -> SerPrintStr(buffer)
+d_diag_printf      -> remains normally quiet
 ```
 
-## 3. Gate A v5 — PHYSICAL PASS / CLOSED
+`usb_print` replacement stays within the original function footprint; original literals at VA `0x00F66524/0x00F66528` and next function at `0x00F6652C` remain untouched.
 
-The earlier independent `libX2.so` path was investigated through Gate A v1-v4 and physically reached the first complex Sony host-runtime dependency:
+For diagnostic output that still uses `d_diag_printf`:
 
 ```text
-sRM_GetGlobalUniqueMsgGrpName
+log_stop
+<command>
+log_stop_fn
 ```
 
-Conclusion:
+The former global UART flood remains disabled.
 
-```text
-standalone libX2 process equivalence to initialized bdpprog = DISPROVED
-```
+## 4. FRANK_OMNI final model
 
-Do not emulate `sRM`/`sMsg` or extend that shim.
-
-Gate A v5 then identified the native source guard:
-
-```text
-registry numeric ID  95 (0x5f)
-Sony item name        FUNCTION_OF_SYSCON
-getter                info_function_of_syscon_get() @ 0x0057DF64
-```
-
-Physical observations on accepted 0259:
-
-```text
-TV selected manually     -> FUNCTION_OF_SYSCON 0x04 -> PASS
-AUDIO selected manually  -> FUNCTION_OF_SYSCON 0x09 -> PASS
-```
-
-Therefore:
-
-```text
-TV    = FunctionStatus 4
-AUDIO = FunctionStatus 9
-```
-
-External process-memory observation is CLOSED because both `pread(/proc/<pid>/mem)` and `lseek()+read(/proc/<pid>/mem)` returned `ESRCH` on the vendor kernel. Do not escalate to ptrace, `/dev/mem`, injection or process writes merely to observe FunctionStatus.
-
-Primary acceptance record:
-
-```text
-docs/worklog/2026-09-14-gateA-v5-physical-pass.md
-```
-
-## 4. AirPlay product invariant — preserved, sequencing changed
-
-AirPlay Classic transport/Shairport Sync 5.5.1 is already runtime/physical PASS. Native 44.1 kHz is solved.
-
-Accepted product target remains:
-
-```text
-AirPlay/Shairport PCM
- -> Sony PB_MEDIA_AUDIO_PARTY = 29
- -> AudioIn PARTY
- -> CFA/MPC
- -> Sony DSP / SOUND EFFECT
- -> speakers
-```
-
-Source policy remains:
-
-```text
-TV    = FunctionStatus 4
-AUDIO = FunctionStatus 9
-```
-
-AirPlay belongs exclusively to the user-selected **AUDIO** source. There is no automatic source switching. While another source is selected, AirPlay may remain network-connected but must not become audible through PARTY.
-
-The product must preserve Sony's native `SOUND EFFECT` authority:
-
-```text
-SOUND MODE
-DOLBY PRO LOGIC
-DTS NEO:6 MUSIC
-DTS NEO:6 CINEMA
-2ch STEREO
-OFF
-```
-
-No late EffectSound/AudMix injection is accepted as the product route.
-
-Gate B is not cancelled. It is deliberately paused while the CLI-access optimization is built and accepted as 0260. AirPlay package work resumes under M16.R.0261.
-
-## 5. Native PARTY architecture — accepted static target
-
-Static reverse proves:
-
-```text
-PB_MEDIA_AUDIO_IN    = 25
-PB_MEDIA_AUDIO_USB   = 28
-PB_MEDIA_AUDIO_PARTY = 29
-```
-
-PARTY enters the common AudioIn playback path and is configured as:
-
-```text
-codec        LPCM
-channel      stereo
-sample size  16 bit
-sample rate  native PARTY frequency
-frame size   4 bytes = S16 L + S16 R
-```
-
-Native PARTY sample-rate enum:
-
-```text
-0 = 32000
-1 = 44100
-2 = 48000
-```
-
-Classic AirPlay maps naturally to `1 = 44100`.
-
-PARTY deliberately skips physical input switching but still enters the common Sony playback/SOUND EFFECT path. This remains the accepted ingress architecture for the later AirPlay gates.
-
-## 6. Correct native Sony access-right model
-
-The right-name pointer table at VA `0x016EE308` resolves to:
+Native right names:
 
 ```text
 0 supervisor
@@ -246,235 +137,123 @@ The right-name pointer table at VA `0x016EE308` resolves to:
 7 driver
 ```
 
-The decisive parser ACL is `_search_tbl()` around VA `0x00F7EC50`.
-
-Stock execution matrix:
-
-| Current right | Accepted command classes |
-|---:|---|
-| 0 supervisor | 0, 1, 2, 3, 7 |
-| 1 admin | 1, 2, 3, 7 |
-| 2 guest | 2, 3, 7 |
-| 3 factory | 3, 7 |
-| 4 diag | 4 only |
-| 5 boot | 5 only |
-| 6 cec | 6, 7 |
-| 7 driver | 7 only |
-
-No stock Sony right covers all classes 0..7. The accepted fixed login `bp2012somt80` is native **right 5 / boot**.
-
-Native right-changing commands include:
+Final operator model:
 
 ```text
-whoami   class 7 -> prints current right name
-suadmin  class 7 -> x_cli_passwd(5) -> right 1
-sumtk    class 7 -> x_cli_passwd(6) -> right 0
+right5 / boot --omni--> right0 / FRANK_OMNI
+right0 / FRANK_OMNI --omni--> right5 / boot
 ```
 
-Stock `sumtk` rejects current rights 4, 5 and 6, so a normal right-5 session cannot use it without the approved 0260 changes.
+No second password, timestamp challenge or host calculator is used.
 
-`x_cli_sup_parser()` temporarily sets right 0 only; because stock right 0 still excludes classes 4/5/6, it is not OMNI.
-
-## 7. Active M16.R.0260 design
-
-M16.R.0260 is reassigned from AirPlay to two tightly bounded CLI improvements:
+The final direct-elevation instruction is:
 
 ```text
-A. make Sony CLI usb_print() selectively persistent without re-enabling global diagnostics
-B. add an explicit temporary FRANK_OMNI mode covering command classes 0..7
+handler VA        0x00F7DB74
+bdpprog file off  0x00F75B74
+old               F3 AD FF EB   ; BL x_cli_passwd(6)
+final             00 00 A0 E3   ; MOV r0,#0
 ```
 
-Normal operation must remain:
+The existing Sony success path then executes `SUBS r4,r0,#0`, stores right0 and prints through `usb_print`. The right0 downgrade path remains unchanged.
+
+Other 0260 patches remain the approved design:
 
 ```text
-Ctrl+C -> native Sony authentication
-bp2012somt80 -> native right 5 / boot
-quiet global UART
-root telnet unchanged
+whoami class 7 -> 5
+sumtk class 7 -> 5
+"sumtk\0" -> "omni\0\0"
+right5 rejection disabled in omni handler
+right0 same-right case -> immediate right5 downgrade
+right0 ACL -> command classes 0..7
+"supervisor\0" -> "FRANK_OMNI\0"
 ```
 
-### 7.1 Selective `usb_print`
+ACL audit: only stock right0/class4, right0/class5 and right0/class6 change from false to true. Rights1..7 retain stock semantics except that the reclassified class5 `whoami`/`omni` are reachable in right5; under the patched matrix class5 is reachable only from right0 and right5.
 
-`usb_print @ 0x00F664B8` uses global CLI fd `0x018C7A3C`.
+FRANK_OMNI is RAM/session-only and is never the boot default.
 
-Stock behavior:
+## 5. Offline gate — CLOSED / PASS
 
 ```text
-fd >= 0:
-  x_vsnprintf -> existing 4096-byte buffer @ 0x01B85FA4 -> write(fd,...)
-
-fd < 0:
-  vdbg_printf(0, fmt, va_list)
+accepted 0259 package hash exact                      PASS
+clean-room rootfs A/B byte-for-byte                  PASS
+clean-room 4.bin A/B byte-for-byte                   PASS
+clean-room package A/B byte-for-byte                 PASS
+ZIP order/member hashes/stable metadata              PASS
+Sony BIN/ID version, size, XOR-u64                   PASS
+Sony envelope diff confinement                       PASS
+PIT/BIT metadata frozen                              PASS
+kernel BIT14 byte-identical to accepted 0259         PASS
+inner 4.bin XOR                                      PASS
+SquashFS semantic diff only /usr/local/bin/bdpprog   PASS
+bdpdrv + franktel preserved                          PASS
+0259 root/CLI direct-TX patches preserved            PASS
+bdpprog diff confined to approved footprints         PASS
+whoami/omni records exact                            PASS
+right0->right5 toggle preserved                      PASS
+right5 direct elevation/no x_cli_passwd(6)           PASS
+ACL 8x8 truth table                                  PASS
+usb_print live-path semantics                        PASS
+final vs superseded 0260: only 4-byte OMNI call      PASS
+independent offline audit                            PASS
 ```
 
-Accepted 0259 suppresses that global debug fallback, while dedicated `cli_boot_print_str -> SerPrintStr -> /dev/drv_uart2` remains visible.
+Therefore the exact final package SHA256 `0550df45...5342` is **AUTHORIZED FOR PHYSICAL ACCEPTANCE TESTING**.
 
-Approved 0260 behavior:
+Superseded candidate:
 
 ```text
-always format into the existing 4096-byte CLI buffer
-
-fd >= 0:
-  preserve write(fd, buffer, strlen(buffer))
-
-fd < 0:
-  SerPrintStr(buffer)
+SHA256 36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
+DO NOT FLASH
 ```
 
-The replacement must fit entirely inside the original `usb_print` footprint:
+## 6. Required physical acceptance — next action
+
+Use the established normal Sony updater path with the exact final package. Then perform only:
 
 ```text
-VA 0x00F664B8 .. 0x00F6652B
-size 0x74 = 116 bytes
+1. normal boot; global UART flood remains absent
+2. root telnet TCP/23 PASS
+3. serial Ctrl+C
+4. Password: bp2012somt80
+5. whoami -> boot
+6. omni -> immediate elevation; no second password/challenge
+7. whoami -> FRANK_OMNI
+8. omni -> immediate downgrade
+9. whoami -> boot
+10. optional log_stop -> diagnostic read -> log_stop_fn check
 ```
 
-A proof-of-fit body was previously assembled at 92 bytes and can reuse the original literals at:
+Do **not** run PARTY/PCM during this acceptance. First record 0260 physical acceptance, then resume Gate B in Chat 09.
+
+Until that physical sequence passes, installed/canonical physical baseline remains 0259.
+
+## 7. Gate A / AirPlay continuation
+
+Gate A is closed:
 
 ```text
-0x00F66524 -> 0x018C7A3C
-0x00F66528 -> 0x01B85FA4
+registry ID 95 = FUNCTION_OF_SYSCON
+TV    = 4
+AUDIO = 9
 ```
 
-The following function at `0x00F6652C` must remain byte-identical. `d_diag_printf` remains separate and must not be globally enabled.
-
-### 7.2 Deliberate FRANK_OMNI
-
-Approved model:
+Accepted future audio target remains:
 
 ```text
-normal session:
-  bp2012somt80 -> right 5 / boot
-
-explicit operator action:
-  omni
-  -> native x_cli_passwd(6) dynamic challenge
-  -> right 0
-  -> Frank ACL makes right 0 universal
-
-explicit operator action again:
-  omni
-  -> right 5 / boot
+AirPlay/Shairport PCM
+ -> PB_MEDIA_AUDIO_PARTY = 29
+ -> AudioIn PARTY
+ -> CFA/MPC
+ -> Sony DSP / SOUND EFFECT
+ -> speakers
 ```
 
-FRANK_OMNI is RAM/session-only. It is not a boot default and introduces no fast-init/NAND state.
-
-Approved patch intent:
+After 0260 physical acceptance:
 
 ```text
-sumtk record class: 7 -> 5
-sumtk string:       sumtk -> omni
-right-5 reject in sumtk handler: disabled
-right-0 same-right case: repurposed as immediate downgrade to right 5
-right-0 ACL: classes 0..7
-supervisor string:  supervisor -> FRANK_OMNI
+Gate B -> resume PARTY lifecycle under AUDIO(9), zero PCM
+Gate C -> first controlled native PCM
+M16.R.0261 -> expected AirPlay integration package after Gate B/C
 ```
-
-Rights 1/2/3/4/5/6/7 retain their stock class semantics except for the single intentionally reclassified `omni` command.
-
-## 8. Dynamic password index 6
-
-`x_cli_passwd(6)` captures UTC once, prints:
-
-```text
-%02d/%02d/%04d %02d:%02d:%02d *
-Password:
-```
-
-and computes the expected response from that captured timestamp before waiting for input. There is no seconds-race after the challenge is displayed.
-
-Password value formula:
-
-```text
-0x40000000
-| (month  % 10)
-| ((day   % 10) << 4)
-| (((year / 100) % 10) << 8)
-| ((year  % 10) << 12)
-| ((hour   % 10) << 16)
-| ((minute % 10) << 20)
-| ((second % 10) << 24)
-```
-
-The entered response must begin with `~`; Sony `cli_decrypt_cmd()` transforms the supplied ciphertext before the result is parsed as base-16.
-
-The production host helper must be generated from the accepted 0259 reverse, round-trip tested and independently audited before any physical use.
-
-## 9. Active offline gate — mandatory before any 0260 flash
-
-The 0260 build must start from the **accepted 0259 package and accepted 0259 `bdpprog`**, never from the official 0257 binary.
-
-Required checks:
-
-```text
-accepted 0259 input hash exact                         PASS
-candidate preimages revalidated on accepted 0259      PASS
-kernel payload byte-identical to accepted 0259        PASS
-rootfs semantic diff only /usr/local/bin/bdpprog      PASS
-existing 0259 telnet + CLI-TX patches preserved       PASS
-usb_print replacement stays inside original footprint PASS
-next function at VA 0x00F6652C unchanged              PASS
-USB fd>=0 semantics preserved                         PASS
-usb_print fd<0 -> SerPrintStr                          PASS
-sumtk/omni record preimage exact                       PASS
-right-5 reject instruction preimage exact             PASS
-right-0 toggle edits exact                             PASS
-ACL 8-instruction preimage/replacement exact           PASS
-ACL truth-table all 8x8 combinations                  PASS
-FRANK_OMNI/sumtk string replacements exact             PASS
-password-6 calculator static formula test              PASS
-Sony ~cipher helper round-trip tests                   PASS
-Sony updater BIN/ID/version/checksums                  PASS
-clean-room rebuild byte-for-byte                       PASS
-independent audit of produced artifact                 PASS
-```
-
-Until every item passes:
-
-```text
-0260 OFFLINE ONLY
-FLASH NOT AUTHORIZED
-```
-
-## 10. Gate B / Gate C state
-
-```text
-Gate A -> PHYSICAL PASS / CLOSED
-Gate B -> INTENTIONALLY PAUSED
-Gate C -> BLOCKED
-```
-
-After 0260 physical acceptance, resume Gate B exactly where it was paused:
-
-```text
-AUDIO(9) guard
- -> PARTY 44.1 kHz configuration
- -> start native PARTY lifecycle
- -> verify state
- -> verify source still AUDIO(9)
- -> stop PARTY
- -> verify clean stop
- -> verify source still AUDIO(9)
-```
-
-Preferred host-context control surface remains the native Sony `bdpprog` playback CLI. Gate B contains zero PCM. Gate C remains the first controlled native PCM gate.
-
-## 11. Version policy
-
-```text
-M16.R.0258 -> clean-root development baseline
-M16.R.0259 -> accepted reset-proof root + quiet Sony CLI baseline
-M16.R.0260 -> selective usb_print + deliberate FRANK_OMNI
-M16.R.0261 -> next expected AirPlay integration package after Gate B/C
-```
-
-## 12. Restart rule
-
-Read in order:
-
-```text
-README.md
-docs/CANONICAL_STATE.md
-docs/worklog/2026-09-14-cli-access-rights-usb-print-frank-omni-0260-design.md
-```
-
-Then continue the 0260 offline gate. Do not flash anything until the complete offline PASS and independent audit are recorded. Do not resume Gate B until 0260 acceptance closes the deliberate pause.
