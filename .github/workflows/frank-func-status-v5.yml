@@ -62,6 +62,8 @@ jobs:
           strings frank_func_status_mem | grep -F 'ELF_SYMTAB_SECTIONS='
           strings frank_func_status_mem | grep -F 'ELF_DYNSYM_SECTIONS='
           strings frank_func_status_mem | grep -F 'FUNC_STATUS_SYMBOL_CONFLICT='
+          strings frank_func_status_mem | grep -F 'PROC_MEM_PREAD_FAIL'
+          strings frank_func_status_mem | grep -F 'PROC_MEM_READ_METHOD=lseek_read'
 
           # Compile-time/source safety: reject actual write/ptrace capability,
           # but allow the literal audit marker PTRACE_USAGE=NONE.
@@ -78,7 +80,9 @@ jobs:
             exit 1
           fi
           grep -Fq 'open(mem_path, O_RDONLY)' frank_func_status_mem.c
-          grep -Fq 'pread(mem_fd, &value, 1, (off_t)addr)' frank_func_status_mem.c
+          grep -Fq 'pread(fd, value, 1, (off_t)addr)' frank_func_status_mem.c
+          grep -Fq 'lseek(fd, (off_t)addr, SEEK_SET)' frank_func_status_mem.c
+          grep -Fq 'n = read(fd, value, 1)' frank_func_status_mem.c
           grep -Fq 'strcmp(name, TARGET_SYMBOL)' frank_func_status_mem.c
           grep -Fq 'sym.st_value' frank_func_status_mem.c
           grep -Fq 'SHT_SYMTAB' frank_func_status_mem.c
