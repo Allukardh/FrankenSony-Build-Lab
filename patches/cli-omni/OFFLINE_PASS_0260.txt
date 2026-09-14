@@ -1,19 +1,16 @@
-[PASS] accepted 0259 input hash exact
-[PASS] clean-room package rebuild A == B byte-for-byte
-[PASS] ZIP member order, member hashes and stable metadata
-[PASS] Sony BIN/ID version, size and XOR-u64 (main + MB)
-[PASS] Sony envelope diff confined to version/checksum/new 4.bin
-[PASS] PIT/BIT metadata frozen; only BIT17 payload + inner XOR changed
+[PASS] accepted 0259 + physical-fail 0260 identities exact
+[PASS] corrected 0260 clean-room package A == B byte-for-byte
+[PASS] ZIP members/order/hashes exact
+[PASS] Sony BIN/ID remains M16.R.0260; size/XOR exact
+[PASS] same-version 0260 replacement envelope confined to corrected main payload/checksum
+[PASS] PIT/BIT metadata frozen
 [PASS] kernel BIT14 byte-identical to accepted 0259
-[PASS] inner 4.bin XOR valid
-[PASS] SquashFS semantic diff only /usr/local/bin/bdpprog
-[PASS] embedded candidate bdpprog exact; bdpdrv + franktel preserved
-[PASS] accepted 0259 root-telnet and CLI direct-TX patches preserved
-[PASS] bdpprog diff confined to approved 0260 footprints
-[PASS] whoami + omni records: only class 7->5; handler/name pointers preserved
-[PASS] omni handler: right0->right5 preserved; right5 skips x_cli_passwd(6) with MOV r0,#0
-[PASS] ACL truth table 8x8: only right0 gains classes 4/5/6
-[PASS] class5 whoami/omni reachable only in right0 and right5; reachable omni toggle is 5->0 and 0->5
-[PASS] usb_print live path: fd>=0 strlen/write; fd<0 -> SerPrintStr; literals + next function preserved
-[PASS] new final vs superseded 0260 candidate: only 4-byte x_cli_passwd(6) call changed
-[PASS] ALL M16.R.0260 FINAL INDEPENDENT OFFLINE AUDIT CHECKS
+[PASS] rootfs semantic diff only /usr/local/bin/bdpprog; all embedded identities exact
+[PASS] corrected 0260 vs physical-fail 0260 differs only missing early ACL block
+[PASS] 0259 -> corrected 0260 bdpprog diff confined to approved footprints
+[PASS] both early and late right0-universal ACL blocks exact
+[PASS] ACL truth table 8x8 verified for BOTH search paths; only right0 gains classes4/5/6
+[PASS] OMNI immediate elevate/downgrade + whoami/omni class5 exact
+[PASS] 0259 root/telnet/direct CLI-TX preserved
+[PASS] selective usb_print + next function unchanged from tested 0260
+[PASS] ALL M16.R.0260 CORRECTIVE INDEPENDENT OFFLINE AUDIT CHECKS
