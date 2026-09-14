@@ -5,10 +5,11 @@
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
 **Gate A v5:** **PHYSICAL PASS / CLOSED**  
-**Gate B:** **READY / NEXT**  
-**Gate C:** **BLOCKED until Gate B passes**
+**Gate B1:** **READY / NEXT — PARTY lifecycle, zero PCM**  
+**Gate B2:** **PENDING — automatic source-control to AUDIO(9), zero PCM**  
+**Gate C:** **BLOCKED until Gate B1/B2 pass**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -138,7 +139,7 @@ SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 
 0259 remains the historical accepted reset-proof baseline that established persistent root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival. Its kernel policy and direct CLI-TX architecture are preserved in accepted 0260.
 
-## 6. AirPlay continuation
+## 6. AirPlay accepted architecture and source policy
 
 Gate A remains CLOSED/PASS:
 
@@ -159,10 +160,60 @@ AirPlay/Shairport PCM
  -> speakers
 ```
 
-Gate B is now **READY / NEXT** and resumes exactly where paused:
+The historical manual-only source rule is superseded. Accepted product behavior is now:
 
 ```text
-AUDIO(9) guard
+AirPlay playback/session activation
+ -> automatically select Sony AUDIO function
+ -> require FunctionStatus = 9
+ -> enable/start PARTY audio path
+```
+
+The automatic switch should use a Sony-native control-plane path rather than synthetic key/UI injection when possible.
+
+Recommended but not yet finally accepted: remember the pre-AirPlay function and restore it on normal AirPlay end only if the user has not manually overridden source selection during the session. A deliberate manual source change should win over automation.
+
+Wake-from-standby remains separate future scope.
+
+Primary policy record:
+
+```text
+docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md
+```
+
+## 7. Active Gate B split
+
+### Gate B1 — PARTY lifecycle/source stability, zero PCM
+
+B1 is **READY / NEXT**. The accepted 0260 FRANK_OMNI baseline removes the previous access-0 blocker.
+
+The Sony CLI is hierarchical. Before executing PARTY lifecycle, close one final read-only tree-visibility preflight:
+
+```text
+Ctrl+C
+Password: bp2012somt80
+omni
+whoami
+ls
+cd playback
+ls
+cd party
+ls
+```
+
+Expected:
+
+```text
+whoami -> FRANK_OMNI
+playback visible
+party visible
+get_party_state / party_set_sample_rate / party_listener_start / party_stop visible
+```
+
+After that, B1 remains deliberately isolated:
+
+```text
+AUDIO selected manually
  -> PARTY 44.1 kHz configuration
  -> start native PARTY lifecycle
  -> verify state/source
@@ -170,12 +221,57 @@ AUDIO(9) guard
  -> verify clean stop/source
 ```
 
-Gate B contains zero PCM. Gate C is the first controlled native PCM gate.
+No PCM belongs in B1.
 
-## 7. Version policy
+### Gate B2 — automatic source-control, zero PCM
+
+After B1 passes, validate the new product rule independently from PARTY data.
+
+Static Sony CLI candidate:
+
+```text
+func_switch
+alias    func
+help     function_switch [type]
+access   2
+handler  0x006CAEB8
+```
+
+Handler semantics:
+
+```text
+argv[1] -> a_atoi() -> d_ifcon_set_target_function(value)
+```
+
+Independent diagnostic code cross-validates target value `9` for AUDIO, but physical proof that the command performs the complete user-visible transition is still required.
+
+B2 target:
+
+```text
+start from non-AUDIO function
+ -> invoke audited Sony-native source switch
+ -> require FUNCTION_OF_SYSCON -> 0x09
+ -> validate no source-selection fight / manual override semantics
+```
+
+No PCM belongs in B2.
+
+## 8. Gate C — blocked
+
+Only after Gate B1 and Gate B2 pass may the project feed the first short controlled native PCM stream:
+
+```text
+LPCM stereo
+16 bit
+44.1 kHz
+```
+
+Gate C must verify native source isolation, correct speed/pitch, clean stop/flush, no stale audio, Sony `SOUND EFFECT` behavior and the accepted automatic AUDIO activation semantics.
+
+## 9. Version policy
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
 M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
-M16.R.0261 -> reserved for AirPlay integration after Gate B/C
+M16.R.0261 -> reserved for AirPlay integration after Gate B1/B2/C
 ```
