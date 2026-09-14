@@ -96,7 +96,9 @@ static int find_symbol_value(int fd, unsigned long *value_out, unsigned long *si
     Elf32_Shdr *sh = NULL;
     size_t shbytes;
     unsigned i;
-    int found = 0;
+    int symtab_sections = 0, dynsym_sections = 0;
+    int symtab_matches = 0, dynsym_matches = 0, total_matches = 0;
+    int conflict = 0, have_candidate = 0;
     unsigned long value = 0, size = 0;
 
     if (read_exact_at(fd, &eh, sizeof(eh), 0) != 0) return -1;
@@ -123,28 +125,55 @@ static int find_symbol_value(int fd, unsigned long *value_out, unsigned long *si
         const Elf32_Shdr *symsec = &sh[i];
         const Elf32_Shdr *strsec;
         unsigned count, j;
-        if (symsec->sh_type != SHT_SYMTAB) continue;
+        int is_symtab = (symsec->sh_type == SHT_SYMTAB);
+        int is_dynsym = (symsec->sh_type == SHT_DYNSYM);
+
+        if (!is_symtab && !is_dynsym) continue;
+        if (is_symtab) ++symtab_sections;
+        if (is_dynsym) ++dynsym_sections;
         if (symsec->sh_entsize != sizeof(Elf32_Sym) || symsec->sh_link >= eh.e_shnum) continue;
         strsec = &sh[symsec->sh_link];
         if (strsec->sh_type != SHT_STRTAB) continue;
+
         count = symsec->sh_size / sizeof(Elf32_Sym);
         for (j = 0; j < count; ++j) {
             Elf32_Sym sym;
             char name[128];
             off_t off = (off_t)symsec->sh_offset + (off_t)j * sizeof(sym);
             if (read_exact_at(fd, &sym, sizeof(sym), off) != 0) continue;
-            if (sym.st_name == 0) continue;
+            if (sym.st_name == 0 || sym.st_shndx == SHN_UNDEF) continue;
             if (section_string(fd, strsec, sym.st_name, name, sizeof(name)) != 0) continue;
             if (strcmp(name, TARGET_SYMBOL) != 0) continue;
-            ++found;
-            value = (unsigned long)sym.st_value;
-            size = (unsigned long)sym.st_size;
+
+            ++total_matches;
+            if (is_symtab) ++symtab_matches;
+            if (is_dynsym) ++dynsym_matches;
+
+            if (!have_candidate) {
+                value = (unsigned long)sym.st_value;
+                size = (unsigned long)sym.st_size;
+                have_candidate = 1;
+            } else if (value != (unsigned long)sym.st_value ||
+                       size != (unsigned long)sym.st_size) {
+                conflict = 1;
+            }
         }
     }
     free(sh);
 
-    printf("FUNC_STATUS_SYMBOL_MATCHES=%d\n", found);
-    if (found != 1) return -1;
+    printf("ELF_SYMTAB_SECTIONS=%d\n", symtab_sections);
+    printf("ELF_DYNSYM_SECTIONS=%d\n", dynsym_sections);
+    printf("FUNC_STATUS_SYMTAB_MATCHES=%d\n", symtab_matches);
+    printf("FUNC_STATUS_DYNSYM_MATCHES=%d\n", dynsym_matches);
+    printf("FUNC_STATUS_SYMBOL_MATCHES=%d\n", total_matches);
+    printf("FUNC_STATUS_SYMBOL_CONFLICT=%d\n", conflict);
+
+    if (!have_candidate || conflict) return -1;
+    if (size != 1) {
+        printf("FUNC_STATUS_SYMBOL_SIZE_REJECTED=%lu\n", size);
+        return -1;
+    }
+
     *value_out = value;
     *size_out = size;
     return 0;
