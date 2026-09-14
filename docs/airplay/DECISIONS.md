@@ -56,31 +56,54 @@ The former `/usr/lib/libX2.so` path is superseded.
 
 ## D-009 — AirPlay source is AUDIO(9), never automatic TV/source switching
 
-**Status:** ACCEPTED
+**Status:** SUPERSEDED by D-013
 
-Firmware routing identifies TV=4 and AUDIO=9 for the relevant function state. AirPlay output is permitted only while the user has manually selected AUDIO. Connection state can exist in background; source selection remains user-controlled.
+Historical rule: AirPlay output was permitted only while the user manually selected AUDIO and the backend was forbidden from changing source automatically.
+
+This manual-only policy is no longer the product requirement.
 
 ## D-010 — physical tests are gated
 
 **Status:** ACCEPTED
 
-Order:
-
-1. Gate A: read-only XIF FunctionStatus.
-2. Gate B: PARTY lifecycle/source isolation; no PCM.
-3. Gate C: minimal PARTY PCM and SOUND EFFECT/speaker behavior.
-4. Only then integrate a production Shairport backend with delay/flush/lifecycle.
+Order is intentionally discriminant-driven. PARTY lifecycle, source-control switching and first PCM must remain separate physical gates until independently closed.
 
 Do not merge these into a convenience test.
 
 ## D-011 — old 0258/0259/0260 work is legacy, not canonical engineering
 
-**Status:** ACCEPTED
+**Status:** SUPERSEDED IN PART
 
-0260 is the currently installed starting environment, but modifications developed under the earlier DeepSeek/Cherry process will be audited/reimplemented later. They are not trusted merely because they are installed or once worked.
+Historical DeepSeek/Cherry implementations remain legacy and are not trusted merely because they once worked. The current ChatGPT-led M16.R.0259 and accepted corrected M16.R.0260 baselines are canonical because they were independently rebuilt, audited and physically accepted in the current process.
 
 ## D-012 — documentation is part of gate completion
 
 **Status:** ACCEPTED
 
 Every meaningful validation or refutation must update `docs/CANONICAL_STATE.md` and the relevant detailed evidence before moving to the next gate. This is what makes new-chat continuation possible without importing old transcripts.
+
+## D-013 — AirPlay activation automatically selects AUDIO(9)
+
+**Status:** ACCEPTED PRODUCT REQUIREMENT
+
+When a real AirPlay playback/session becomes active, Frank should automatically select the dedicated AirPlay function:
+
+```text
+AirPlay activation
+ -> request Sony AUDIO function
+ -> require FunctionStatus = 9
+ -> enable/start PARTY audio path
+```
+
+This deliberately mimics the comfortable behavior of a native AirPlay television: the user should not have to select AUDIO manually before using AirPlay.
+
+The automatic transition must use a Sony-native source-control path rather than a synthetic UI/key hack when possible.
+
+Gate discipline remains:
+
+1. Gate B1: PARTY lifecycle/source stability, zero PCM, initially with AUDIO selected manually to isolate PARTY behavior.
+2. Gate B2: native automatic source-control transition to AUDIO(9), zero PCM.
+3. Gate C: first controlled PARTY PCM using the accepted lifecycle and source-control behavior.
+4. Then production Shairport integration.
+
+Recommended but not yet accepted as final product behavior: remember the pre-AirPlay function and restore it when AirPlay ends only if the user has not manually changed source during the session. A deliberate manual source change should override automation rather than trigger a source-selection fight.
