@@ -157,6 +157,70 @@ Workflow audit update:
 3f667bf2ddf06e52702cd26ebe9da594353f9f2c
 ```
 
+README alignment:
+
+```text
+cde50725a3adc1b43967e7e9be31696adb55e577
+```
+
+### Fallback accepted build
+
+GitHub Actions:
+
+```text
+run       34792708663
+job       103819821756
+artifact  10328830693
+name      frank-func-status-v5-armv6
+status    SUCCESS
+```
+
+Artifact ZIP:
+
+```text
+size    263,420
+SHA256  5b95833e088c57541aca4085f958eed0339fb9d6732570ec0e6e73c61126e7ae
+```
+
+Probe ELF:
+
+```text
+name    frank_func_status_mem
+size    866,340
+SHA256  0e1d0494d6d33dda5873eb9d0a10a0b28a0724e88b7e4c390771422451742b68
+MD5     240719a282e0e7eae86c258bf6700fd3
+```
+
+Independent audit:
+
+```text
+ELF32 LSB ARM / EABI5             PASS
+soft-float ABI                    PASS
+/lib/ld-linux.so.3                PASS
+DT_NEEDED libc.so.6 only          PASS
+GLIBC symbol versions 2.4 / 2.7   PASS
+PROC_MEM_PREAD_FAIL marker        PASS
+PROC_MEM_READ_METHOD=lseek_read   PASS
+XIF/PARTY/Playback/PCM absent     PASS
+hardcoded FunctionStatus VA absent PASS
+```
+
+Drive handoff:
+
+```text
+Frank AI Bridge/00_TRANSFER/FROM_CHATGPT/
+frank-func-status-v5-armv6-procmem-fallback.zip
+Drive ID 1lZsyavRE6e3WjfqE7mxc8uN09W1UCjEs
+```
+
+Authenticated Drive readback:
+
+```text
+size    263,420
+SHA256  5b95833e088c57541aca4085f958eed0339fb9d6732570ec0e6e73c61126e7ae
+DRIVE_BYTES_IDENTICAL=YES
+```
+
 Safety boundary remains:
 
 ```text
@@ -173,4 +237,4 @@ PCM/audio APIs       NONE
 
 Gate A v5 remains **ACTIVE / PHYSICAL PENDING**.
 
-Do not switch to AUDIO until a read-only probe returns a clean TV observation. Gate B and Gate C remain blocked.
+Do not switch to AUDIO until the fallback read-only probe returns a clean TV observation. Gate B and Gate C remain blocked.
