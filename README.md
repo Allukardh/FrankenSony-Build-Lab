@@ -13,7 +13,8 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 5. [`diagnostics/xif-party-probe/REVERSE_NOTES.md`](diagnostics/xif-party-probe/REVERSE_NOTES.md) — current native PARTY/AudioIn reverse.
 6. [`docs/ROADMAP.md`](docs/ROADMAP.md) — ordered workstream.
 7. [`docs/EVIDENCE_INDEX.md`](docs/EVIDENCE_INDEX.md) — canonical evidence map.
-8. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes and engineering rules.
+8. [`docs/airplay/README.md`](docs/airplay/README.md) — AirPlay product requirements retained for 0261.
+9. [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md) — evidence classes and engineering rules.
 
 ## Current physical baseline — M16.R.0259
 
