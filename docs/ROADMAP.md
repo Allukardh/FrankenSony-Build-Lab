@@ -4,7 +4,7 @@ This roadmap tracks only the current engineering process. Historical DeepSeek/Ch
 
 ## Priority 0 — M16.R.0259 reset-proof baseline — CLOSED
 
-The final accepted physical baseline is:
+Accepted production baseline:
 
 ```text
 M16.R.0259
@@ -25,29 +25,7 @@ SHA256  05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 MD5     497963adfac1c4645fc41dabe97c3a4f
 ```
 
-Physical acceptance is complete:
-
-```text
-normal update/boot                   PASS
-true AC cold boot                    PASS
-true Sony Factory Init               PASS
-post-reset AC cold boot              PASS
-direct-root telnet                   PASS
-Ctrl+C/password/Command>             PASS
-service-command output               PASS
-former global UART flood             ABSENT
-manual NMS repair after reset        NOT REQUIRED
-```
-
-The earlier CLI-TX-only 0259 package (`SHA256 804886a0...`) is superseded and must not be flashed.
-
 No further UART restoration, fast-init repair, raw NAND work or service-access work is required before AirPlay.
-
-Primary acceptance record:
-
-```text
-docs/worklog/2026-09-13-m16r0259-reset-proof-physical-acceptance.md
-```
 
 ## Priority 1 — AirPlay Classic native integration — ACTIVE
 
@@ -56,153 +34,133 @@ Version plan:
 ```text
 M16.R.0258 -> clean-root development baseline
 M16.R.0259 -> accepted reset-proof root + quiet Sony CLI baseline
-M16.R.0260 -> expected first AirPlay product integration, subject to Gate A/B/C results
+M16.R.0260 -> expected first AirPlay product integration, subject to Gate B/C
 ```
 
-Current AirPlay state:
+Current state:
 
 ```text
 Classic transport/Shairport Sync 5.5.1       PASS
 native 44.1 kHz                              PASS
 EffectSound product route                    SUPERSEDED
 native PARTY/AudioIn architecture            ACCEPTED TARGET
-standalone-XIF model                         CLOSED by physical host-boundary evidence
+standalone-XIF model                         CLOSED
 M16.R.0259 blocker                           CLEARED
-FunctionStatus Gate A v5                     ACTIVE
+FunctionStatus Gate A v5                     PHYSICAL PASS / CLOSED
+PARTY lifecycle Gate B                       ACTIVE
+first native PCM Gate C                      BLOCKED
 ```
 
-### Gate A v1-v4 — CLOSED history
+### Gate A — CLOSED / PHYSICAL PASS
 
-The independent `libX2.so` approach was progressively diagnosed through v1-v4.
-
-The decisive v4 physical result reached the first complex Sony host-runtime boundary:
+Accepted source guard:
 
 ```text
-sRM_GetGlobalUniqueMsgGrpName
+registry ID 95 = FUNCTION_OF_SYSCON
 ```
 
-This proved that a standalone client cannot safely reproduce the initialized `bdpprog` host context merely by loading `libX2.so` and shimming trivial wrappers.
-
-Do not extend the old shim by inventing `sRM`/`sMsg` semantics. Do not rerun v4.
-
-See:
+Physical observations:
 
 ```text
-docs/worklog/2026-09-12-gateA-runtime.md
+TV selected manually     -> 0x04 -> PASS
+AUDIO selected manually  -> 0x09 -> PASS
 ```
 
-### Gate A v5 — FunctionStatus read-only source semantics — ACTIVE
-
-Goal:
+This physically closes:
 
 ```text
-TV    -> FunctionStatus 4
-AUDIO -> FunctionStatus 9
+TV    = FunctionStatus 4
+AUDIO = FunctionStatus 9
 ```
 
-The architecture pivot identified a native host surface inside the already initialized Sony process:
+Primary record:
 
 ```text
-info_function_of_syscon_get() @ 0x0057DF64
+docs/worklog/2026-09-14-gateA-v5-physical-pass.md
 ```
 
-Gate A v5 must remain narrow and read-only. It may identify/read the host's current FunctionStatus state, but it must not:
+Do not reopen standalone XIF emulation or `/proc/<pid>/mem` FunctionStatus reads without contradictory evidence.
+
+### Gate B — PARTY lifecycle/source isolation — ACTIVE
+
+Gate B contains **zero PCM**.
+
+Required physical sequence after static command audit:
 
 ```text
-write process state
-switch source automatically
-start/stop PARTY
-inject PCM
-recreate standalone XIF
+1. manually select AUDIO
+2. verify FUNCTION_OF_SYSCON = 0x09
+3. configure native PARTY sample rate = 44.1 kHz
+4. start PARTY listener lifecycle
+5. read PARTY state
+6. verify source remains AUDIO/0x09
+7. stop PARTY
+8. verify stopped/idle state
+9. verify source remains AUDIO/0x09
 ```
 
-Physical sequence to close Gate A v5:
+Preferred control surface is the native in-process Sony `bdpprog` playback CLI:
 
 ```text
-1. manually select TV
-2. run the read-only v5 observation
-3. require FunctionStatus = 4
-4. manually select AUDIO
-5. run the same read-only observation
-6. require FunctionStatus = 9
+playback party party_listener_start
+playback party party_stop
+playback party get_party_state
+playback party party_set_sample_rate
 ```
 
-Only after both values are physically validated is FunctionStatus accepted as the product source guard.
+Before physical execution, exact argument syntax, state values and harmlessness of each command must be audited from the canonical `bdpprog`. No PCM helper/test command belongs in Gate B.
 
-### Gate B — PARTY lifecycle/source isolation
+Acceptance criteria:
 
-After Gate A v5 closes:
+- no automatic source switch;
+- PARTY lifecycle can start/stop in AUDIO without PCM;
+- FunctionStatus stays `9` throughout;
+- stop returns to a clean idle state;
+- no audio is emitted;
+- no persistent state is changed.
+
+### Gate C — first native PCM — BLOCKED
+
+Only after Gate B passes, feed a short controlled stream:
 
 ```text
-AUDIO(9) guard
- -> configure PARTY 44.1 kHz
- -> start
- -> verify AUDIO(9)
- -> PARTY STOP
- -> verify AUDIO(9)
- -> exit
+LPCM stereo
+16 bit
+44.1 kHz
+4 bytes/frame
 ```
-
-No PCM yet.
-
-The native `bdpprog` playback CLI / PARTY handlers discovered during the Gate A pivot are the preferred host-context control surface unless newer evidence gives a better one.
-
-### Gate C — first native PCM
-
-Feed a short controlled LPCM stereo 16-bit / 44.1 kHz stream through PARTY while AUDIO is manually selected.
 
 Validate:
 
 - correct speed/pitch;
 - no physical RCA dependency;
 - no output while TV/another function is selected;
-- SOUND EFFECT behavior;
+- Sony `SOUND EFFECT` remains authoritative;
 - native speaker distribution;
 - clean stop/flush;
 - no stale audio on later source changes.
 
-### Production backend
-
-After Gate C:
+### Production backend — after Gate C
 
 - integrate Shairport callbacks directly;
-- use Sony buffer/backpressure information;
+- use Sony native buffer/backpressure;
 - implement prepare/start/play/delay/flush/stop cleanly;
-- keep AirPlay session independent from manual source selection;
-- drop stale audio when not on AUDIO;
+- keep AirPlay network session independent from manual source selection;
+- discard stale audio when not on AUDIO;
 - preserve the accepted 0259 telnet/CLI/quiet baseline;
-- long-run/reconnection acceptance.
-
-Declare AirPlay Classic complete only when the criteria in `docs/airplay/README.md` pass.
+- run long-duration/reconnection acceptance.
 
 ## Priority 2 — remaining legacy feature audit/reimplementation
 
-After AirPlay Classic, independently evaluate whether any historical features deserve reimplementation. Do not import old 0258/0259/0260 implementations wholesale.
-
-Candidates include:
-
-- Sony endpoint/update policy;
-- region behavior;
-- security hardening;
-- other historical temporary/debug changes.
-
-See `docs/legacy/README.md`.
+After AirPlay Classic, independently evaluate historical features. Do not import old builds wholesale.
 
 ## Priority 3 — AirPlay 2
 
-Only after Classic uses the accepted native audio backend. Validate protocol, timing and rates independently.
+Only after Classic uses the accepted native audio backend.
 
 ## Priority 4 — additional modern media/network features
 
-Candidates:
-
-- Spotify Connect;
-- exFAT;
-- Samba/CIFS;
-- DLNA renderer/native reuse;
-- Miracast/Wi-Fi Direct/Bluetooth improvements when justified.
-
-Each future feature gets its own evidence and acceptance gate.
+Candidates include Spotify Connect, exFAT, Samba/CIFS, DLNA renderer/native reuse, Miracast/Wi-Fi Direct and Bluetooth improvements when justified.
 
 ## Deferred audio refinements
 
