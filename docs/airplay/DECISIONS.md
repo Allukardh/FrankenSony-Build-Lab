@@ -146,15 +146,72 @@ manual source choice -> user wins
 Sony SOUND EFFECT remains authoritative
 ```
 
-Cross-device research establishes the following engineering direction pending per-item implementation proof:
+## D-016 — AirPlay receiver behavior matrix is accepted
+
+**Status:** ACCEPTED PRODUCT REQUIREMENT
+
+The operator reviewed and accepted the behavior direction documented in `docs/worklog/2026-09-14-airplay-product-behavior-research.md`.
+
+The accepted product semantics include:
 
 ```text
-mere discovery/pre-connect must not steal source
-pause/seek/track gaps must not bounce AUDIO/HOME
-manual source override should end/drop active AirPlay playback when practical
-only the session that still owns AUDIO may send Frank HOME
-quick reconnect/session replacement should not flash HOME between sessions
-volume/mute, standby/wake, metadata and remote-control behavior must be explicit rather than accidental
+mere discovery/pre-connect      -> do not steal source
+real playback activation        -> AUDIO(9)
+Frank already on AUDIO          -> no redundant switch
+pause                           -> stay on AUDIO; session remains owned
+seek/flush/track change/gap     -> stay on AUDIO; no HOME bounce
+clean disconnect                -> HOME if AirPlay still owns AUDIO
+manual source/HOME selection    -> user wins; stop/flush PARTY and end/drop AirPlay when practical
+new sender / fast reconnect     -> avoid HOME flash between immediately replacing sessions
+network/sender death            -> cleanup; HOME only if AirPlay still owns AUDIO
+AirPlay volume/mute             -> integrate with Sony master volume/mute rather than double-gain when practical
+Sony SOUND EFFECT               -> never changed by AirPlay
+metadata/transport hooks        -> preserve in backend architecture
+Classic active sender policy    -> conservative single-active-session baseline
 ```
 
-Standby/wake is not promised until Frank's actual standby network/runtime behavior is proved. AirPlay 2 multiroom remains a later protocol phase.
+Only a session that still owns AUDIO may send Frank HOME when it ends.
+
+## D-017 — active AirPlay playback must defeat Frank Auto Standby; wake-on-AirPlay is not required
+
+**Status:** ACCEPTED PRODUCT REQUIREMENT
+
+The operator does not require AirPlay to wake Frank from standby for M16.R.0261. Frank may be powered on normally before use.
+
+The mandatory power behavior is:
+
+```text
+continuous genuine AirPlay playback
+ -> Frank must remain powered
+ -> Frank Auto Standby must not interrupt playback
+```
+
+The operator's Frank uses a 30-minute Auto Standby interval. Sustained AirPlay playback longer than that interval must be part of product acceptance with no remote/front-panel key activity.
+
+Static reverse exposes native Sony Auto Standby timer controls (`appchg_autopoweroff_stoptimer` / `appchg_autopoweroff_resettimer`) and native network-playback logic that can suppress standby. Prefer those Sony semantics if PARTY itself does not already keep the device active.
+
+Do not implement fake periodic remote-key input merely to keep Frank awake unless all native activity/timer routes are disproved.
+
+## D-018 — reuse Sony native PARTY UI before considering a custom AirPlay screen
+
+**Status:** ACCEPTED PRODUCT DIRECTION
+
+Static reverse proves the native PARTY path updates real Sony GUI widgets for title, artist, album, playback state/icon and timebar.
+
+Therefore UI priority is:
+
+```text
+1. observe/reuse native PARTY playback UI
+2. expose/reuse native PARTY widgets on AUDIO if needed
+3. only then consider a custom FrankenSony AirPlay UI
+```
+
+The existing plain AUDIO screen does not prove that PARTY lacks a visual player; native PARTY listener and physical AUDIO input are different Sony playback paths.
+
+Bluetooth UI is a useful UX reference but must not be cloned blindly when Sony already ships a PARTY presentation path designed for network audio.
+
+Primary evidence/policy record:
+
+```text
+docs/worklog/2026-09-14-airplay-auto-standby-native-party-ui.md
+```
