@@ -34,7 +34,8 @@ AirPlay Classic is complete only when all of the following are true:
 7. speaker distribution follows the Frank configuration;
 8. volume/mute/source changes do not corrupt state;
 9. reconnect works without reboot/reset;
-10. flush/cleanup is predictable.
+10. flush/cleanup is predictable;
+11. activating AirPlay automatically selects Frank's AUDIO function without requiring a separate manual source change.
 
 Protocol success alone is not product success.
 
@@ -55,7 +56,7 @@ native Sony PARTY -> AudioIn/MPC = current product architecture
 iPhone / AirPlay
   -> Shairport Sync 5.5.1 Classic
   -> Frank native backend
-  -> Sony XIF Party client
+  -> Sony-native source control selects AUDIO(9)
   -> PB_MEDIA_AUDIO_PARTY (29)
   -> native AudioIn playback / MPC
   -> global SOUND EFFECT policy
@@ -63,17 +64,39 @@ iPhone / AirPlay
   -> amplifiers/speakers
 ```
 
-The backend should be a client of the already-running Sony playback owner (`bdpprog`) through `/usr/local/lib/libX2.so`; do not duplicate MPC ownership unless this route is disproved.
+The audio backend should operate through the already-running Sony playback owner rather than creating a second MPC owner.
 
 ## Source policy
 
-AirPlay is assigned to **AUDIO(9)**. TV is **4**. The backend must not auto-switch sources. A connection may exist while another function is selected, but no stale buffered audio should burst when returning to AUDIO.
+AirPlay is assigned to **AUDIO(9)**. TV is **4**.
+
+Previous manual-only source selection is superseded. When a real AirPlay playback/session becomes active, Frank should automatically select AUDIO through a Sony-native control-plane path before PARTY audio becomes active.
+
+The automation must not repeatedly fight deliberate user input. Recommended behavior is:
+
+```text
+AirPlay activation
+ -> remember current function
+ -> request AUDIO(9)
+ -> wait until FunctionStatus == 9
+ -> enable PARTY audio
+
+manual source change while session is active
+ -> treat as user override
+ -> stop/mute PARTY delivery rather than forcing AUDIO repeatedly
+
+normal AirPlay end
+ -> optionally restore the previous function only if no manual override occurred
+```
+
+Automatic restoration of the pre-AirPlay function is still a recommendation pending final product decision and physical validation. Wake-from-standby is separate future scope.
 
 ## Current testing sequence
 
 ```text
-Gate A: read-only FunctionStatus via XIF
-  -> Gate B: PARTY start/source-isolation/stop, no PCM
+Gate A: native FunctionStatus TV=4 / AUDIO=9                         CLOSED/PASS
+  -> Gate B1: PARTY start/state/stop, no PCM, AUDIO selected manually
+  -> Gate B2: native automatic source-control transition to AUDIO(9), no PCM
   -> Gate C: minimal PARTY PCM + Sony SOUND EFFECT verification
   -> backend integration with Shairport callbacks/delay/flush/lifecycle
   -> long-run product acceptance
