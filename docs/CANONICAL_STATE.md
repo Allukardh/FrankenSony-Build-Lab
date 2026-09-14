@@ -10,7 +10,7 @@
 **Gate B2:** **PENDING — automatic AUDIO(9) activation + HOME return, zero PCM**  
 **Gate C:** **BLOCKED until source/lifecycle policy gates pass**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, then `docs/worklog/2026-09-14-airplay-auto-standby-native-party-ui.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -126,7 +126,7 @@ VA   0x00F7EA08..0x00F7EA27
 file 0x00F76A08..0x00F76A27
 ```
 
-Relative to the physically failed 0260 `bdpprog`, the accepted corrected `bdpprog` differs only in this 32-byte block. The late block at file `0x00F76CB8..0x00F76CD7` remains the approved right0-universal implementation.
+Relative to the physically failed 0260 `bdpprog`, the accepted corrected `bdpprog` differs only in that 32-byte block. The late block at file `0x00F76CB8..0x00F76CD7` remains the approved right0-universal implementation.
 
 Corrective offline audit covered both ACL paths and passed clean-room A/B reproduction.
 
@@ -186,7 +186,7 @@ if AirPlay still owns AUDIO when session really ends
  -> return Frank to HOME
 ```
 
-Manual source selection remains authoritative. If the user deliberately leaves AUDIO while AirPlay is active, the backend must not force AUDIO back. Cross-device behavior research now recommends also terminating/dropping the current AirPlay playback session when practical so the sender does not misleadingly remain “playing to Frank” behind another source.
+Manual source selection remains authoritative. If the user deliberately leaves AUDIO while AirPlay is active, the backend must not force AUDIO back. The accepted direction is also to terminate/drop the current AirPlay playback session when practical so the sender does not misleadingly remain “playing to Frank” behind another source.
 
 The previous proposal to restore the pre-AirPlay function is superseded. The automatic AUDIO switch and HOME return should use Sony-native control-plane paths rather than synthetic key/UI injection when possible. The exact HOME control path remains under reverse; no HOME function number is assumed.
 
@@ -197,6 +197,7 @@ Primary policy/research records:
 ```text
 docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md
 docs/worklog/2026-09-14-airplay-product-behavior-research.md
+docs/worklog/2026-09-14-airplay-auto-standby-native-party-ui.md
 ```
 
 ## 7. Gate B1 — PARTY lifecycle/source stability, zero PCM
@@ -248,6 +249,8 @@ Expected PARTY state:
 IDLE -> LISTENER -> IDLE
 ```
 
+During this B1 run, also observe the TV/UI before listener start, while LISTENER is active and after stop. Static reverse now proves Sony PARTY owns native title/artist/album/icon/timebar widgets; B1 may reveal whether the native PARTY view appears automatically on AUDIO even before PCM.
+
 ## 8. Gate B2 — automatic source-control and HOME return, zero PCM
 
 After B1 passes, validate the product control-plane independently from PARTY PCM.
@@ -288,28 +291,73 @@ while AirPlay still owns AUDIO
 
 The HOME transition mechanism is not yet accepted and must be reversed/physically proved before product use. No PCM belongs in B2.
 
-## 9. Product-behavior freeze before 0261
+## 9. Accepted receiver behavior freeze before 0261
 
-A cross-device AirPlay behavior review is now part of the pre-0261 process to prevent late firmware churn.
+The operator reviewed and accepted the cross-device behavior direction before M16.R.0261 product integration.
 
-Proposed additional policy gates from that review:
-
-```text
-manual source override/session drop semantics
-pause/seek/track-gap ownership semantics
-quick reconnect / sender replacement anti-flap
-volume/mute integration
-standby/wake feasibility
-metadata/remote-control architecture hooks
-```
-
-The current proposed behavior matrix is documented in:
+Accepted receiver semantics:
 
 ```text
-docs/worklog/2026-09-14-airplay-product-behavior-research.md
+mere discovery/pre-connect      -> no source takeover
+real playback activation        -> AUDIO(9)
+already on AUDIO                -> no redundant switch
+pause                           -> remain AUDIO / retain ownership
+seek/flush/track gap            -> remain AUDIO / no HOME bounce
+clean disconnect                -> HOME only if AirPlay still owns AUDIO
+manual source or HOME selection -> user wins; stop/flush PARTY and end/drop AirPlay when practical
+new sender / fast reconnect     -> avoid HOME flash between immediately replacing sessions
+network/sender death            -> cleanup; HOME only if AirPlay still owns AUDIO
+AirPlay volume/mute             -> Sony master volume/mute integration when practical
+SOUND EFFECT                    -> untouched by AirPlay
+metadata/transport hooks        -> preserved from backend architecture
 ```
 
-Standby/wake remains technically unproved. Modern network TVs/receivers often support it through a network-standby/quick-start state, but Frank's real standby network/runtime behavior must be measured before 0261 promises wake-on-AirPlay.
+Only a session that still owns AUDIO may return Frank HOME.
+
+### Auto Standby
+
+Wake-on-AirPlay is **not required** for M16.R.0261. The operator will power Frank on normally before listening.
+
+The required power behavior is instead:
+
+```text
+continuous genuine AirPlay playback
+ -> must inhibit/reset Frank Auto Standby semantics
+ -> Frank must remain powered and playing beyond the 30-minute Auto Standby interval
+```
+
+Static reverse identifies native Sony timer controls:
+
+```text
+appchg_autopoweroff_stoptimer  @ 0x00625058
+appchg_autopoweroff_resettimer @ 0x0062508C
+```
+
+and native firmware logic explicitly avoids standby during some network/browser playback. First test whether native PARTY playback already satisfies the requirement; only add explicit native timer/activity management if required. Do not fake periodic remote-key presses unless native routes are disproved.
+
+### Native PARTY UI / metadata
+
+Static reverse proves PARTY metadata feeds real Sony GUI widgets through functions including:
+
+```text
+pb_normal_update_party_title
+pb_normal_update_party_artist
+pb_normal_update_party_album
+pb_party_listener_timer_msg_proc
+pb_normal_update_party_listener_play_icon
+```
+
+These paths call native widget operations (`c_wgl_do_cmd`, `c_wgl_show`, repaint/timebar logic).
+
+UI priority is therefore:
+
+```text
+1. observe/reuse native PARTY playback UI
+2. reuse/expose native PARTY widgets on AUDIO if needed
+3. only then consider a custom FrankenSony AirPlay screen
+```
+
+Bluetooth UI is a UX reference, not the default implementation target.
 
 ## 10. Gate C — blocked
 
@@ -322,6 +370,8 @@ LPCM stereo
 ```
 
 Gate C must verify native source isolation, correct speed/pitch, clean stop/flush, no stale audio, Sony `SOUND EFFECT` behavior, automatic AUDIO activation and HOME return semantics.
+
+Later sustained playback acceptance must include a >30-minute no-button AirPlay run proving that Auto Standby does not interrupt active playback.
 
 ## 11. Version policy
 
