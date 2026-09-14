@@ -64,6 +64,12 @@ file offset 0x00F5E90C
 01 00 00 0A -> 00 00 A0 E1
 ```
 
+Effect:
+
+```text
+cli_boot_print_str -> SerPrintStr -> /dev/drv_uart2
+```
+
 Final accepted 0259 `bdpprog`:
 
 ```text
@@ -110,13 +116,33 @@ SHA256 804886a0008b2e0e0532ee4593fe6fcaaca425787f5420e1285ca65d22c9d582
 
 ## 3. Gate A v5 — PHYSICAL PASS / CLOSED
 
-Accepted Sony-native source guard:
+The earlier independent `libX2.so` path was investigated through Gate A v1-v4 and physically reached the first complex Sony host-runtime dependency:
+
+```text
+sRM_GetGlobalUniqueMsgGrpName
+```
+
+Conclusion:
+
+```text
+standalone libX2 process equivalence to initialized bdpprog = DISPROVED
+```
+
+Do not emulate `sRM`/`sMsg` or extend that shim.
+
+Gate A v5 then identified the native source guard:
 
 ```text
 registry numeric ID  95 (0x5f)
 Sony item name        FUNCTION_OF_SYSCON
-TV selected manually  -> 0x04
-AUDIO selected manually -> 0x09
+getter                info_function_of_syscon_get() @ 0x0057DF64
+```
+
+Physical observations on accepted 0259:
+
+```text
+TV selected manually     -> FUNCTION_OF_SYSCON 0x04 -> PASS
+AUDIO selected manually  -> FUNCTION_OF_SYSCON 0x09 -> PASS
 ```
 
 Therefore:
@@ -126,7 +152,7 @@ TV    = FunctionStatus 4
 AUDIO = FunctionStatus 9
 ```
 
-The standalone-XIF model and `/proc/<pid>/mem` FunctionStatus observation routes remain CLOSED.
+External process-memory observation is CLOSED because both `pread(/proc/<pid>/mem)` and `lseek()+read(/proc/<pid>/mem)` returned `ESRCH` on the vendor kernel. Do not escalate to ptrace, `/dev/mem`, injection or process writes merely to observe FunctionStatus.
 
 Primary acceptance record:
 
@@ -156,13 +182,58 @@ TV    = FunctionStatus 4
 AUDIO = FunctionStatus 9
 ```
 
-AirPlay belongs exclusively to the user-selected **AUDIO** source. There is no automatic source switching. Sony `SOUND EFFECT` remains authoritative.
+AirPlay belongs exclusively to the user-selected **AUDIO** source. There is no automatic source switching. While another source is selected, AirPlay may remain network-connected but must not become audible through PARTY.
+
+The product must preserve Sony's native `SOUND EFFECT` authority:
+
+```text
+SOUND MODE
+DOLBY PRO LOGIC
+DTS NEO:6 MUSIC
+DTS NEO:6 CINEMA
+2ch STEREO
+OFF
+```
+
+No late EffectSound/AudMix injection is accepted as the product route.
 
 Gate B is not cancelled. It is deliberately paused while the CLI-access optimization is built and accepted as 0260. AirPlay package work resumes under M16.R.0261.
 
-## 5. Correct native Sony access-right model
+## 5. Native PARTY architecture — accepted static target
 
-Right-name table:
+Static reverse proves:
+
+```text
+PB_MEDIA_AUDIO_IN    = 25
+PB_MEDIA_AUDIO_USB   = 28
+PB_MEDIA_AUDIO_PARTY = 29
+```
+
+PARTY enters the common AudioIn playback path and is configured as:
+
+```text
+codec        LPCM
+channel      stereo
+sample size  16 bit
+sample rate  native PARTY frequency
+frame size   4 bytes = S16 L + S16 R
+```
+
+Native PARTY sample-rate enum:
+
+```text
+0 = 32000
+1 = 44100
+2 = 48000
+```
+
+Classic AirPlay maps naturally to `1 = 44100`.
+
+PARTY deliberately skips physical input switching but still enters the common Sony playback/SOUND EFFECT path. This remains the accepted ingress architecture for the later AirPlay gates.
+
+## 6. Correct native Sony access-right model
+
+The right-name pointer table at VA `0x016EE308` resolves to:
 
 ```text
 0 supervisor
@@ -174,6 +245,8 @@ Right-name table:
 6 cec
 7 driver
 ```
+
+The decisive parser ACL is `_search_tbl()` around VA `0x00F7EC50`.
 
 Stock execution matrix:
 
@@ -190,7 +263,19 @@ Stock execution matrix:
 
 No stock Sony right covers all classes 0..7. The accepted fixed login `bp2012somt80` is native **right 5 / boot**.
 
-## 6. Active M16.R.0260 design
+Native right-changing commands include:
+
+```text
+whoami   class 7 -> prints current right name
+suadmin  class 7 -> x_cli_passwd(5) -> right 1
+sumtk    class 7 -> x_cli_passwd(6) -> right 0
+```
+
+Stock `sumtk` rejects current rights 4, 5 and 6, so a normal right-5 session cannot use it without the approved 0260 changes.
+
+`x_cli_sup_parser()` temporarily sets right 0 only; because stock right 0 still excludes classes 4/5/6, it is not OMNI.
+
+## 7. Active M16.R.0260 design
 
 M16.R.0260 is reassigned from AirPlay to two tightly bounded CLI improvements:
 
@@ -208,9 +293,21 @@ quiet global UART
 root telnet unchanged
 ```
 
-### 6.1 Selective `usb_print`
+### 7.1 Selective `usb_print`
 
-`usb_print @ 0x00F664B8` currently falls back to `vdbg_printf` when the CLI fd is negative; that fallback disappears under the accepted quiet-UART policy.
+`usb_print @ 0x00F664B8` uses global CLI fd `0x018C7A3C`.
+
+Stock behavior:
+
+```text
+fd >= 0:
+  x_vsnprintf -> existing 4096-byte buffer @ 0x01B85FA4 -> write(fd,...)
+
+fd < 0:
+  vdbg_printf(0, fmt, va_list)
+```
+
+Accepted 0259 suppresses that global debug fallback, while dedicated `cli_boot_print_str -> SerPrintStr -> /dev/drv_uart2` remains visible.
 
 Approved 0260 behavior:
 
@@ -231,9 +328,16 @@ VA 0x00F664B8 .. 0x00F6652B
 size 0x74 = 116 bytes
 ```
 
-The following function at `0x00F6652C` must remain byte-identical.
+A proof-of-fit body was previously assembled at 92 bytes and can reuse the original literals at:
 
-### 6.2 Deliberate FRANK_OMNI
+```text
+0x00F66524 -> 0x018C7A3C
+0x00F66528 -> 0x01B85FA4
+```
+
+The following function at `0x00F6652C` must remain byte-identical. `d_diag_printf` remains separate and must not be globally enabled.
+
+### 7.2 Deliberate FRANK_OMNI
 
 Approved model:
 
@@ -257,19 +361,26 @@ FRANK_OMNI is RAM/session-only. It is not a boot default and introduces no fast-
 Approved patch intent:
 
 ```text
-sumtk command class: 7 -> 5
-sumtk string:        sumtk -> omni
+sumtk record class: 7 -> 5
+sumtk string:       sumtk -> omni
 right-5 reject in sumtk handler: disabled
 right-0 same-right case: repurposed as immediate downgrade to right 5
-right 0 ACL: classes 0..7
-supervisor string:   supervisor -> FRANK_OMNI
+right-0 ACL: classes 0..7
+supervisor string:  supervisor -> FRANK_OMNI
 ```
 
 Rights 1/2/3/4/5/6/7 retain their stock class semantics except for the single intentionally reclassified `omni` command.
 
-## 7. Dynamic password index 6
+## 8. Dynamic password index 6
 
-`x_cli_passwd(6)` captures UTC once, prints the challenge timestamp, computes the response from that captured value, then waits for input.
+`x_cli_passwd(6)` captures UTC once, prints:
+
+```text
+%02d/%02d/%04d %02d:%02d:%02d *
+Password:
+```
+
+and computes the expected response from that captured timestamp before waiting for input. There is no seconds-race after the challenge is displayed.
 
 Password value formula:
 
@@ -288,7 +399,7 @@ The entered response must begin with `~`; Sony `cli_decrypt_cmd()` transforms th
 
 The production host helper must be generated from the accepted 0259 reverse, round-trip tested and independently audited before any physical use.
 
-## 8. Active offline gate — mandatory before any 0260 flash
+## 9. Active offline gate — mandatory before any 0260 flash
 
 The 0260 build must start from the **accepted 0259 package and accepted 0259 `bdpprog`**, never from the official 0257 binary.
 
@@ -317,14 +428,14 @@ clean-room rebuild byte-for-byte                       PASS
 independent audit of produced artifact                 PASS
 ```
 
-Until every item passes, status remains:
+Until every item passes:
 
 ```text
 0260 OFFLINE ONLY
 FLASH NOT AUTHORIZED
 ```
 
-## 9. Gate B / Gate C state
+## 10. Gate B / Gate C state
 
 ```text
 Gate A -> PHYSICAL PASS / CLOSED
@@ -336,16 +447,18 @@ After 0260 physical acceptance, resume Gate B exactly where it was paused:
 
 ```text
 AUDIO(9) guard
- -> configure PARTY 44.1 kHz
+ -> PARTY 44.1 kHz configuration
  -> start native PARTY lifecycle
- -> verify state/source
+ -> verify state
+ -> verify source still AUDIO(9)
  -> stop PARTY
- -> verify clean stop/source
+ -> verify clean stop
+ -> verify source still AUDIO(9)
 ```
 
-Gate B still contains zero PCM. Gate C remains the first controlled native PCM gate.
+Preferred host-context control surface remains the native Sony `bdpprog` playback CLI. Gate B contains zero PCM. Gate C remains the first controlled native PCM gate.
 
-## 10. Version policy
+## 11. Version policy
 
 ```text
 M16.R.0258 -> clean-root development baseline
@@ -354,7 +467,7 @@ M16.R.0260 -> selective usb_print + deliberate FRANK_OMNI
 M16.R.0261 -> next expected AirPlay integration package after Gate B/C
 ```
 
-## 11. Restart rule
+## 12. Restart rule
 
 Read in order:
 
