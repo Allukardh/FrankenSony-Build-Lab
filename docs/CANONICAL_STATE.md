@@ -5,11 +5,12 @@
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
 **Gate A v5:** **PHYSICAL PASS / CLOSED**  
-**Gate B1:** **ACTIVE — OMNI PASS; corrected app/playback/party preflight pending**  
+**Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
+**Gate B1 lifecycle:** **ACTIVE / NEXT — PARTY 44.1 start/state/stop, zero PCM**  
 **Gate B2:** **PENDING — automatic AUDIO(9) activation + HOME return, zero PCM**  
-**Gate C:** **BLOCKED until Gate B1/B2 pass**
+**Gate C:** **BLOCKED until source/lifecycle policy gates pass**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`. Do not reopen the 0260 CLI/OMNI workstream unless contradictory physical evidence appears.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -98,7 +99,7 @@ One immediate `whoami` issued directly after the first `Command>` produced a one
 Invalid command
 ```
 
-This is classified as a short post-authentication settling/timing quirk, not a firmware ACL defect, because:
+This is classified as a short post-authentication settling/timing quirk, not an ACL or OMNI defect, because:
 
 ```text
 second whoami before any omni -> boot
@@ -106,7 +107,7 @@ omni as first command          -> immediate success
 wait >5 s, then first whoami   -> boot
 ```
 
-Operational guidance: allow a few seconds after the first `Command>` before an initial `whoami` if deterministic output is desired. No patch is justified.
+Operational guidance: allow a few seconds after the initial `Command>` before an initial `whoami` if deterministic output is desired. No patch is justified.
 
 ## 4. Corrective history
 
@@ -118,7 +119,7 @@ SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
 
 is **PHYSICAL FAIL / SUPERSEDED / DO NOT USE**. It patched only the late `_search_tbl()` ACL filter. After right5->right0 elevation, the still-stock early filter rejected class5 `whoami`/`omni`.
 
-Accepted corrected 0260 added the right0-universal exception to the early block:
+Accepted corrected 0260 added the right0-universal exception to the early block at:
 
 ```text
 VA   0x00F7EA08..0x00F7EA27
@@ -166,91 +167,60 @@ AirPlay/Shairport PCM
  -> speakers
 ```
 
-The historical manual-only source rule is superseded.
-
 Accepted activation behavior:
 
 ```text
-AirPlay playback/session activation
- -> automatically select Sony AUDIO function
+real AirPlay playback activation
+ -> automatically select Sony AUDIO
  -> require FunctionStatus = 9
  -> enable/start PARTY audio path
 ```
 
+Mere discovery/pre-connection must not steal the current source.
+
 Accepted disconnect behavior:
 
 ```text
-if AirPlay still owns AUDIO when session ends
+if AirPlay still owns AUDIO when session really ends
  -> stop/flush PARTY cleanly
  -> return Frank to HOME
 ```
 
-Manual source selection remains authoritative. If the user deliberately leaves AUDIO while AirPlay is still active, the backend must not repeatedly force AUDIO and a later background-session disconnect must not tear the user away from the manually selected function merely to go HOME.
+Manual source selection remains authoritative. If the user deliberately leaves AUDIO while AirPlay is active, the backend must not force AUDIO back. Cross-device behavior research now recommends also terminating/dropping the current AirPlay playback session when practical so the sender does not misleadingly remain “playing to Frank” behind another source.
 
 The previous proposal to restore the pre-AirPlay function is superseded. The automatic AUDIO switch and HOME return should use Sony-native control-plane paths rather than synthetic key/UI injection when possible. The exact HOME control path remains under reverse; no HOME function number is assumed.
 
-Wake-from-standby remains separate future scope.
+Pause/seek/track gaps are not disconnects and must not cause source bouncing or HOME return.
 
-Primary policy record:
+Primary policy/research records:
 
 ```text
 docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md
+docs/worklog/2026-09-14-airplay-product-behavior-research.md
 ```
 
-## 7. Active Gate B split
+## 7. Gate B1 — PARTY lifecycle/source stability, zero PCM
 
-### Gate B1 — PARTY lifecycle/source stability, zero PCM
+The CLI-tree preflight is now **PHYSICAL PASS / CLOSED**.
 
-B1 is **ACTIVE**. The accepted 0260 FRANK_OMNI baseline removed the previous access-0 blocker.
-
-Physical preflight already proved:
+Physical proof:
 
 ```text
-normal login -> boot                PASS
-omni -> FRANK_OMNI                  PASS
-root ls                             PASS
-playback at root                    DISPROVED
+root -> app             PASS
+app -> playback         PASS
+playback -> party       PASS
 ```
 
-Static resolution of `playback_cli_attach_cmd_tbl()` against `cli_parser_attach_cmd_tbl()` proves the exact hierarchy:
+Visible PARTY controls include:
 
 ```text
-attachment group 2 = app / Application
-root -> app -> playback -> party
-```
-
-Corrected read-only continuation:
-
-```text
-cd app
-ls
-cd playback
-ls
-cd party
-ls
-```
-
-Expected final listing includes:
-
-```text
-get_party_state
-party_set_sample_rate
 party_listener_start
 party_stop
+get_party_state
+party_set_sample_rate
 ```
 
-After that listing passes, B1 remains deliberately isolated:
-
-```text
-AUDIO selected manually
- -> PARTY 44.1 kHz configuration
- -> start native PARTY lifecycle
- -> verify state/source
- -> stop PARTY
- -> verify clean stop/source
-```
-
-No PCM belongs in B1.
+`party_data_send` is also visible but remains prohibited in Gate B1.
 
 Primary preflight record:
 
@@ -258,7 +228,27 @@ Primary preflight record:
 docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md
 ```
 
-### Gate B2 — automatic source-control and HOME return, zero PCM
+Next B1 discriminant, with Frank manually on AUDIO and zero PCM:
+
+```text
+FUNCTION_OF_SYSCON = 0x09
+get_party_state
+party_set_sample_rate 1
+party_listener_start
+get_party_state
+FUNCTION_OF_SYSCON = 0x09
+party_stop
+get_party_state
+FUNCTION_OF_SYSCON = 0x09
+```
+
+Expected PARTY state:
+
+```text
+IDLE -> LISTENER -> IDLE
+```
+
+## 8. Gate B2 — automatic source-control and HOME return, zero PCM
 
 After B1 passes, validate the product control-plane independently from PARTY PCM.
 
@@ -298,9 +288,32 @@ while AirPlay still owns AUDIO
 
 The HOME transition mechanism is not yet accepted and must be reversed/physically proved before product use. No PCM belongs in B2.
 
-## 8. Gate C — blocked
+## 9. Product-behavior freeze before 0261
 
-Only after Gate B1 and Gate B2 pass may the project feed the first short controlled native PCM stream:
+A cross-device AirPlay behavior review is now part of the pre-0261 process to prevent late firmware churn.
+
+Proposed additional policy gates from that review:
+
+```text
+manual source override/session drop semantics
+pause/seek/track-gap ownership semantics
+quick reconnect / sender replacement anti-flap
+volume/mute integration
+standby/wake feasibility
+metadata/remote-control architecture hooks
+```
+
+The current proposed behavior matrix is documented in:
+
+```text
+docs/worklog/2026-09-14-airplay-product-behavior-research.md
+```
+
+Standby/wake remains technically unproved. Modern network TVs/receivers often support it through a network-standby/quick-start state, but Frank's real standby network/runtime behavior must be measured before 0261 promises wake-on-AirPlay.
+
+## 10. Gate C — blocked
+
+Only after PARTY lifecycle, source-control behavior and the required product-policy gates are closed may the project feed the first short controlled native PCM stream:
 
 ```text
 LPCM stereo
@@ -310,10 +323,10 @@ LPCM stereo
 
 Gate C must verify native source isolation, correct speed/pitch, clean stop/flush, no stale audio, Sony `SOUND EFFECT` behavior, automatic AUDIO activation and HOME return semantics.
 
-## 9. Version policy
+## 11. Version policy
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
 M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
-M16.R.0261 -> reserved for AirPlay integration after Gate B1/B2/C
+M16.R.0261 -> reserved for AirPlay integration after behavior/source/audio gates close
 ```
