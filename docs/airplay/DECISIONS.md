@@ -44,15 +44,13 @@ The final backend must behave like a real source before the SOUND EFFECT-control
 
 Static reverse proves `PB_MEDIA_AUDIO_PARTY=29` reaches common AudioIn playback, is described as LPCM/stereo/16-bit and skips physical input selection while retaining normal playback ownership. This is preferable to manually instantiating a second MPC owner.
 
-If runtime XIF/Party ownership fails for a new, well-instrumented reason, revisit the decision from evidence; do not automatically fall back to EffectSound.
+If runtime Party ownership fails for a new, well-instrumented reason, revisit the decision from evidence; do not automatically fall back to EffectSound.
 
-## D-008 — use Sony XIF boundary
+## D-008 — use Sony host/runtime ownership
 
 **Status:** ACCEPTED
 
-Standalone Frank code should prefer `/usr/local/lib/libX2.so` to operate as a client of the existing `bdpprog` owner. Relevant services include `Info`, `Playback` and `Party`.
-
-The former `/usr/lib/libX2.so` path is superseded.
+Standalone Frank code must operate as a client of the already-running Sony playback owner rather than creating a second MPC owner. The exact production boundary may use the safest native Sony mechanism proved by the active gates.
 
 ## D-009 — AirPlay source is AUDIO(9), never automatic TV/source switching
 
@@ -70,9 +68,9 @@ Order is intentionally discriminant-driven. PARTY lifecycle, source-control swit
 
 Do not merge these into a convenience test.
 
-## D-011 — old 0258/0259/0260 work is legacy, not canonical engineering
+## D-011 — old DeepSeek/Cherry implementations are legacy, current baselines are canonical
 
-**Status:** SUPERSEDED IN PART
+**Status:** ACCEPTED
 
 Historical DeepSeek/Cherry implementations remain legacy and are not trusted merely because they once worked. The current ChatGPT-led M16.R.0259 and accepted corrected M16.R.0260 baselines are canonical because they were independently rebuilt, audited and physically accepted in the current process.
 
@@ -102,8 +100,25 @@ The automatic transition must use a Sony-native source-control path rather than 
 Gate discipline remains:
 
 1. Gate B1: PARTY lifecycle/source stability, zero PCM, initially with AUDIO selected manually to isolate PARTY behavior.
-2. Gate B2: native automatic source-control transition to AUDIO(9), zero PCM.
+2. Gate B2: native automatic source-control transition to AUDIO(9) and disconnect return to HOME, zero PCM.
 3. Gate C: first controlled PARTY PCM using the accepted lifecycle and source-control behavior.
 4. Then production Shairport integration.
 
-Recommended but not yet accepted as final product behavior: remember the pre-AirPlay function and restore it when AirPlay ends only if the user has not manually changed source during the session. A deliberate manual source change should override automation rather than trigger a source-selection fight.
+## D-014 — normal AirPlay disconnect returns Frank to HOME
+
+**Status:** ACCEPTED PRODUCT REQUIREMENT
+
+The previous proposal to remember and restore the function that was active before AirPlay is superseded.
+
+Accepted normal behavior:
+
+```text
+AirPlay session owns AUDIO
+ -> AirPlay disconnect/end
+ -> stop/flush PARTY cleanly
+ -> return Frank to HOME
+```
+
+Manual user control remains authoritative. If the user deliberately leaves AUDIO while the AirPlay session is still alive, the backend must not repeatedly force AUDIO, and a later background-session disconnect must not tear the user away from that manually selected function merely to go HOME.
+
+The exact Sony-native HOME transition mechanism remains to be reversed and physically validated. No HOME function number or synthetic remote-key path is accepted by assumption.
