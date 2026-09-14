@@ -1,10 +1,10 @@
 # 2026-09-14 — Gate B1 OMNI CLI-tree preflight
 
-**Status:** PHYSICAL PARTIAL PASS / TREE PATH CORRECTED  
+**Status:** PHYSICAL PASS / PREFLIGHT CLOSED  
 **Physical baseline:** accepted corrected M16.R.0260 FRANK_OMNI firmware  
 **Gate:** B1 — native PARTY lifecycle, zero PCM
 
-## 1. Physical capture
+## 1. Physical attempt 1 — OMNI PASS, root path corrected
 
 Operator capture:
 
@@ -15,125 +15,110 @@ MD5     c5dc6a4bf84b906a2567ab28cfd790da
 SHA256  ce77fc9b002b2fe5c4339d49f686aac0133bfd78faf0f0adaa0f9f5519eef551
 ```
 
-Relevant output:
+Relevant result:
 
 ```text
-Command>whoami
-boot
-
-Command>omni
-Access right change successful!
-
-Command>whoami
-FRANK_OMNI
-
-Command>ls
-[Help]
-exec:                   execute linux command
-basic(b):               Basic
-app:                    Application
-mw:                     Middleware
-mmw:                    Multimedia Middleware
-drv:                    Driver
-mtktool(0):             MTK tool
-gracenote(gn):          gn commands
-bivl(bivl):             bivl commands
-testcli(testcli):       testcli commands
-psesony(psesony):       psesony commands
-streamap(streamap):     streamap commands
-sonybws(sonybws):       Browser application commands
-
-Command>cd playback
-Invalid directory
-
-Command>cd party
-Invalid directory
+normal login -> boot                PASS
+omni -> FRANK_OMNI                  PASS
+root ls                             PASS
+playback at root                    DISPROVED
+PARTY handler reached               NO
+PCM sent                            NO
 ```
 
-## 2. Classification
+Static resolution of `playback_cli_attach_cmd_tbl @ 0x0058EC84` against `cli_parser_attach_cmd_tbl @ 0x00F7EE00` proved:
 
 ```text
-normal login right5 / boot       PHYSICAL PASS
-omni elevation                   PHYSICAL PASS
-right0 identity FRANK_OMNI       PHYSICAL PASS
-root CLI listing                 PHYSICAL PASS
-playback at CLI root             DISPROVED
-PARTY handler reached            NO
-PARTY lifecycle changed          NO
-PCM sent                         NO
-side effect                      NONE OBSERVED
+attachment group 2 = app / Application
+root -> app -> playback -> party
 ```
 
-The result is not an OMNI failure and not a PARTY failure. `playback` is simply not a root-level CLI directory.
+## 2. Physical attempt 2 — corrected hierarchy PASS
 
-## 3. Static resolution of the real path
-
-`playback_cli_attach_cmd_tbl @ 0x0058EC84` loads the playback command table at `0x01859E40` and invokes:
+Operator capture:
 
 ```text
-c_cli_attach_cmd_tbl(playback_table, 2, 2, 0)
+file    saida(20260914-220513)
+size    8888 bytes
+MD5     1bfd573c5388784c19a1034fea3e3c13
+SHA256  1370d3171b7e1105602f45a5f1d93176397f423bb90db83e79c15a5dda379565
 ```
 
-Reverse of `cli_parser_attach_cmd_tbl @ 0x00F7EE00` maps the first attachment-group argument as:
+Physical navigation:
 
 ```text
-0 = root
-1 = basic
-2 = app
-3 = mw
-4 = mmw
-5 = drv
+Command>cd app
+ -> Application table visible
+ -> playback: Playback commands visible
+
+Command.app>cd playback
+ -> Playback table visible
+ -> party: party mode test visible
+
+Command.app.playback>cd party
+ -> PARTY table visible
 ```
 
-This is independently cross-validated against the root records used by the physical `ls` output:
+The physical PARTY table contains exactly the audited Gate B1 controls:
 
 ```text
-basic -> Basic
-app   -> Application
-mw    -> Middleware
-mmw   -> Multimedia Middleware
-drv   -> Driver
+party_listener_start:   Party listener test start
+party_stop:             Stop party mode test
+get_party_state:        get party state
+party_set_sample_rate:  set sample rate
 ```
 
-Therefore the exact PARTY navigation path is:
+It also exposes the separately known test/data controls including:
 
 ```text
-root
- -> app
- -> playback
- -> party
+party_data_send
+party_data_stop
+party_set_total_time
+party_set_cur_time
+party_set_timer
+party_set_title
+party_set_artist
+party_set_album
+...
 ```
 
-The corrected read-only preflight is:
+`party_data_send` remains explicitly prohibited in Gate B1.
+
+## 3. Classification
 
 ```text
-cd app
-ls
-cd playback
-ls
-cd party
-ls
+M16.R.0260 OMNI access                 PHYSICAL PASS
+root -> app                            PHYSICAL PASS
+app -> playback                        PHYSICAL PASS
+playback -> party                      PHYSICAL PASS
+required zero-PCM PARTY controls       PHYSICAL PASS / VISIBLE
+PARTY lifecycle executed               NO
+PARTY sample rate changed              NO
+PCM sent                               NO
+side effect from preflight             NONE OBSERVED
 ```
 
-If a fresh session is needed first:
+Therefore the CLI-tree/access preflight is **CLOSED / PHYSICAL PASS**.
+
+## 4. Gate B1 next physical discriminant
+
+Gate B1 may now execute the already-audited native PARTY lifecycle while Frank is manually on AUDIO and with zero PCM:
 
 ```text
-Ctrl+C
-Password: bp2012somt80
-omni
-whoami
-cd app
-ls
-cd playback
-ls
-cd party
-ls
+get_party_state
+party_set_sample_rate 1
+party_listener_start
+get_party_state
+party_stop
+get_party_state
 ```
 
-No PARTY handler or PCM is executed by this navigation/listing sequence.
+Source stability must still be independently checked through native `FUNCTION_OF_SYSCON = 0x09` before/during/after the lifecycle.
 
-## 4. Gate B1 status
+Expected PARTY state sequence:
 
-Gate B1 remains **ACTIVE / PHYSICAL PENDING**. The access-right blocker is closed by M16.R.0260; the only remaining pre-lifecycle discriminant is physical visibility of the corrected `app/playback/party` tree.
+```text
+IDLE -> LISTENER -> IDLE
+```
 
-After that preflight passes, Gate B1 may execute only the audited zero-PCM lifecycle sequence.
+No `party_data_send`, file-backed PCM, Shairport PCM or other audio payload belongs in Gate B1.
