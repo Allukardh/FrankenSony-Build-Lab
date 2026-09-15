@@ -5,7 +5,7 @@ Read `docs/CANONICAL_STATE.md` first. This file maps current conclusions to cano
 ## Current restart checkpoint
 
 ```text
-docs/worklog/2026-09-14-m16r0260-physical-acceptance.md
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
 ```
 
 Current state:
@@ -13,10 +13,21 @@ Current state:
 ```text
 accepted physical baseline: M16.R.0260 corrected replacement / PHYSICAL PASS
 Gate A:                     PHYSICAL PASS / CLOSED
-Gate B:                     READY / NEXT
-Gate C:                     blocked until Gate B passes
+Gate B1:                    PHYSICAL PASS / CLOSED (internal PARTY lifecycle)
+PARTY UI:                   STATIC + PHYSICAL PASS
+Gate B2:                    ACTIVE — IFCON FunctionCommand transaction reverse NEXT
+Gate C:                     BLOCKED until Gate B2 closes
 M16.R.0261:                 reserved for AirPlay integration
 ```
+
+Closed B2-A routes:
+
+```text
+func_switch 9                PHYSICAL FAIL / CLOSED as real source switch
+func_sw20_input_switch 5     PHYSICAL FAIL / CLOSED as real source switch
+```
+
+No new physical source-switch probe should be issued until the complete IFCON FunctionCommand/reply/FunctionStatus transaction is understood.
 
 ## Accepted M16.R.0260
 
@@ -47,7 +58,7 @@ c72fa46c9b80309c1e39f55235ea9e95a1d80aeef260885c8d002e9e3e2efc13  UPDATE/MSB16-F
 
 Main XOR-u64 `0xe933d723a7e10b7f`; MB XOR-u64 `0xfbe68d5997ae0de3`. All decoded versions remain `M16.R.0260`.
 
-## Physical acceptance evidence
+## M16.R.0260 physical acceptance evidence
 
 Accepted physical sequence:
 
@@ -88,7 +99,7 @@ Primary record:
 docs/worklog/2026-09-14-m16r0260-physical-acceptance.md
 ```
 
-## Corrective history
+## Corrective 0260 history
 
 First 0260 artifact:
 
@@ -97,49 +108,7 @@ SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
 PHYSICAL FAIL / SUPERSEDED / DO NOT USE
 ```
 
-Failure evidence:
-
-```text
-whoami -> boot
-omni   -> Access right change successful!
-whoami -> Invalid command
-omni   -> Invalid command
-```
-
-Root cause:
-
-```text
-_search_tbl early ACL
-VA   0x00F7EA08..0x00F7EA27
-file 0x00F76A08..0x00F76A27
-status in failed 0260: STOCK
-
-_search_tbl late ACL
-VA   0x00F7ECB8..0x00F7ECD7
-file 0x00F76CB8..0x00F76CD7
-status in failed 0260: patched right0-universal
-```
-
-Accepted corrected 0260 added the same right0-universal exception to the early block. Relative to the physically failed 0260 `bdpprog`, only that 32-byte block changes.
-
-Corrective offline audit:
-
-```text
-accepted 0259 + failed 0260 identities exact                     PASS
-corrected 0260 package A == B byte-for-byte                      PASS
-Sony BIN/ID remains M16.R.0260; size/XOR exact                  PASS
-PIT/BIT metadata frozen                                          PASS
-kernel byte-identical to accepted 0259                           PASS
-rootfs semantic diff only /usr/local/bin/bdpprog                 PASS
-corrected vs failed 0260 differs only early ACL 32-byte block    PASS
-both early and late right0-universal ACL blocks exact            PASS
-ACL 8x8 verified for BOTH search paths                           PASS
-OMNI immediate elevate/downgrade exact                           PASS
-selective usb_print unchanged                                    PASS
-independent corrective audit                                     PASS
-```
-
-Reproducible scripts live in `patches/cli-omni/`.
+Root cause was the still-stock early `_search_tbl()` ACL block while only the late path had been patched. Accepted corrected 0260 added the right0-universal exception to both paths. Reproducible scripts live in `patches/cli-omni/`.
 
 Older superseded candidate:
 
@@ -155,9 +124,9 @@ UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
 SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
 ```
 
-0259 established the accepted reset-proof foundation: root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival. Those properties are preserved by the accepted 0260 architecture.
+0259 established the accepted reset-proof foundation: root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival. Those properties are preserved by accepted 0260.
 
-## Gate A / AirPlay evidence
+## Gate A evidence
 
 ```text
 registry ID 95 = FUNCTION_OF_SYSCON
@@ -165,6 +134,187 @@ TV    = 0x04
 AUDIO = 0x09
 ```
 
-Gate A is CLOSED/PASS. Gate B is now READY/NEXT. Accepted later audio target remains `PB_MEDIA_AUDIO_PARTY = 29`, LPCM S16 stereo, native sample-rate enum `1 = 44100`, upstream of the normal Sony SOUND EFFECT path.
+Gate A is CLOSED / PHYSICAL PASS.
 
-M16.R.0261 remains reserved for AirPlay integration after Gate B/C.
+## Gate B1 internal PARTY lifecycle evidence
+
+Final accepted capture:
+
+```text
+saida(20260915-015218)
+size    13047
+MD5     d286e64d1e952ffa59e064b5fa328436
+SHA256  4a2691f94f3c92229ff585a0f0f1f46b3424503818bd691b3dcd654f2ef4f2dd
+```
+
+Physical conclusions:
+
+```text
+party_set_sample_rate 1              PASS
+party_listener_start                 PASS
+native PARTY UI appears              PASS
+FUNCTION_OF_SYSCON during PARTY      0x09 / AUDIO
+party_stop                           PASS
+native PARTY UI disappears           PASS
+FUNCTION_OF_SYSCON after stop        0x09 / AUDIO
+subsequent listener restart          PASS
+PCM                                  NONE
+```
+
+Static lifecycle invariants + successful restart prove effective:
+
+```text
+IDLE -> LISTENER -> IDLE
+```
+
+Primary record:
+
+```text
+docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
+```
+
+### B1 scope correction evidence
+
+Later static reverse proved CLI `party_stop` ends in:
+
+```text
+a_amb_pause_app("playback")
+```
+
+without a `PSESONY` resume. Later physical behavior showed HOME blocked / `NOT.USE` until another normal AudioIn/playback path re-established ordinary ownership.
+
+Conclusion:
+
+```text
+internal PARTY lifecycle PASS remains valid
+CLI party_stop != product-level HOME teardown
+```
+
+Primary record:
+
+```text
+docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md
+```
+
+## Native PARTY UI evidence
+
+Physical B1 start displayed the Sony media-29 PARTY presentation before any PCM. Observed fields included:
+
+```text
+upper-left:  musical-note icon + PARTY Host
+upper-right: musical-note icon + Main + S24.6Mbps
+```
+
+PARTY stop hid the presentation cleanly.
+
+Classification:
+
+```text
+PB_MEDIA_AUDIO_PARTY=29 native UI     STATIC + PHYSICAL PASS
+custom FrankenSony player UI          FALLBACK ONLY
+```
+
+## Gate B2-A evidence — target-only route closed
+
+Physical command:
+
+```text
+func_switch 9
+```
+
+Result from TV:
+
+```text
+initial FUNCTION_OF_SYSCON  0x04
+screen                      remained TV
+final FUNCTION_OF_SYSCON    0x04
+```
+
+Conclusion:
+
+```text
+d_ifcon_set_target_function(9) alone != complete source transition
+route CLOSED
+```
+
+## Gate B2-A evidence — SW20 route closed as source switch
+
+CLI tree evidence from `saida(20260915-023433)` physically exposed:
+
+```text
+root -> psesony
+func_switch(func):      function_switch [type]
+func_sw20_input_switch: func_sw20_input_switch [InputFunction]
+```
+
+Latest accepted capture:
+
+```text
+saida(20260915-025056)
+size    679
+MD5     cc9ead8776d785dc3f9e4c6db100f895
+SHA256  5ac7b079ec4da7e5eed8c2568891bae2008293819f7b1929c8f093393ba3913d
+```
+
+Physical result:
+
+```text
+func_sw20_input_switch 5         accepted
+screen                           changed to AUDIO presentation
+front-panel selected input       remained TV
+FUNCTION_OF_SYSCON               remained 0x04 / TV
+```
+
+Conclusion:
+
+```text
+SW20 AudioIn/playback/UI path     PHYSICAL YES
+SW20 real source switch           PHYSICAL NO / ROUTE CLOSED
+```
+
+The command also cleared the abnormal HOME/`NOT.USE` condition, supporting a playback/UI ownership resynchronization interpretation.
+
+## Gate B2-B HOME evidence
+
+Static native path:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+This is the accepted product teardown architecture. Physical validation remains pending.
+
+## Gate B2 exact next evidence target
+
+Reverse the normal FUNCTION transaction before another physical probe:
+
+```text
+FunctionCommand
+ -> host processing
+ -> command/status mapping
+ -> playback/UI transition
+ -> FunctionCommand reply
+ -> effective FunctionStatus commit
+ -> VFD update
+ -> final UI synchronization
+```
+
+Relevant symbols are indexed in the handoff:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+A future B2-A PASS requires simultaneous agreement:
+
+```text
+screen/UI              AUDIO
+front-panel/VFD        AUDIO
+FUNCTION_OF_SYSCON     0x09
+```
+
+M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
