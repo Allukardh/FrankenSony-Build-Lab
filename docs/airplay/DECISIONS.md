@@ -377,3 +377,54 @@ Exact continuation checkpoint:
 ```text
 docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
 ```
+
+## D-023 — `FRANK_CONTINUITY_LOG.md` is a permanent incremental project record
+
+**Status:** ACCEPTED PROCESS REQUIREMENT
+
+`docs/FRANK_CONTINUITY_LOG.md` is the single permanent engineering continuity history for the Frank project. It exists to preserve **how the project reached the current state** across chat/session limits without replacing canonical evidence.
+
+Authority remains separated deliberately:
+
+```text
+CANONICAL_STATE   -> exact current truth
+WORKLOG           -> detailed proof/evidence
+DECISIONS         -> durable accepted/superseded decisions
+HANDOFF           -> exact active-chat stop point
+CONTINUITY_LOG    -> chronological engineering context: what worked, what failed, why decisions changed and what discriminant came next
+```
+
+For each meaningful physical result, static-reverse finding, route closure/supersession, architecture change, gate change or change of next discriminant:
+
+```text
+1. update/create detailed worklog/evidence;
+2. update CANONICAL_STATE if current truth changed;
+3. update FRANK_CONTINUITY_LOG;
+4. update DECISIONS if a durable decision changed;
+5. update the active handoff when the continuation checkpoint changed;
+6. align README / ROADMAP / EVIDENCE_INDEX when navigation/status changed.
+```
+
+Continuity entries must separate, where applicable:
+
+```text
+OBSERVED
+STATIC REVERSE / PROOF
+INTERPRETATION
+DECISION
+NEXT DISCRIMINANT
+```
+
+An interpretation must never be silently promoted to observed/static fact.
+
+New-chat reading order is:
+
+```text
+README.md
+ -> docs/CANONICAL_STATE.md
+ -> docs/FRANK_CONTINUITY_LOG.md
+ -> current chat handoff
+ -> detailed worklogs only as needed
+```
+
+The continuity log is **one file for the lifetime of the project**, updated incrementally; do not create per-chat continuity copies.
