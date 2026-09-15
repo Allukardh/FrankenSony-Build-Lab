@@ -7,13 +7,16 @@
 
 ## 1. Why this handoff exists
 
-This file is the exact continuation point for the next chat. Do not reconstruct the project from old transcripts first. Read:
+This file is the exact continuation point for the next chat. Do not reconstruct the project from old transcripts first. Read in this order:
 
 ```text
 README.md
 docs/CANONICAL_STATE.md
+docs/FRANK_CONTINUITY_LOG.md
 this file
 ```
+
+`docs/FRANK_CONTINUITY_LOG.md` is the permanent incremental history of how the project reached the current state; this handoff remains the exact point where the active chat stopped.
 
 Then consult the detailed worklogs referenced below only as needed.
 
@@ -184,7 +187,7 @@ Therefore the command starts/re-enters an AudioIn/playback/UI path but does **no
 SW20 playback/UI AUDIO presentation         YES
 SW20 front-panel function transition        NO
 SW20 FunctionStatus transition              NO
-SW20 as real source-switch route             PHYSICAL FAIL / CLOSED
+SW20 as real source-switch route            PHYSICAL FAIL / CLOSED
 ```
 
 Important physical side observation: after this command, the earlier abnormal HOME/NOT.USE condition disappeared. FUNCTION input cycling and HOME behavior returned to normal. This strongly supports the interpretation that SW20 re-entered a normal playback target and re-synchronized application/UI/key ownership, but this is an interpretation, not a named internal flag proved directly.
@@ -335,6 +338,14 @@ Preserve this normal state. Do not issue another experimental function command b
 
 ## 10. Detailed records to consult if needed
 
+Permanent history first:
+
+```text
+docs/FRANK_CONTINUITY_LOG.md
+```
+
+Then detailed evidence only as needed:
+
 ```text
 docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
 docs/worklog/2026-09-14-gateB2-native-source-home-static-preflight.md
@@ -344,7 +355,22 @@ docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md
 
 Do not repeat closed probes merely to recreate context.
 
-## 11. Version/gate status
+## 11. Documentation continuity rule
+
+For every meaningful new result from this point onward:
+
+```text
+detailed worklog/evidence
+ -> CANONICAL_STATE if current truth changed
+ -> FRANK_CONTINUITY_LOG
+ -> DECISIONS if a durable decision changed
+ -> handoff if the continuation checkpoint changed
+ -> README/ROADMAP/EVIDENCE_INDEX when navigation/status changed
+```
+
+Continuity-log entries must separate observed facts, static proof, interpretation, decision and next discriminant when those categories apply.
+
+## 12. Version/gate status
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
