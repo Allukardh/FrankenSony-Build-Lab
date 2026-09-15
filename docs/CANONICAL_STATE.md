@@ -6,12 +6,12 @@
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
 **Gate A v5:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
-**Gate B1 lifecycle:** **ACTIVE / NEXT — PARTY 44.1 start/state/stop, zero PCM**  
-**PARTY UI architecture:** **STATIC PASS — Sony native media-29 presentation accepted; physical visual acceptance pending**  
+**Gate B1 lifecycle:** **ACTIVE — first listener start/UI proof passed; full IDLE→LISTENER→IDLE capture still pending**  
+**PARTY UI architecture:** **STATIC PASS + PHYSICAL UI PASS (partial) — native media-29 screen appeared with zero PCM**  
 **Gate B2:** **PENDING — automatic AUDIO(9) activation + HOME return, zero PCM**  
 **Gate C:** **BLOCKED until source/lifecycle policy gates pass**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, then `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`. Do not reopen the 0260 CLI/OMNI workstream or Auto-Standby architecture without contradictory physical evidence.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, then `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, then `docs/worklog/2026-09-14-gateB1-party-lifecycle-attempt1-ui-physical-proof.md`. Do not reopen the 0260 CLI/OMNI workstream or Auto-Standby architecture without contradictory physical evidence.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -196,33 +196,75 @@ party_set_sample_rate
 
 `party_data_send` is visible but remains prohibited in Gate B1.
 
-Next B1 discriminant, with Frank manually on AUDIO and zero PCM:
+### First lifecycle attempt / first physical UI proof
+
+Accepted evidence capture:
 
 ```text
-FUNCTION_OF_SYSCON = 0x09
-get_party_state
-party_set_sample_rate 1
-party_listener_start
-get_party_state
-FUNCTION_OF_SYSCON = 0x09
-party_stop
-get_party_state
-FUNCTION_OF_SYSCON = 0x09
+file    saida(20260915-005815)
+size    6652
+MD5     b1a0e27069d2ea93ec495c45661649a2
+SHA256  971bdefd36ae7a1e8524bdd0950fe7f8e48e8a1caf882c025acae27be4203c92
 ```
 
-Expected PARTY state:
+The earlier `saida(20260915-004219)` was explicitly withdrawn by the operator and must be ignored.
+
+Attempt 1 physically proved:
+
+```text
+initial source AUDIO / 0x09              PASS
+party_set_sample_rate 1                  returned without visible fault
+party_listener_start                     returned without crash/reboot
+PCM/data send                             NONE
+native Sony PARTY UI                      PHYSICAL PASS
+```
+
+Immediately after `party_listener_start`, the TV left the plain AUDIO screen and displayed Sony PARTY elements with no PCM payload:
+
+```text
+upper-left:  musical-note icon + "PARTY Host"
+upper-right: musical-note icon + "Main" + "S24.6Mbps" (operator transcription)
+```
+
+This is the first physical proof that native `PB_MEDIA_AUDIO_PARTY=29` owns a Sony playback presentation on Frank.
+
+The lifecycle itself is not yet closed because the capture ended after listener start. The attempt did not visibly capture:
+
+```text
+initial IDLE
+post-start LISTENER
+source 0x09 during listener
+party_stop
+final IDLE
+source 0x09 after stop
+UI cleanup after stop
+```
+
+`get_party_state` uses `c_dbg_stmt`; attempt 1 omitted `log_stop`, so its textual state output was hidden. Static mapping remains:
+
+```text
+pb_party_mode() == 0 -> LISTENER
+pb_party_mode() == 1 -> SINGER / SHY SINGER
+otherwise            -> IDLE
+```
+
+Next clean B1 run must keep diagnostic visibility enabled and physically capture:
 
 ```text
 IDLE -> LISTENER -> IDLE
 ```
 
-During this run record TV/UI before start, during LISTENER and after stop. No synthetic metadata should be injected until the lifecycle itself passes.
+with `FUNCTION_OF_SYSCON = 0x09` before/during/after and zero PCM.
 
-## 8. Native Sony PARTY presentation — accepted static architecture
+Primary record:
 
-Fresh reverse closes the earlier uncertainty about whether PARTY merely owns metadata helpers or a real Sony playback screen.
+```text
+docs/worklog/2026-09-14-gateB1-party-lifecycle-attempt1-ui-physical-proof.md
+```
 
-Both normal display entry points have explicit `PB_MEDIA_AUDIO_PARTY=29` branches:
+## 8. Native Sony PARTY presentation — static architecture + physical partial PASS
+
+Fresh reverse proved that both normal display entry points have explicit `PB_MEDIA_AUDIO_PARTY=29` branches:
 
 ```text
 pb_normal_display @ 0x005BF65C
@@ -238,7 +280,18 @@ pb_normal_show_party_wgt(1)
 pb_party_mode()
 ```
 
-Therefore PARTY is integrated into Sony's normal playback presentation.
+Attempt 1 now physically confirms this path becomes visible on the real Frank before PCM.
+
+The observed `PARTY Host` header is not proof that the wrong singer/host role was entered. `pb_normal_show_party_mode_id @ 0x005B74A0` has no listener/singer role parameter and no role branch before loading its fixed localized mode resource (`0x0ABC`). On this firmware/locale that resource renders as `PARTY Host`.
+
+The executed CLI path remains:
+
+```text
+party_listener_start
+ -> _playback_cli_party_listener @ 0x0058D348
+ -> pbk_party_listener_start @ 0x00583058
+ -> native media type 29 request
+```
 
 Native PARTY UI/data functions include:
 
@@ -256,9 +309,7 @@ pb_normal_update_party_listener_play_icon
 pb_normal_update_party_listener_play_state
 ```
 
-The implementation drives native WGL operations (`c_wgl_do_cmd`, `c_wgl_show`, visibility/repaint) and Sony's normal timebar.
-
-PARTY stop/uninit explicitly hides the widget bundle and PARTY ID3 presentation, providing a native cleanup path.
+The implementation drives native WGL operations (`c_wgl_do_cmd`, `c_wgl_show`, visibility/repaint) and Sony's normal timebar. PARTY stop/uninit explicitly hides the widget bundle and PARTY ID3 presentation.
 
 Accepted UI priority:
 
@@ -284,7 +335,7 @@ pvol -> Sony master volume/mute policy
 
 Shairport can also supply cover artwork (`PICT`), but a native PARTY artwork sink is **not yet proved**. Artwork is optional/deferred and must not justify a parallel custom player before the native PARTY UI is physically evaluated.
 
-Primary proof:
+Primary static proof:
 
 ```text
 docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md
