@@ -40,11 +40,11 @@ The final backend must behave like a real source before the SOUND EFFECT-control
 
 ## D-007 — PARTY is the current native ingress architecture
 
-**Status:** ACCEPTED AS CURRENT ARCHITECTURE; runtime validation pending
+**Status:** ACCEPTED AS CURRENT ARCHITECTURE; native lifecycle/UI physical validation passed, PCM validation pending
 
-Static reverse proves `PB_MEDIA_AUDIO_PARTY=29` reaches common AudioIn playback, is described as LPCM/stereo/16-bit and skips physical input selection while retaining normal playback ownership. This is preferable to manually instantiating a second MPC owner.
+Static reverse proves `PB_MEDIA_AUDIO_PARTY=29` reaches common AudioIn playback, is described as LPCM/stereo/16-bit and skips physical input selection while retaining normal playback ownership. Physical Gate B1 testing proved the native PARTY listener lifecycle and Sony PARTY presentation on the real Frank without PCM.
 
-If runtime Party ownership fails for a new, well-instrumented reason, revisit the decision from evidence; do not automatically fall back to EffectSound.
+If runtime PARTY PCM ownership later fails for a new, well-instrumented reason, revisit the decision from evidence; do not automatically fall back to EffectSound.
 
 ## D-008 — use Sony host/runtime ownership
 
@@ -106,7 +106,7 @@ Gate discipline remains:
 
 ## D-014 — normal AirPlay disconnect returns Frank to HOME
 
-**Status:** ACCEPTED PRODUCT REQUIREMENT
+**Status:** ACCEPTED PRODUCT REQUIREMENT / NATIVE HOME ARCHITECTURE STATICALLY RESOLVED
 
 The previous proposal to remember and restore the function that was active before AirPlay is superseded.
 
@@ -115,13 +115,23 @@ Accepted normal behavior:
 ```text
 AirPlay session owns AUDIO
  -> AirPlay disconnect/end
- -> stop/flush PARTY cleanly
- -> return Frank to HOME
+ -> native PARTY cleanup
+ -> return Frank to HOME/PSESONY
 ```
 
 Manual user control remains authoritative. If the user deliberately leaves AUDIO while the AirPlay session is still alive, the backend must not repeatedly force AUDIO, and a later background-session disconnect must not tear the user away from that manually selected function merely to go HOME.
 
-The exact Sony-native HOME transition mechanism remains to be reversed and physically validated. No HOME function number or synthetic remote-key path is accepted by assumption.
+Static reverse has now resolved the Sony-native PARTY HOME path:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+This path is the accepted product teardown architecture. Physical B2-B validation remains pending. No synthetic remote-key path is accepted for production use.
 
 ## D-015 — receiver behavior must be frozen before M16.R.0261 is product-complete
 
@@ -184,11 +194,11 @@ Earlier wording kept open the possibility of explicit FrankenSony timer manageme
 
 **Status:** STRENGTHENED / SUPERSEDED by D-019
 
-Earlier reverse proved individual PARTY metadata widgets. Fresh display-dispatch reverse now proves the stronger statement that `PB_MEDIA_AUDIO_PARTY=29` has an explicit normal Sony playback-screen path.
+Earlier reverse proved individual PARTY metadata widgets. Fresh display-dispatch reverse proved the stronger statement that `PB_MEDIA_AUDIO_PARTY=29` has an explicit normal Sony playback-screen path, and Gate B1 later physically confirmed that presentation on Frank.
 
 ## D-019 — PB_MEDIA_AUDIO_PARTY=29 native Sony UI is the accepted primary AirPlay presentation architecture
 
-**Status:** ACCEPTED STATIC ARCHITECTURE / PHYSICAL UI ACCEPTANCE PENDING
+**Status:** ACCEPTED / STATIC + PHYSICAL PASS
 
 Static reverse proves both Sony normal-display entry points contain explicit media-type-29 branches:
 
@@ -206,7 +216,7 @@ pb_normal_show_party_wgt(1)
 pb_party_mode()
 ```
 
-Native PARTY metadata/state paths then drive real Sony WGL widgets for:
+Native PARTY metadata/state paths drive real Sony WGL widgets for:
 
 ```text
 title
@@ -220,7 +230,14 @@ total time
 progress/timebar
 ```
 
-PARTY stop/uninit hides the PARTY widgets and ID3 presentation through Sony's own cleanup path.
+Physical Gate B1 testing confirmed that listener start on real Frank changes the plain AUDIO screen to Sony PARTY presentation before any PCM, and internal PARTY stop removes those elements cleanly.
+
+Observed presentation included:
+
+```text
+upper-left:  musical-note icon + PARTY Host
+upper-right: musical-note icon + Main + S24.6Mbps
+```
 
 Shairport Sync 5.5.1 exposes matching metadata/session information (`minm`, `asar`, `asal`, `astm`, `caps`, `prgr`, `pbeg`, `pend`, `pfls`, `prsm`, `pvol`, `snam`), so the production adapter can map AirPlay state into the native Sony PARTY presentation rather than owning a parallel UI.
 
@@ -229,15 +246,16 @@ Accepted UI hierarchy:
 ```text
 1. Sony native PARTY playback UI
 2. expose/reuse additional native PARTY widgets if physical presentation needs adjustment
-3. custom FrankenSony AirPlay screen only if native PARTY UI is physically disproved as usable
+3. custom FrankenSony AirPlay screen only if native PARTY UI is later physically disproved as usable
 ```
 
 Album artwork is explicitly **not yet proved** on the PARTY UI. Shairport can provide cover art, but no native PARTY artwork setter has been established; artwork is optional/deferred and must not force a custom player architecture.
 
-Primary proof:
+Primary proofs:
 
 ```text
 docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md
+docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
 ```
 
 ## D-020 — Auto Standby is closed as a native Sony PARTY lifecycle concern
@@ -264,3 +282,98 @@ Therefore FrankenSony must **not** add periodic fake keys, a custom keepalive or
 Normal long-run product testing may still confirm that continuous PARTY/AirPlay playback remains powered beyond the operator's 30-minute interval, but this is validation of Sony's native behavior rather than an open architecture task.
 
 Reopen Auto Standby engineering only if contradictory physical evidence appears.
+
+## D-021 — CLI `party_stop` is internal PARTY stop, not product-level HOME teardown
+
+**Status:** ACCEPTED / PHYSICALLY AND STATICALLY SUPPORTED
+
+Gate B1 remains accepted for the internal PARTY lifecycle, but later reverse proved that the CLI stop path ends with:
+
+```text
+a_amb_pause_app("playback")
+```
+
+and does not resume `PSESONY`.
+
+Physical behavior after laboratory B1 testing included HOME being unavailable and `NOT.USE` appearing while FUNCTION input cycling still responded. This is consistent with PARTY already being internally IDLE while application/playback ownership had not completed a HOME handoff.
+
+Therefore:
+
+```text
+party_stop as B1 internal lifecycle primitive     ACCEPTED
+party_stop as product disconnect/teardown         REJECTED
+```
+
+The product must use the native PARTY cleanup + `PSESONY` HOME path described in D-014.
+
+## D-022 — incomplete source-switch primitives are closed; Gate B2-A now requires the full IFCON transaction
+
+**Status:** ACCEPTED PROCESS/ARCHITECTURE DECISION
+
+Two physically tested primitives are now closed as standalone real source-switch mechanisms:
+
+```text
+func_switch 9
+ -> d_ifcon_set_target_function(9)
+ -> TV remained TV
+ -> FUNCTION_OF_SYSCON remained 0x04
+
+func_sw20_input_switch 5
+ -> AUDIO playback/UI presentation appeared
+ -> front-panel remained TV
+ -> FUNCTION_OF_SYSCON remained 0x04
+```
+
+The SW20 path is useful evidence that playback/UI ownership and the real SYSCON function are distinct layers, but it is not a complete source switch.
+
+Gate B2-A must now reverse the normal Sony FUNCTION transaction before another physical source-switch probe:
+
+```text
+FunctionCommand
+ -> host processing
+ -> command/status mapping
+ -> playback/UI transition
+ -> FunctionCommand reply
+ -> effective FunctionStatus commit
+ -> VFD update
+ -> final UI synchronization
+```
+
+Relevant static surface includes:
+
+```text
+pb_funcSwitch_init
+pb_funcSwitch_cmd_ifcon_cb
+pb_funcSwitch_type_ifcon_cb
+pb_func_trans_refresh_proc
+info_function_of_syscon_set
+info_function_of_syscon_with_factor_set
+info_function_cmd_reply_set
+
+a_psesony_function_switch_cb
+a_psesony_function_ifcon_changed_cb
+a_psesony_function_cmd_changed_cb
+
+d_ifcon_get_function_cmd_directly
+d_ifcon_reply_function_cmd
+d_ifcon_set_function_syscon
+```
+
+Do not promote `d_ifcon_set_function_syscon()` merely because it can set the effective state; first prove its legitimate position/order in the normal Sony transaction.
+
+No new B2-A physical command should be issued until a new discriminant is derived from that reverse.
+
+A future real source-switch PASS requires simultaneous agreement:
+
+```text
+screen/UI              AUDIO
+front-panel/VFD        AUDIO
+FUNCTION_OF_SYSCON     0x09
+normal HOME/FUNCTION controls preserved
+```
+
+Exact continuation checkpoint:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
