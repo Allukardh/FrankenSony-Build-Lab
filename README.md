@@ -6,13 +6,33 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 
 ## Start here
 
-1. `docs/CANONICAL_STATE.md` — exact current state.
-2. `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md` — **current continuation checkpoint / read this before resuming Gate B2**.
-3. `docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md` — latest physical/source-control interpretation before the handoff.
-4. `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md` — accepted native PARTY lifecycle physical proof.
-5. `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md` — accepted 0260 physical baseline and timing note.
-6. `patches/cli-omni/README.md` — reproducible 0259 -> accepted corrected 0260 build chain.
-7. `docs/ROADMAP.md` and `docs/EVIDENCE_INDEX.md`.
+For a new chat/session, read in this exact order:
+
+1. `docs/CANONICAL_STATE.md` — exact current truth.
+2. `docs/FRANK_CONTINUITY_LOG.md` — permanent engineering continuity: how the project reached the current state, including successful/failed routes and next discriminants.
+3. `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md` — **current exact continuation checkpoint / read before resuming Gate B2**.
+4. `docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md` — latest detailed physical/source-control interpretation before the handoff.
+5. `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md` — accepted native PARTY lifecycle physical proof.
+6. `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md` — accepted 0260 physical baseline and timing note.
+7. `patches/cli-omni/README.md` — reproducible 0259 -> accepted corrected 0260 build chain.
+8. `docs/ROADMAP.md`, `docs/EVIDENCE_INDEX.md` and `docs/airplay/DECISIONS.md`.
+
+Do **not** reconstruct state from old chats before reading the canonical/continuity/handoff chain above.
+
+## Documentation continuity rule
+
+`docs/FRANK_CONTINUITY_LOG.md` is a single permanent incremental history. It does not replace canonical state, decisions, worklogs or handoffs.
+
+Whenever a meaningful physical experiment, static-reverse finding, route closure/supersession, architecture decision or next discriminant changes:
+
+```text
+1. update the detailed worklog/evidence;
+2. update CANONICAL_STATE when current truth changed;
+3. update FRANK_CONTINUITY_LOG;
+4. update DECISIONS when a durable decision changed;
+5. update the active handoff when the continuation checkpoint changed;
+6. align README / ROADMAP / EVIDENCE_INDEX when navigation/status changed.
+```
 
 ## Accepted physical baseline — M16.R.0260
 
@@ -105,9 +125,9 @@ FunctionCommand
 Do **not** issue another physical source-switch command until that IFCON transaction is understood well enough to define a new single discriminant. A future B2-A PASS requires all three to agree:
 
 ```text
-screen/UI       -> AUDIO
-front-panel VFD -> AUDIO
-FUNCTION_OF_SYSCON -> 0x09
+screen/UI            -> AUDIO
+front-panel VFD      -> AUDIO
+FUNCTION_OF_SYSCON   -> 0x09
 ```
 
 Gate B2-B HOME/product teardown is already statically resolved through Sony's native PARTY cleanup + `PSESONY` resume path; physical validation remains pending.
@@ -120,4 +140,5 @@ M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
 M16.R.0261 -> reserved for AirPlay integration after B2/C close
 ```
 
-**Exact restart file:** `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`.
+**Permanent context history:** `docs/FRANK_CONTINUITY_LOG.md`.  
+**Exact current restart checkpoint:** `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`.
