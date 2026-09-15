@@ -8,10 +8,10 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 native PARTY lifecycle:** **PHYSICAL PASS / CLOSED**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **ACTIVE / NEXT — automatic AUDIO(9) activation + native HOME return, zero PCM**  
+**Gate B2:** **ACTIVE — B2-A target-only route PHYSICAL FAIL/CLOSED; SW20 AUDIO path PHYSICAL NEXT; B2-B HOME static path resolved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, and finally `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md`. Do not reopen the 0260 CLI/OMNI workstream, Gate A, Gate B1 or Auto-Standby architecture without contradictory physical evidence.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md`, `docs/worklog/2026-09-14-gateB2-native-source-home-static-preflight.md`, and finally `docs/worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md`. Do not reopen the 0260 CLI/OMNI workstream, Gate A, Gate B1, Auto-Standby architecture, or the closed `func_switch 9` target-only route without contradictory physical evidence.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -239,40 +239,100 @@ pvol -> Sony master volume/mute policy
 
 Shairport cover art (`PICT`) exists, but no native PARTY artwork sink is yet proved. Artwork remains optional/deferred.
 
-## 7. Gate B2 — ACTIVE / NEXT, zero PCM
+## 7. Gate B2 — ACTIVE, zero PCM
 
 B2 validates product source-control independently from audio data.
 
-Known Sony CLI candidate for AUDIO activation:
+### B2-A — AUDIO activation
+
+The first candidate is now closed:
 
 ```text
-func_switch <integer>
- -> a_atoi(argv[1])
- -> d_ifcon_set_target_function(integer)
+func_switch 9
+ -> d_ifcon_set_target_function(9)
+ -> TARGET_FUNCTION request only
 ```
 
-Independent Sony code cross-validates target `9` as AUDIO, but `func_switch 9` must still be physically proved to perform the complete user-visible source transition.
-
-B2 activation target:
+Physical result from TV:
 
 ```text
-start from a non-AUDIO function
- -> invoke audited Sony-native source-switch candidate
- -> verify visible transition to AUDIO
+start                              FUNCTION_OF_SYSCON = 0x04 / TV
+func_switch 9                      accepted silently
+visible source/UI                  remained TV
+post-command FUNCTION_OF_SYSCON    0x04
+```
+
+Therefore:
+
+```text
+func_switch 9 / target-only route = PHYSICAL FAIL / CLOSED
+```
+
+Do not retry it and do not supplement it with direct SYSCON forcing.
+
+The next Sony-native candidate is Function Switch 2.0, physically visible under:
+
+```text
+root -> psesony
+```
+
+CLI entry:
+
+```text
+func_sw20_input_switch [InputFunction]
+handler _playback_cli_func_sw20_input_switch @ 0x0058F2F8
+```
+
+Static reverse shows it validates the input and calls:
+
+```text
+func_sw20_input_start @ 0x0061FEE8
+ -> pb_set_playback_status(5)
+ -> construct native input/play-target parameters
+ -> pb_hm_play_target_msg_proc(...)
+```
+
+Decoded native mapping:
+
+```text
+InputFunction 0 -> FunctionStatus 4 = TV
+InputFunction 2 -> FunctionStatus 6 = HDMI1
+InputFunction 3 -> FunctionStatus 7 = HDMI2
+InputFunction 5 -> FunctionStatus 9 = AUDIO
+```
+
+Therefore the next B2-A discriminant is exactly:
+
+```text
+TV / 0x04
+ -> func_sw20_input_switch 5
+ -> require visible Sony transition to AUDIO
  -> require FUNCTION_OF_SYSCON = 0x09
 ```
 
-B2 disconnect target:
+No PARTY or PCM belongs in this test.
+
+Primary latest record:
 
 ```text
-while AirPlay still owns AUDIO
- -> invoke audited Sony-native HOME transition
- -> verify user-visible HOME
+docs/worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md
 ```
 
-The exact Sony-native HOME path remains unresolved. Do not guess a HOME function number and do not promote synthetic remote-key injection without reverse/proof.
+### B2-B — HOME return
 
-No PCM belongs in B2.
+The native HOME route is statically resolved independently from B2-A:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY stop/cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+Thus HOME is an application/playback return path, not an invented function number. Physical B2-B validation remains pending until B2-A closes. The underlying selected function may remain AUDIO(9) while HOME/XMB resumes; that is not failure.
+
+No synthetic key injection is accepted for the production implementation.
 
 ## 8. Gate C — BLOCKED
 
