@@ -41,7 +41,7 @@ SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
 DO NOT USE
 ```
 
-## Priority 2 — AirPlay Classic native integration — ACTIVE NEXT
+## Priority 2 — AirPlay Classic native integration — ACTIVE
 
 Gate A is already CLOSED/PASS:
 
@@ -51,59 +51,141 @@ TV    = 4
 AUDIO = 9
 ```
 
-Product source policy was updated on 2026-09-14:
+Accepted product policy:
 
 ```text
-AirPlay activation -> automatically select AUDIO(9)
+real AirPlay activation -> automatically select AUDIO(9)
+normal end while AirPlay owns AUDIO -> native PARTY cleanup + HOME/PSESONY
+manual source/HOME choice -> user wins
 ```
 
-Manual-only source selection is superseded.
+### Gate B1 — native PARTY lifecycle, zero PCM — CLOSED / PHYSICAL PASS
 
-### Gate B1 — PARTY lifecycle, zero PCM
-
-Resume from the accepted 0260 baseline. First close read-only OMNI visibility of the hierarchical playback/PARTY tree, then run:
+Physically proved:
 
 ```text
-AUDIO(9) guard
- -> PARTY 44.1 kHz configuration
- -> start native PARTY lifecycle
- -> verify state/source
- -> stop PARTY
- -> verify clean stop/source
+AUDIO(9)
+ -> PARTY sample-rate enum 1 / 44.1 kHz
+ -> listener start
+ -> native Sony PARTY media-29 UI appears
+ -> internal PARTY lifecycle active
+ -> internal PARTY stop
+ -> native PARTY UI disappears
+ -> listener can start again
 ```
 
-AUDIO remains manually selected for B1 only so PARTY behavior is isolated from source-control behavior.
-
-### Gate B2 — automatic source control, zero PCM
-
-After B1 passes:
+Effective internal state:
 
 ```text
-start from non-AUDIO function
- -> invoke audited Sony-native function-switch path
- -> require FunctionStatus -> AUDIO(9)
- -> validate manual-override semantics
+IDLE -> LISTENER -> IDLE
 ```
 
-Static candidate under reverse:
+No PCM was sent.
+
+Important scope correction: CLI `party_stop` is **not** the product-level disconnect path. It ends internal PARTY playback and pauses the `playback` app without resuming `PSESONY`. Product teardown must use the Sony native PARTY cleanup + HOME resume path.
+
+### Native PARTY UI — ACCEPTED / STATIC + PHYSICAL PASS
+
+`PB_MEDIA_AUDIO_PARTY=29` is the primary AirPlay presentation architecture. Physical testing proved the real Frank shows and clears Sony PARTY UI without PCM. Native metadata/state widgets remain the preferred presentation surface; custom FrankenSony UI is fallback only.
+
+### Gate B2-A — automatic real AUDIO source activation — ACTIVE
+
+Two partial routes have been physically closed:
 
 ```text
-func_switch [type]
- -> d_ifcon_set_target_function(value)
+1. func_switch 9
+   -> target-function setter only
+   -> TV stayed TV / FunctionStatus stayed 0x04
+   -> CLOSED
+
+2. func_sw20_input_switch 5
+   -> AUDIO playback/UI presentation appeared
+   -> front-panel remained TV
+   -> FunctionStatus stayed 0x04
+   -> CLOSED as real source switch
 ```
 
-Physical proof is required before production use.
+The SW20 experiment also cleared the abnormal post-laboratory HOME/`NOT.USE` ownership state, supporting the distinction between playback/UI ownership and the real SYSCON function.
 
-### Gate C — first native PCM
+#### Exact next task — static reverse first
 
-Only after B1 and B2 pass, feed the first controlled PARTY LPCM 16-bit stereo / 44.1 kHz stream and validate SOUND EFFECT, speaker distribution, source isolation, stop/flush and stale-audio behavior.
+Do not issue another source-switch probe yet. Reverse the normal Sony FUNCTION transaction end-to-end:
+
+```text
+FunctionCommand
+ -> host processing / callback dispatch
+ -> FunctionCommand-to-FunctionStatus mapping
+ -> playback/UI transition
+ -> command reply
+ -> effective SYSCON FunctionStatus commit
+ -> VFD/front-panel update
+ -> final UI/function callbacks
+```
+
+Relevant surface includes:
+
+```text
+pb_funcSwitch_init
+pb_funcSwitch_cmd_ifcon_cb
+pb_funcSwitch_type_ifcon_cb
+pb_func_trans_refresh_proc
+info_function_of_syscon_set
+info_function_of_syscon_with_factor_set
+info_function_cmd_reply_set
+
+a_psesony_function_switch_cb
+a_psesony_function_ifcon_changed_cb
+a_psesony_function_cmd_changed_cb
+
+d_ifcon_get_function_cmd_directly
+d_ifcon_reply_function_cmd
+d_ifcon_set_function_syscon
+```
+
+Determine whether a host/software-initiated Sony-native request primitive drives the same full transaction as the physical FUNCTION behavior, or whether normal switching is fundamentally initiated by IFCON/SYSCON and acknowledged by the host.
+
+A future physical PASS must make all three agree:
+
+```text
+screen/UI              AUDIO
+front-panel/VFD        AUDIO
+FUNCTION_OF_SYSCON     0x09
+```
+
+and must leave ordinary HOME/FUNCTION controls normal.
+
+Current exact checkpoint:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+### Gate B2-B — native HOME/product teardown — STATIC RESOLVED / PHYSICAL PENDING
+
+Accepted native route:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+Do not replace this architecture with CLI `party_stop` plus a guessed/synthetic HOME action.
+
+Physical B2-B validation remains pending until B2-A real source activation is understood well enough to begin from a clean, intentional state.
+
+### Gate C — first native PCM — BLOCKED
+
+Only after B2 closes, feed the first controlled PARTY LPCM 16-bit stereo / 44.1 kHz stream and validate SOUND EFFECT, speaker distribution, source isolation, stop/flush and stale-audio behavior.
 
 Expected version sequence:
 
 ```text
 0259 -> historical accepted reset-proof baseline
 0260 -> accepted physical selective usb_print + FRANK_OMNI baseline
-0261 -> AirPlay integration after Gate B1/B2/C
+0261 -> AirPlay integration after Gate B2/C
 ```
 
 ## Later priorities
