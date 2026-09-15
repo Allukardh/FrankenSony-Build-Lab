@@ -7,10 +7,12 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 ## Start here
 
 1. `docs/CANONICAL_STATE.md` — exact current state.
-2. `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md` — accepted 0260 physical baseline and timing note.
-3. `docs/worklog/2026-09-14-m16r0260-physical-fail-corrective-pass.md` — first 0260 physical failure, root cause and correction.
-4. `patches/cli-omni/README.md` — reproducible 0259 -> accepted corrected 0260 build chain.
-5. `docs/ROADMAP.md` and `docs/EVIDENCE_INDEX.md`.
+2. `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md` — **current continuation checkpoint / read this before resuming Gate B2**.
+3. `docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md` — latest physical/source-control interpretation before the handoff.
+4. `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md` — accepted native PARTY lifecycle physical proof.
+5. `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md` — accepted 0260 physical baseline and timing note.
+6. `patches/cli-omni/README.md` — reproducible 0259 -> accepted corrected 0260 build chain.
+7. `docs/ROADMAP.md` and `docs/EVIDENCE_INDEX.md`.
 
 ## Accepted physical baseline — M16.R.0260
 
@@ -64,12 +66,58 @@ PHYSICAL FAIL / DO NOT USE
 OLDER SUPERSEDED CANDIDATE / DO NOT USE
 ```
 
+## Current AirPlay gate state
+
+```text
+Gate A   -> PHYSICAL PASS / CLOSED
+Gate B1  -> PHYSICAL PASS / CLOSED (internal PARTY lifecycle)
+Gate B2  -> ACTIVE
+Gate C   -> BLOCKED
+```
+
+Gate B1 physically proved native `PB_MEDIA_AUDIO_PARTY=29` lifecycle and UI, but the laboratory CLI `party_stop` is **not** a product-level HOME teardown; it ends PARTY internally and leaves application ownership incomplete unless the native HOME path is used.
+
+Gate B2-A has already closed two incomplete source-switch routes:
+
+```text
+func_switch 9
+ -> TARGET_FUNCTION only
+ -> TV remained TV / FUNCTION_OF_SYSCON 0x04
+ -> PHYSICAL FAIL / CLOSED
+
+func_sw20_input_switch 5
+ -> AUDIO playback/UI presentation appeared
+ -> VFD remained TV
+ -> FUNCTION_OF_SYSCON remained 0x04
+ -> PHYSICAL FAIL / CLOSED as a real source switch
+```
+
+The exact next task is **static reverse only**:
+
+```text
+FunctionCommand
+ -> host processing
+ -> FunctionCommand reply
+ -> effective FunctionStatus commit
+ -> VFD + UI synchronization
+```
+
+Do **not** issue another physical source-switch command until that IFCON transaction is understood well enough to define a new single discriminant. A future B2-A PASS requires all three to agree:
+
+```text
+screen/UI       -> AUDIO
+front-panel VFD -> AUDIO
+FUNCTION_OF_SYSCON -> 0x09
+```
+
+Gate B2-B HOME/product teardown is already statically resolved through Sony's native PARTY cleanup + `PSESONY` resume path; physical validation remains pending.
+
 ## Version policy / next work
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
 M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
-M16.R.0261 -> reserved for AirPlay integration
+M16.R.0261 -> reserved for AirPlay integration after B2/C close
 ```
 
-Gate A is **PHYSICAL PASS / CLOSED**. Gate B is now **READY / NEXT** and resumes in Chat 09. Gate C remains blocked until Gate B passes.
+**Exact restart file:** `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`.
