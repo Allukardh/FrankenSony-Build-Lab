@@ -1,6 +1,6 @@
 # 2026-09-14 — Gate B1 native PARTY lifecycle physical plan
 
-**Status:** READY FOR PHYSICAL EXECUTION  
+**Status:** READY FOR PHYSICAL EXECUTION — OMNI ENTRY CORRECTED AFTER ATTEMPT 1  
 **Physical baseline:** accepted corrected M16.R.0260 FRANK_OMNI firmware  
 **Gate:** B1 — native PARTY lifecycle/source stability, zero PCM
 
@@ -59,26 +59,48 @@ cd ..  -> parent traversal
 
 This allows source checks from the root without ending the PARTY lifecycle.
 
-## 4. Physical sequence
+## 4. OMNI entry rule — mandatory
 
-Start with Frank manually on AUDIO.
-
-At normal Sony CLI root:
+`omni` is a symmetric toggle:
 
 ```text
-Ctrl+C
-Password: bp2012somt80
-omni
+right5 / boot       --omni--> right0 / FRANK_OMNI
+right0 / FRANK_OMNI --omni--> right5 / boot
+```
+
+Therefore **never issue `omni` blindly**. Physical attempt 1 proved that a session already in FRANK_OMNI can be accidentally downgraded to boot.
+
+At the CLI root, first run:
+
+```text
 whoami
 ```
 
-Expected:
+Then:
+
+```text
+if result == FRANK_OMNI:
+    do NOT run omni
+
+if result == boot:
+    omni
+    whoami
+    require FRANK_OMNI
+```
+
+If the first `whoami` immediately after authentication hits the known settling quirk, wait a few seconds and retry `whoami`; do not infer the current right from a transient `Invalid command`.
+
+Do not enter the PARTY tree unless `whoami` has physically reported:
 
 ```text
 FRANK_OMNI
 ```
 
-Enable temporary diagnostic visibility only for the native registry reads:
+## 5. Physical sequence
+
+Start with Frank manually on AUDIO.
+
+At the Sony CLI root, establish/verify FRANK_OMNI using section 4. Then enable temporary diagnostic visibility only for the native registry reads:
 
 ```text
 log_stop
@@ -164,7 +186,7 @@ Required:
 FUNCTION_OF_SYSCON: 0x09
 ```
 
-## 5. UI observation to record
+## 6. UI observation to record
 
 The test remains zero-PCM, but must record physical TV/UI behavior because static reverse proves media type 29 owns a normal Sony PARTY display path.
 
@@ -190,11 +212,12 @@ AFTER party_stop
 
 If the screen visibly changes, capture a photo if practical.
 
-## 6. PASS criteria
+## 7. PASS criteria
 
 Gate B1 lifecycle passes only if all of the following hold:
 
 ```text
+current right before PARTY      FRANK_OMNI
 initial PARTY state             IDLE
 sample-rate config 1            accepted without fault
 listener start                  executes without crash/reboot
@@ -210,9 +233,9 @@ crash/reboot/hang               NO
 
 UI behavior is recorded as evidence but is not allowed to hide a lifecycle failure. UI physical acceptance will be classified from the same run.
 
-## 7. Failure rule
+## 8. Failure rule
 
-If any command causes a crash, reboot, source switch, persistent hang or unexpected lifecycle state:
+If any command causes a crash, reboot, source switch, persistent hang, unexpected lifecycle state, or loss of FRANK_OMNI before PARTY entry:
 
 ```text
 STOP the sequence
@@ -223,6 +246,25 @@ report the exact TV/UI state
 
 Do not improvise recovery commands beyond normal CLI/Frank recovery.
 
-## 8. Next step after PASS
+## 9. Physical attempt 1 note
+
+Capture:
+
+```text
+saida(20260915-004219)
+size    2693
+MD5     9914d778bc5f133c65551aa077572119
+SHA256  0c7d4fcc3c3fbff85b6eec422d91dfd2e8e33b9c5835d0e003fc5b6fa0504230
+```
+
+The live session was already right0/FRANK_OMNI. Running `omni` toggled it down to `boot`; all subsequent PARTY navigation/commands were rejected before handlers were reached. PARTY lifecycle was **NOT EXECUTED**.
+
+Detailed record:
+
+```text
+docs/worklog/2026-09-14-gateB1-lifecycle-attempt1-omni-toggle-direction.md
+```
+
+## 10. Next step after PASS
 
 Only after this zero-PCM lifecycle closes may Gate B2 proceed to native automatic AUDIO(9) activation / HOME return. First controlled PARTY PCM remains Gate C.
