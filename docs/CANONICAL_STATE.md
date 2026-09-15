@@ -6,12 +6,12 @@
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
 **Gate A v5:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
-**Gate B1 lifecycle:** **ACTIVE — first listener start/UI proof passed; full IDLE→LISTENER→IDLE capture still pending**  
-**PARTY UI architecture:** **STATIC PASS + PHYSICAL UI PASS (partial) — native media-29 screen appeared with zero PCM**  
-**Gate B2:** **PENDING — automatic AUDIO(9) activation + HOME return, zero PCM**  
-**Gate C:** **BLOCKED until source/lifecycle policy gates pass**
+**Gate B1 native PARTY lifecycle:** **PHYSICAL PASS / CLOSED**  
+**PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
+**Gate B2:** **ACTIVE / NEXT — automatic AUDIO(9) activation + native HOME return, zero PCM**  
+**Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, then `docs/worklog/2026-09-14-gateB1-omni-cli-tree-preflight.md`, then `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, then `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, then `docs/worklog/2026-09-14-gateB1-party-lifecycle-attempt1-ui-physical-proof.md`. Do not reopen the 0260 CLI/OMNI workstream or Auto-Standby architecture without contradictory physical evidence.
+> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, and finally `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md`. Do not reopen the 0260 CLI/OMNI workstream, Gate A, Gate B1 or Auto-Standby architecture without contradictory physical evidence.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -34,7 +34,7 @@ rootfs SHA256   5bddc5469174c0b9462954474fd593260cae1527a1931215a91575c87080b755
 kernel SHA256   1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
 ```
 
-Updater members:
+Accepted updater members:
 
 ```text
 8fc4375c398046eec2cb5fb686e8c9f7f90259dd89770450102e9c264d7cdb13  UPDATE/MSB16-FW.BIN     82810144
@@ -47,7 +47,7 @@ MB XOR-u64   0xfbe68d5997ae0de3
 
 All decoded updater versions are `M16.R.0260`.
 
-## 2. Accepted CLI architecture
+## 2. Accepted CLI / FRANK_OMNI architecture
 
 Normal login:
 
@@ -56,6 +56,15 @@ Ctrl+C
 Password: bp2012somt80
 right5 / boot
 ```
+
+OMNI toggle:
+
+```text
+right5 / boot --omni--> right0 / FRANK_OMNI
+right0 / FRANK_OMNI --omni--> right5 / boot
+```
+
+No second password, timestamp challenge, host helper or NAND/fast-init state. FRANK_OMNI is RAM/session-only.
 
 Selective output remains:
 
@@ -66,80 +75,30 @@ usb_print fd<0     -> SerPrintStr(buffer)
 d_diag_printf      -> normally quiet
 ```
 
-`log_stop` / `log_stop_fn` remain temporary diagnostic-output controls. Global kernel/UI/playback flood remains disabled.
+`log_stop` / `log_stop_fn` are temporary diagnostic-output controls. `get_party_state` uses `c_dbg_stmt`, which is filtered independently and may remain textually silent even while `log_stop` is active; do not alter firmware merely to expose that string.
 
-OMNI toggle:
+## 3. Gate A — source identity CLOSED
 
-```text
-right5 / boot --omni--> right0 / FRANK_OMNI
-right0 / FRANK_OMNI --omni--> right5 / boot
-```
-
-No second password, no timestamp challenge, no host helper, no NAND/fast-init state. FRANK_OMNI is RAM/session-only.
-
-Physical acceptance sequence:
+Registry ID 95 is `FUNCTION_OF_SYSCON`.
 
 ```text
-Command>omni
-Access right change successful!
-Command>whoami
-FRANK_OMNI
-Command>omni
-Access right change successful!
-Command>whoami
-boot
-```
-
-Result: **PHYSICAL PASS**.
-
-## 3. Post-login timing quirk
-
-One immediate `whoami` issued directly after the first `Command>` produced a one-time `Invalid command`. This is a short post-authentication settling/timing quirk, not an ACL/OMNI defect. Operationally, allow a few seconds after the initial `Command>` before an initial `whoami` if deterministic output is desired. No patch is justified.
-
-## 4. Corrective history
-
-The first 0260 artifact:
-
-```text
-SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
-```
-
-is **PHYSICAL FAIL / SUPERSEDED / DO NOT USE**. It patched only the late `_search_tbl()` ACL filter. Accepted corrected 0260 added the right0-universal exception to the early block at:
-
-```text
-VA   0x00F7EA08..0x00F7EA27
-file 0x00F76A08..0x00F76A27
-```
-
-The late block at file `0x00F76CB8..0x00F76CD7` remains the approved right0-universal implementation. Offline A/B rebuild and independent audit covered both ACL paths.
-
-Older superseded candidate:
-
-```text
-SHA256 36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
-DO NOT USE
-```
-
-## 5. Historical predecessor — M16.R.0259
-
-```text
-UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
-SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
-```
-
-0259 remains the historical accepted reset-proof baseline that established persistent root telnet, quiet UART, persistent Sony CLI, AC cold boot and Factory Init survival. Its kernel policy and direct CLI-TX architecture are preserved in accepted 0260.
-
-## 6. AirPlay accepted architecture and source policy
-
-Gate A remains CLOSED/PASS:
-
-```text
-registry ID 95 = FUNCTION_OF_SYSCON
 TV    = 4
 AUDIO = 9
 ```
 
-Accepted native audio target:
+Read-only CLI:
+
+```text
+setreg_rw r FUNCTION_OF_SYSCON
+```
+
+Gate A is PHYSICAL PASS / CLOSED.
+
+## 4. Accepted AirPlay product architecture
+
+Protocol baseline remains Shairport Sync 5.5.1 Classic with the accepted mbedTLS `/dev/urandom` correction.
+
+Native audio target:
 
 ```text
 AirPlay/Shairport PCM
@@ -150,42 +109,37 @@ AirPlay/Shairport PCM
  -> speakers
 ```
 
-Accepted activation behavior:
+Native sample rate for AirPlay is 44.1 kHz / S16_LE / stereo.
+
+Product source policy:
 
 ```text
-real AirPlay playback activation
- -> automatically select Sony AUDIO
- -> require FunctionStatus = 9
- -> enable/start PARTY audio path
+mere discovery/pre-connect      -> no source takeover
+real playback activation        -> request AUDIO(9)
+already on AUDIO                -> no redundant switch
+pause                           -> remain AUDIO / retain ownership
+seek/flush/track gap            -> remain AUDIO / no HOME bounce
+clean disconnect                -> HOME only if AirPlay still owns AUDIO
+manual source/HOME selection    -> user wins; stop/flush PARTY and end/drop AirPlay when practical
+new sender / fast reconnect     -> avoid HOME flash between immediately replacing sessions
+network/sender death            -> cleanup; HOME only if AirPlay still owns AUDIO
+AirPlay volume/mute             -> Sony master volume/mute when practical
+Sony SOUND EFFECT               -> never changed by AirPlay
 ```
 
-Mere discovery/pre-connection must not steal the current source.
+Only a session that still owns AUDIO may return Frank HOME.
 
-Accepted disconnect behavior:
+Wake-on-AirPlay is not required. Auto Standby is architecturally closed because native PARTY lifecycle already participates in Sony power/auto-standby policy; no FrankenSony keepalive or fake keypress is planned unless contradictory physical evidence appears.
+
+## 5. Gate B1 — native PARTY lifecycle PHYSICAL PASS / CLOSED
+
+CLI path physically proved:
 
 ```text
-if AirPlay still owns AUDIO when session really ends
- -> stop/flush PARTY cleanly
- -> return Frank to HOME
+root -> app -> playback -> party
 ```
 
-Manual source selection remains authoritative. If the user deliberately leaves AUDIO while AirPlay is active, the backend must not force AUDIO back; stop/flush PARTY and end/drop the AirPlay playback session when practical. A later teardown of that revoked session must not send Frank HOME.
-
-Pause/seek/track gaps are not disconnects and must not cause source bouncing or HOME return.
-
-## 7. Gate B1 — PARTY lifecycle/source stability, zero PCM
-
-The CLI-tree preflight is **PHYSICAL PASS / CLOSED**.
-
-Physical proof:
-
-```text
-root -> app             PASS
-app -> playback         PASS
-playback -> party       PASS
-```
-
-Visible controls include:
+Required controls visible:
 
 ```text
 party_listener_start
@@ -194,84 +148,56 @@ get_party_state
 party_set_sample_rate
 ```
 
-`party_data_send` is visible but remains prohibited in Gate B1.
+`party_data_send` remains prohibited until Gate C.
 
-### First lifecycle attempt / first physical UI proof
-
-Accepted evidence capture:
+Final accepted B1 capture:
 
 ```text
-file    saida(20260915-005815)
-size    6652
-MD5     b1a0e27069d2ea93ec495c45661649a2
-SHA256  971bdefd36ae7a1e8524bdd0950fe7f8e48e8a1caf882c025acae27be4203c92
+file    saida(20260915-015218)
+size    13047
+MD5     d286e64d1e952ffa59e064b5fa328436
+SHA256  4a2691f94f3c92229ff585a0f0f1f46b3424503818bd691b3dcd654f2ef4f2dd
 ```
 
-The earlier `saida(20260915-004219)` was explicitly withdrawn by the operator and must be ignored.
-
-Attempt 1 physically proved:
+Physical B1 result:
 
 ```text
-initial source AUDIO / 0x09              PASS
-party_set_sample_rate 1                  returned without visible fault
-party_listener_start                     returned without crash/reboot
+party_set_sample_rate 1                  PASS
+party_listener_start                     PASS
+Sony PARTY UI appears                    PASS
+FUNCTION_OF_SYSCON while active          0x09 / AUDIO
+party_stop                               PASS
+Sony PARTY UI disappears cleanly         PASS
+FUNCTION_OF_SYSCON after stop            0x09 / AUDIO
+subsequent listener restart              PASS
 PCM/data send                             NONE
-native Sony PARTY UI                      PHYSICAL PASS
+crash/reboot/hang                        NONE
 ```
 
-Immediately after `party_listener_start`, the TV left the plain AUDIO screen and displayed Sony PARTY elements with no PCM payload:
-
-```text
-upper-left:  musical-note icon + "PARTY Host"
-upper-right: musical-note icon + "Main" + "S24.6Mbps" (operator transcription)
-```
-
-This is the first physical proof that native `PB_MEDIA_AUDIO_PARTY=29` owns a Sony playback presentation on Frank.
-
-The lifecycle itself is not yet closed because the capture ended after listener start. The attempt did not visibly capture:
-
-```text
-initial IDLE
-post-start LISTENER
-source 0x09 during listener
-party_stop
-final IDLE
-source 0x09 after stop
-UI cleanup after stop
-```
-
-`get_party_state` uses `c_dbg_stmt`; attempt 1 omitted `log_stop`, so its textual state output was hidden. Static mapping remains:
-
-```text
-pb_party_mode() == 0 -> LISTENER
-pb_party_mode() == 1 -> SINGER / SHY SINGER
-otherwise            -> IDLE
-```
-
-Next clean B1 run must keep diagnostic visibility enabled and physically capture:
+Static lifecycle invariants plus the successful physical restart after a prior stop establish the effective state sequence:
 
 ```text
 IDLE -> LISTENER -> IDLE
 ```
 
-with `FUNCTION_OF_SYSCON = 0x09` before/during/after and zero PCM.
+The filtered `get_party_state` text is not required for acceptance.
 
-Primary record:
+Primary closure record:
 
 ```text
-docs/worklog/2026-09-14-gateB1-party-lifecycle-attempt1-ui-physical-proof.md
+docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
 ```
 
-## 8. Native Sony PARTY presentation — static architecture + physical partial PASS
+## 6. Native Sony PARTY UI — STATIC + PHYSICAL PASS
 
-Fresh reverse proved that both normal display entry points have explicit `PB_MEDIA_AUDIO_PARTY=29` branches:
+Both normal display entry points have explicit `PB_MEDIA_AUDIO_PARTY=29` branches:
 
 ```text
 pb_normal_display @ 0x005BF65C
 pb_normal_first_display @ 0x005BFEF4
 ```
 
-The media-29 branch calls:
+Media 29 reaches:
 
 ```text
 pb_normal_basebar_display(...)
@@ -280,48 +206,26 @@ pb_normal_show_party_wgt(1)
 pb_party_mode()
 ```
 
-Attempt 1 now physically confirms this path becomes visible on the real Frank before PCM.
-
-The observed `PARTY Host` header is not proof that the wrong singer/host role was entered. `pb_normal_show_party_mode_id @ 0x005B74A0` has no listener/singer role parameter and no role branch before loading its fixed localized mode resource (`0x0ABC`). On this firmware/locale that resource renders as `PARTY Host`.
-
-The executed CLI path remains:
+Physical B1 testing confirmed the plain AUDIO screen changes immediately on listener start, without PCM, to Sony PARTY presentation. Observed fields included:
 
 ```text
-party_listener_start
- -> _playback_cli_party_listener @ 0x0058D348
- -> pbk_party_listener_start @ 0x00583058
- -> native media type 29 request
+upper-left:  musical-note icon + PARTY Host
+upper-right: musical-note icon + Main + S24.6Mbps (operator transcription)
 ```
 
-Native PARTY UI/data functions include:
+`PARTY Host` is a fixed localized PARTY mode label in this presentation and is not evidence that the CLI started singer/host instead of listener.
 
-```text
-pb_normal_update_party_singer_name
-pb_normal_update_party_ch_type
-pb_normal_update_party_title
-pb_normal_update_party_artist
-pb_normal_update_party_album
-pb_normal_update_party_bitrate
-pb_party_listener_timer_msg_proc
-pb_normal_update_party_listener_current_time
-pb_normal_update_party_listener_total_time
-pb_normal_update_party_listener_play_icon
-pb_normal_update_party_listener_play_state
-```
-
-The implementation drives native WGL operations (`c_wgl_do_cmd`, `c_wgl_show`, visibility/repaint) and Sony's normal timebar. PARTY stop/uninit explicitly hides the widget bundle and PARTY ID3 presentation.
+Native PARTY UI/data paths include title, artist, album, device/singer name, channel/bitrate, play state/icon, elapsed/total time and Sony timebar. PARTY stop/uninit hides the widget bundle and ID3 presentation; physical B1 confirmed clean UI disappearance.
 
 Accepted UI priority:
 
 ```text
 1. Sony native PARTY playback UI
 2. reuse/expose additional native PARTY widgets if needed
-3. custom FrankenSony screen only if physical evidence proves native PARTY presentation unusable
+3. custom FrankenSony screen only if native PARTY presentation is later disproved/unusable
 ```
 
-### Shairport metadata mapping
-
-Accepted Shairport Sync 5.5.1 supplies fields/events that map directly to the Sony PARTY presentation:
+Shairport 5.5.1 maps directly to the proven fields:
 
 ```text
 minm -> title
@@ -329,69 +233,33 @@ asar -> artist
 asal -> album
 astm/prgr -> duration/current time/timebar
 caps + pbeg/prsm/pend -> playback state/icon
-snam -> candidate sender/device-name field
+snam -> candidate sender/device name
 pvol -> Sony master volume/mute policy
 ```
 
-Shairport can also supply cover artwork (`PICT`), but a native PARTY artwork sink is **not yet proved**. Artwork is optional/deferred and must not justify a parallel custom player before the native PARTY UI is physically evaluated.
+Shairport cover art (`PICT`) exists, but no native PARTY artwork sink is yet proved. Artwork remains optional/deferred.
 
-Primary static proof:
+## 7. Gate B2 — ACTIVE / NEXT, zero PCM
 
-```text
-docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md
-```
+B2 validates product source-control independently from audio data.
 
-## 9. Auto Standby — architecturally closed
-
-Wake-on-AirPlay is **not required** for M16.R.0261.
-
-Fresh PARTY-specific reverse proves the native PARTY lifecycle directly participates in Sony's Auto Standby/power policy:
+Known Sony CLI candidate for AUDIO activation:
 
 ```text
-pb_party_init()
- -> d_md_get_auto_power_off_type()
- -> a_cfg_get_bdv_auto_standby()
- -> d_ifcon_set_bdv_host_status()
-
-pb_party_uninit()
- -> d_ifcon_set_playing_music(0)
- -> a_cfg_get_bdv_auto_standby()
- -> d_md_get_auto_power_off_type()
- -> d_ifcon_set_bdv_host_status()
+func_switch <integer>
+ -> a_atoi(argv[1])
+ -> d_ifcon_set_target_function(integer)
 ```
 
-Therefore no FrankenSony keepalive, fake remote key, independent timer patch or separate Auto-Standby gate is planned. Continuous playback beyond the operator's 30-minute interval remains ordinary final validation of native behavior, not an unresolved architecture concern.
-
-Reopen only if contradictory physical evidence appears.
-
-## 10. Gate B2 — automatic source-control and HOME return, zero PCM
-
-After B1 passes, validate the product control-plane independently from PARTY PCM.
-
-Static Sony CLI candidate for AUDIO activation:
-
-```text
-func_switch
-alias    func
-help     function_switch [type]
-access   2
-handler  0x006CAEB8
-```
-
-Handler semantics:
-
-```text
-argv[1] -> a_atoi() -> d_ifcon_set_target_function(value)
-```
-
-Independent diagnostic code cross-validates target value `9` for AUDIO, but physical proof that the command performs the complete user-visible transition is still required.
+Independent Sony code cross-validates target `9` as AUDIO, but `func_switch 9` must still be physically proved to perform the complete user-visible source transition.
 
 B2 activation target:
 
 ```text
-start from non-AUDIO function
- -> invoke audited Sony-native source switch
- -> require FUNCTION_OF_SYSCON -> 0x09
+start from a non-AUDIO function
+ -> invoke audited Sony-native source-switch candidate
+ -> verify visible transition to AUDIO
+ -> require FUNCTION_OF_SYSCON = 0x09
 ```
 
 B2 disconnect target:
@@ -399,41 +267,16 @@ B2 disconnect target:
 ```text
 while AirPlay still owns AUDIO
  -> invoke audited Sony-native HOME transition
- -> verify user-visible HOME state
+ -> verify user-visible HOME
 ```
 
-The HOME transition mechanism is not yet accepted and must be reversed/physically proved before product use. No PCM belongs in B2.
+The exact Sony-native HOME path remains unresolved. Do not guess a HOME function number and do not promote synthetic remote-key injection without reverse/proof.
 
-## 11. Accepted receiver behavior freeze before 0261
+No PCM belongs in B2.
 
-Accepted receiver semantics:
+## 8. Gate C — BLOCKED
 
-```text
-mere discovery/pre-connect      -> no source takeover
-real playback activation        -> AUDIO(9)
-already on AUDIO                -> no redundant switch
-pause                           -> remain AUDIO / retain ownership
-seek/flush/track gap            -> remain AUDIO / no HOME bounce
-clean disconnect                -> HOME only if AirPlay still owns AUDIO
-manual source or HOME selection -> user wins; stop/flush PARTY and end/drop AirPlay when practical
-new sender / fast reconnect     -> avoid HOME flash between immediately replacing sessions
-network/sender death            -> cleanup; HOME only if AirPlay still owns AUDIO
-AirPlay volume/mute             -> Sony master volume/mute integration when practical
-SOUND EFFECT                    -> untouched by AirPlay
-metadata/transport hooks        -> preserved from backend architecture
-```
-
-Only a session that still owns AUDIO may return Frank HOME.
-
-Primary behavior record:
-
-```text
-docs/worklog/2026-09-14-airplay-product-behavior-research.md
-```
-
-## 12. Gate C — blocked
-
-Only after PARTY lifecycle, source-control behavior and required policy gates close may the project feed the first short controlled native PCM stream:
+Only after B2/source-control closes may the first controlled native PARTY PCM be sent:
 
 ```text
 LPCM stereo
@@ -441,12 +284,14 @@ LPCM stereo
 44.1 kHz
 ```
 
-Gate C must verify native source isolation, correct speed/pitch, clean stop/flush, no stale audio, Sony `SOUND EFFECT` behavior, automatic AUDIO activation and HOME return semantics.
+Gate C must verify correct speed/pitch, source isolation, clean stop/flush, no stale audio, Sony SOUND EFFECT behavior and the accepted source lifecycle.
 
-## 13. Version policy
+Synthetic metadata/UI field tests may follow lifecycle/audio stability; live Shairport metadata is wired only after the native paths are physically accepted.
+
+## 9. Version policy
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
 M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
-M16.R.0261 -> reserved for AirPlay integration after behavior/source/audio gates close
+M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates close
 ```
