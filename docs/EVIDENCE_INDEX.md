@@ -1,11 +1,26 @@
 # Frank evidence index
 
-Read `docs/CANONICAL_STATE.md` first. This file maps current conclusions to canonical artifacts/evidence.
+Read in this order when resuming the project:
+
+```text
+README.md
+docs/CANONICAL_STATE.md
+docs/FRANK_CONTINUITY_LOG.md
+current chat handoff
+```
+
+This file maps current conclusions to canonical artifacts/evidence. `FRANK_CONTINUITY_LOG.md` preserves the chronological engineering context; it does not replace the detailed evidence indexed here.
 
 ## Current restart checkpoint
 
 ```text
 docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+Permanent continuity history:
+
+```text
+docs/FRANK_CONTINUITY_LOG.md
 ```
 
 Current state:
@@ -303,9 +318,10 @@ FunctionCommand
  -> final UI synchronization
 ```
 
-Relevant symbols are indexed in the handoff:
+Relevant symbols and the exact continuation are indexed in:
 
 ```text
+docs/FRANK_CONTINUITY_LOG.md
 docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
 ```
 
@@ -315,6 +331,18 @@ A future B2-A PASS requires simultaneous agreement:
 screen/UI              AUDIO
 front-panel/VFD        AUDIO
 FUNCTION_OF_SYSCON     0x09
+```
+
+## Documentation evidence discipline
+
+The permanent continuity history is part of gate completion from D-023 onward. Meaningful results must be promoted through the documented chain rather than left only in chat:
+
+```text
+worklog/evidence
+ -> CANONICAL_STATE when truth changes
+ -> FRANK_CONTINUITY_LOG
+ -> DECISIONS when durable decision changes
+ -> handoff when checkpoint changes
 ```
 
 M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
