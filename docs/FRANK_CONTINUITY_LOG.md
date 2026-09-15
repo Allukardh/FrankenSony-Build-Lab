@@ -1,0 +1,1068 @@
+# Frank — Continuous Engineering Context
+
+**Purpose:** permanent, incremental continuity history for the FrankenSony / Sony BDV-E2100 “Frank” project.  
+**Status:** ACTIVE / MUST BE MAINTAINED WITH THE PROJECT  
+**Canonical authority:** `docs/CANONICAL_STATE.md` remains the authoritative statement of current truth.  
+**Repository authority:** GitHub `main` in `Allukardh/FrankenSony-Build-Lab` is authoritative. Google Drive remains archive / raw-history / large-binary bridge.
+
+---
+
+## 1. What this file is — and is not
+
+This file exists so a future chat can understand **how the project arrived at the current state**, including successful routes, failed routes, interpretations, supersessions and the next discriminant, without reconstructing the project from raw chat transcripts.
+
+It does **not** replace:
+
+```text
+docs/CANONICAL_STATE.md        exact current truth / accepted state
+docs/airplay/DECISIONS.md      durable accepted/superseded decisions
+docs/worklog/*.md              detailed evidence, reverse, offsets, captures and gate records
+chat handoff worklogs          exact checkpoint when a conversation stops
+README / ROADMAP / EVIDENCE    navigation and project-level indexing
+```
+
+This file preserves the missing layer:
+
+```text
+CANONICAL_STATE   = where we are
+WORKLOG           = detailed evidence / how it was proved
+DECISIONS         = what was accepted or superseded
+HANDOFF           = exact point where a chat stopped
+CONTINUITY_LOG    = how we got here and why the current route exists
+```
+
+### Required new-chat read order
+
+```text
+README.md
+ -> docs/CANONICAL_STATE.md
+ -> docs/FRANK_CONTINUITY_LOG.md
+ -> current chat-handoff worklog
+ -> only then the detailed worklogs needed by the active task
+```
+
+Do not reconstruct state from old chats before reading these files.
+
+---
+
+## 2. Maintenance contract
+
+Whenever any of the following occurs:
+
+- a meaningful physical experiment;
+- an important static-reverse finding;
+- a route is closed, rejected or superseded;
+- an architecture/product decision changes;
+- a gate changes state;
+- the next discriminant changes;
+- a physical observation changes the interpretation of an earlier test;
+
+perform the documentation update in this order:
+
+```text
+1. update/create the authoritative detailed worklog/evidence;
+2. update docs/CANONICAL_STATE.md if current truth changed;
+3. append/update the relevant entry in docs/FRANK_CONTINUITY_LOG.md;
+4. update docs/airplay/DECISIONS.md when a durable decision changed;
+5. update the active chat handoff only when the continuation checkpoint changes;
+6. keep README / ROADMAP / EVIDENCE_INDEX aligned when navigation/status changed.
+```
+
+Every continuity entry should distinguish, where applicable:
+
+```text
+OBSERVED
+STATIC REVERSE / PROOF
+INTERPRETATION
+DECISION
+NEXT DISCRIMINANT
+```
+
+Never silently promote `INTERPRETATION` to `OBSERVED` or `STATIC PROOF`.
+
+---
+
+## 3. Current snapshot — 2026-09-15
+
+```text
+Device                            Sony BDV-E2100 “Frank”
+Accepted firmware                 corrected M16.R.0260 FRANK_OMNI
+Gate A                            PHYSICAL PASS / CLOSED
+Gate B1 internal PARTY lifecycle  PHYSICAL PASS / CLOSED
+Native PARTY media-29 UI          STATIC + PHYSICAL PASS
+Gate B2                           ACTIVE
+Gate C                            BLOCKED
+M16.R.0261                        reserved for AirPlay integration after B2/C
+```
+
+Current AirPlay product architecture:
+
+```text
+iPhone / AirPlay Classic
+ -> Shairport Sync 5.5.1
+ -> FrankenSony adapter/state machine
+      -> native AUDIO(9) source ownership
+      -> PCM to PB_MEDIA_AUDIO_PARTY = 29
+      -> native Sony PARTY metadata/UI
+      -> Sony master volume/mute policy
+      -> native PARTY cleanup + PSESONY HOME on valid disconnect
+ -> AudioIn PARTY
+ -> CFA/MPC
+ -> Sony SOUND EFFECT / DSP
+ -> speakers
+```
+
+Current active engineering task:
+
+```text
+Gate B2-A:
+reverse the complete normal Sony IFCON FUNCTION transaction
+before issuing another physical source-switch command.
+```
+
+Current exact checkpoint:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+---
+
+## 4. NEVER RESURRECT WITHOUT NEW CONTRADICTORY EVIDENCE
+
+The following routes/assumptions are closed, superseded or explicitly rejected. Do not rediscover them as if they were new.
+
+```text
+First failed 0260 artifact
+SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
+ -> PHYSICAL FAIL / DO NOT USE
+
+Older 0260 candidate
+SHA256 36651075b38491da18392b8a0f526a2130850321bd092eee309a69a70dc5ccef
+ -> SUPERSEDED / DO NOT USE
+
+Time/password-derived right0 elevation helper
+ -> superseded by native-session FRANK_OMNI toggle
+
+Proc-mem / ptrace / devmem Gate A escalation
+ -> closed; registry read path solved Gate A
+
+EffectSound/AudMix as product AirPlay backend
+ -> laboratory-only; rejected for product quality/SOUND EFFECT behavior
+
+Classic AirPlay PIN/pairing hypothesis
+ -> rejected for accepted Classic architecture; no synthetic user PIN
+
+AirPlay manual-source-only policy
+ -> superseded; product must automatically select AUDIO(9) on real playback
+
+func_switch 9 as complete source switch
+ -> PHYSICAL FAIL / CLOSED
+
+func_sw20_input_switch 5 as complete source switch
+ -> PHYSICAL FAIL / CLOSED
+
+CLI party_stop as complete AirPlay disconnect/HOME teardown
+ -> rejected; it is only internal PARTY stop + playback pause
+
+Fake keys / FrankenSony keepalive for Auto Standby
+ -> rejected; native PARTY lifecycle already participates in Sony power policy
+
+Custom AirPlay player UI as primary presentation
+ -> superseded by native PARTY media-29 UI; custom UI is fallback only
+```
+
+### Explicitly discarded evidence
+
+The operator explicitly ordered this capture ignored:
+
+```text
+saida(20260915-004219)
+```
+
+Do not hash, cite, classify, compare, promote or use it as evidence unless the operator explicitly reopens it.
+
+---
+
+# CONTINUITY TIMELINE
+
+## 5. Historical accepted foundation — M16.R.0259
+
+### OBSERVED / ACCEPTED
+
+M16.R.0259 became the reset-proof baseline:
+
+```text
+UPDATA_M16R0259_CLEAN_ROOT_CLI.zip
+SHA256 05759e8416b1b68f1dcf40f88b2f3c03e35488c3cf9fb3dca8b0b393c78e6ab3
+```
+
+It established:
+
+```text
+persistent root telnet
+quiet UART architecture
+persistent Sony CLI
+AC cold-boot survival
+Factory Init survival
+```
+
+### DECISION
+
+0259 is historical accepted foundation, not the active AirPlay product version.
+
+### NEXT DISCRIMINANT AT THE TIME
+
+Improve Sony CLI/access ergonomics without breaking the reset-proof baseline.
+
+Detailed history: see the 0259/0260 worklogs and `patches/cli-omni/`.
+
+---
+
+## 6. M16.R.0260 — selective CLI + FRANK_OMNI
+
+### DESIGN DECISION
+
+M16.R.0260 would optimize the native Sony CLI while preserving 0259 behavior:
+
+```text
+normal login -> right5 / boot
+omni         -> right0 / FRANK_OMNI
+omni again   -> right5 / boot
+```
+
+No second password, timestamp challenge, host helper or persistent NAND/fast-init state.
+
+Selective output architecture:
+
+```text
+cli_boot_print_str -> SerPrintStr
+usb_print fd>=0    -> original write(fd,buffer,len)
+usb_print fd<0     -> SerPrintStr(buffer)
+d_diag_printf      -> normally quiet
+```
+
+### FAILED FIRST 0260
+
+First 0260 artifact:
+
+```text
+SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
+```
+
+Physical behavior showed the OMNI path was incomplete.
+
+### STATIC ROOT CAUSE
+
+Only the late `_search_tbl()` ACL path had been patched. The early ACL block remained stock.
+
+Corrective accepted design patched right0-universal behavior in both search paths while preserving rights1..7 semantics.
+
+### ACCEPTED CORRECTED 0260
+
+```text
+UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
+size    107024599
+SHA256  a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb
+MD5     223c624b712546838bfcd8bc58fad4a2
+```
+
+Accepted component hashes:
+
+```text
+bdpprog SHA256  2ce4ba87313c54cb0576837b713b75d96015bcadfa5aeeea552bcdbc4c4e5186
+rootfs SHA256   5bddc5469174c0b9462954474fd593260cae1527a1931215a91575c87080b755
+4.bin SHA256    bf5cade6435b5493005be4175fd370bcc23ad4e1585bf4eb192b8a8550401c53
+kernel SHA256   1885436f1aa8e71655ba5ed3edd0c96c36b955d365ba9557e892b4b66e60c1fb
+```
+
+Physical acceptance:
+
+```text
+omni -> FRANK_OMNI
+omni -> boot
+```
+
+A one-time immediate post-login `whoami -> Invalid command` was isolated as a short settling/timing quirk: second `whoami` works, `omni` works immediately, waiting >5s removes the symptom.
+
+### DECISION
+
+M16.R.0260 corrected replacement is the active accepted physical firmware. Do not reopen CLI/OMNI without contradictory evidence.
+
+Primary record:
+
+```text
+docs/worklog/2026-09-14-m16r0260-physical-acceptance.md
+```
+
+---
+
+## 7. AirPlay Classic transport baseline
+
+### OBSERVED / ACCEPTED
+
+Shairport Sync 5.5.1 Classic became the protocol baseline.
+
+An old Apple-Challenge/TLS stall was fixed by explicitly using `/dev/urandom` in the mbedTLS build.
+
+Protocol TEST5 established stable Classic behavior including:
+
+```text
+connect
+pause/resume
+seek
+clean disconnect
+immediate reconnect
+```
+
+Real PCM characteristics:
+
+```text
+44.1 kHz
+S16_LE
+stereo
+```
+
+### CLOSED HYPOTHESES
+
+Classic does not require a synthetic user PIN in the accepted architecture. The mbedTLS presence did not imply a PIN workflow.
+
+### DECISION
+
+Keep Classic stable first. AirPlay 2 waits until the native Sony Classic integration is complete.
+
+---
+
+## 8. EffectSound/AudMix route — useful laboratory proof, rejected product backend
+
+### OBSERVED
+
+The old route:
+
+```text
+AirPlay -> Shairport -> stdout -> feeder -> EffectSound/AudMix ring -> DSP
+```
+
+could carry audible PCM.
+
+### PHYSICAL PRODUCT PROBLEM
+
+TEST6.1 did not reproduce native Sony SOUND EFFECT/SOUND MODE behavior or desired quality.
+
+### DECISION
+
+EffectSound/AudMix remains useful laboratory evidence only.
+
+Product ingress must converge **upstream of Sony global processing**, like a real source.
+
+### NEXT DISCRIMINANT
+
+Find a Sony-native input path that participates in the normal playback owner/DSP pipeline.
+
+---
+
+## 9. Native PARTY architecture selected
+
+### STATIC REVERSE / PROOF
+
+Sony defines:
+
+```text
+PB_MEDIA_AUDIO_IN    = 25
+PB_MEDIA_AUDIO_USB   = 28
+PB_MEDIA_AUDIO_PARTY = 29
+```
+
+PARTY reaches common AudioIn/CFA/MPC playback and supports LPCM stereo/16-bit.
+
+Native sample-rate enum:
+
+```text
+0 = 32000
+1 = 44100
+2 = 48000
+```
+
+PARTY avoids selecting a physical input while retaining normal Sony playback ownership.
+
+### DECISION
+
+Accepted product ingress:
+
+```text
+Shairport PCM -> native PARTY AudioIn -> Sony DSP/SOUND EFFECT -> speakers
+```
+
+Use the already-running Sony playback owner; do not create a duplicate MPC owner.
+
+---
+
+## 10. AirPlay product behavior frozen before firmware integration
+
+### DECISIONS
+
+Accepted receiver semantics:
+
+```text
+discovery/pre-connect          -> do not steal source
+real playback activation       -> automatically select AUDIO(9)
+already AUDIO                  -> no redundant switch
+pause                          -> stay AUDIO
+seek/flush/track gap           -> stay AUDIO
+clean disconnect               -> HOME only if AirPlay still owns AUDIO
+manual source/HOME             -> user wins immediately
+new sender / fast reconnect    -> avoid HOME flash
+network/sender death           -> cleanup; HOME only if ownership remains
+AirPlay volume/mute            -> Sony master control when practical
+SOUND EFFECT                   -> never changed by AirPlay
+Classic sender policy          -> conservative single-active-session baseline
+```
+
+Wake-on-AirPlay is not required.
+
+### AUTO STANDBY
+
+Static reverse proved PARTY init/uninit participates in native Sony Auto Standby/power status.
+
+### DECISION
+
+No fake periodic key, custom keepalive or parallel standby timer.
+
+---
+
+## 11. Native Sony PARTY UI selected
+
+### STATIC REVERSE / PROOF
+
+Both normal Sony display paths explicitly branch on media 29:
+
+```text
+pb_normal_display
+pb_normal_first_display
+```
+
+The PARTY branch reaches:
+
+```text
+pb_normal_basebar_display
+pb_normal_show_party_mode_id
+pb_normal_show_party_wgt(1)
+pb_party_mode
+```
+
+Native PARTY UI/update functions exist for:
+
+```text
+title
+artist
+album
+device/singer name
+channel/bitrate
+playback state/icon
+current time
+total time
+progress/timebar
+```
+
+Shairport metadata maps naturally:
+
+```text
+minm -> title
+asar -> artist
+asal -> album
+astm/prgr -> time/progress
+caps/pbeg/prsm/pend -> state/icon
+snam -> sender/device candidate
+pvol -> Sony master volume/mute policy
+```
+
+Cover art (`PICT`) exists on the AirPlay side but no native PARTY artwork sink has been proved.
+
+### DECISION
+
+Primary presentation = Sony native PARTY UI. Custom FrankenSony player UI is fallback only.
+
+---
+
+## 12. Gate A — source identity
+
+### OBSERVED / PHYSICAL PASS
+
+Registry ID 95 is `FUNCTION_OF_SYSCON`.
+
+Physical identities:
+
+```text
+TV    = 0x04
+AUDIO = 0x09
+```
+
+Read-only CLI:
+
+```text
+setreg_rw r FUNCTION_OF_SYSCON
+```
+
+### DECISION
+
+Gate A CLOSED. No ptrace/proc-mem/devmem escalation required.
+
+---
+
+## 13. Gate B1 CLI-tree preflight
+
+### INITIAL WRONG ASSUMPTION
+
+A shell-like `playback party ...` route was invalid.
+
+### STATIC + PHYSICAL CORRECTION
+
+Exact native hierarchy:
+
+```text
+root -> app -> playback -> party
+```
+
+Preflight capture:
+
+```text
+saida(20260914-220513)
+size    8888
+MD5     1bfd573c5388784c19a1034fea3e3c13
+SHA256  1370d3171b7e1105602f45a5f1d93176397f423bb90db83e79c15a5dda379565
+```
+
+Physically visible controls included:
+
+```text
+party_listener_start
+party_singer_start
+party_stop
+get_party_state
+party_set_sample_rate
+party_data_send
+party_set_total_time
+party_set_cur_time
+party_set_title
+party_set_artist
+party_set_album
+...
+```
+
+`party_data_send` remained prohibited in B1.
+
+### STATIC CLI NAVIGATION PROOF
+
+Accepted 0260 `bdpprog` proved Sony CLI supports:
+
+```text
+cd /
+cd ..
+```
+
+### DECISION
+
+CLI-tree preflight PHYSICAL PASS / CLOSED.
+
+---
+
+## 14. Gate B1 — zero-PCM native PARTY lifecycle and UI
+
+### PHYSICAL OBSERVED
+
+With AUDIO manually selected:
+
+```text
+party_set_sample_rate 1
+party_listener_start
+```
+
+caused the plain AUDIO screen to change to native Sony PARTY presentation **before any PCM**.
+
+Observed TV presentation:
+
+```text
+upper-left:  musical-note icon + PARTY Host
+upper-right: musical-note icon + Main + S24.6Mbps
+```
+
+The fixed `PARTY Host` label was traced to the Sony PARTY mode UI resource and is not proof that listener start became singer/host mode.
+
+A valid intermediate capture:
+
+```text
+saida(20260915-005815)
+size    6652
+MD5     b1a0e27069d2ea93ec495c45661649a2
+SHA256  971bdefd36ae7a1e8524bdd0950fe7f8e48e8a1caf882c025acae27be4203c92
+```
+
+### LOGGER NUANCE
+
+`log_stop` was active, but `get_party_state` could remain textually silent because it uses `c_dbg_stmt`, which has an independent filter from the diagnostic path exposed by `log_stop`.
+
+Do not patch firmware just to expose this string.
+
+### PHYSICAL STOP / RESTART PROOF
+
+`party_stop` caused PARTY UI elements to disappear while `FUNCTION_OF_SYSCON` remained `0x09`.
+
+A subsequent `party_listener_start` succeeded and the UI reappeared; another stop cleared it again.
+
+Final accepted B1 capture:
+
+```text
+saida(20260915-015218)
+size    13047
+MD5     d286e64d1e952ffa59e064b5fa328436
+SHA256  4a2691f94f3c92229ff585a0f0f1f46b3424503818bd691b3dcd654f2ef4f2dd
+```
+
+Static lifecycle invariants + successful physical restart prove effective internal sequence:
+
+```text
+IDLE -> LISTENER -> IDLE
+```
+
+No PCM was sent.
+
+### DECISION
+
+Gate B1 internal PARTY lifecycle = PHYSICAL PASS / CLOSED. Native PARTY UI = STATIC + PHYSICAL PASS.
+
+Primary detailed record:
+
+```text
+docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
+```
+
+---
+
+## 15. Crucial B1 scope correction — CLI `party_stop` is not product teardown
+
+### LATER PHYSICAL OBSERVED
+
+After laboratory PARTY tests, the operator observed an abnormal control state:
+
+```text
+HOME would not return normally
+FUNCTION could still cycle inputs
+NOT.USE appeared during some control attempts
+```
+
+### STATIC REVERSE / PROOF
+
+The CLI stop path ends with:
+
+```text
+_playback_cli_party_stop
+ -> pb_party_send_stop_internal_msg
+ -> pb_party_stop_internal
+ -> media/widget/internal cleanup
+ -> a_amb_pause_app("playback")
+```
+
+There is **no** `PSESONY` resume in this CLI path.
+
+### INTERPRETATION
+
+The internal PARTY lifecycle had correctly returned to IDLE, but application ownership had not completed a product-level HOME handoff.
+
+This is a playback/PSESONY ownership issue, not evidence that PARTY remained internally active.
+
+### DECISION
+
+```text
+party_stop as internal PARTY lifecycle primitive   ACCEPTED
+party_stop as product AirPlay disconnect           REJECTED
+```
+
+Native product teardown is instead the Sony PARTY HOME path:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+This B2-B architecture is statically resolved; physical validation remains pending.
+
+Primary record:
+
+```text
+docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md
+```
+
+---
+
+## 16. Gate B2-A route 1 — `func_switch 9` CLOSED
+
+### CLI DISCOVERY HISTORY
+
+An initial incorrect assumption placed `func_switch` under `app -> misc`; physical CLI returned `Invalid command`.
+
+Static correction + physical help proved the real tree:
+
+```text
+root -> psesony
+```
+
+and entry:
+
+```text
+func_switch(func): function_switch [type]
+```
+
+The operator initially entered the session while still on AUDIO (`0x09`), then manually changed to TV; the valid starting condition was confirmed as `0x04`.
+
+### STATIC REVERSE
+
+```text
+func_switch 9
+ -> a_atoi(argv[1])
+ -> d_ifcon_set_target_function(9)
+```
+
+This writes the TARGET_FUNCTION layer, not the whole source-change transaction.
+
+### PHYSICAL OBSERVED
+
+From TV:
+
+```text
+FUNCTION_OF_SYSCON before   0x04
+func_switch 9               accepted silently
+screen                      stayed TV
+FUNCTION_OF_SYSCON after    0x04
+```
+
+### DECISION
+
+```text
+TARGET_FUNCTION alone != complete Sony source transition
+func_switch 9 = PHYSICAL FAIL / ROUTE CLOSED
+```
+
+Do not retry or “complete” it by blindly adding a direct SYSCON setter.
+
+Relevant captures/worklogs include `saida(20260915-022725)` and `saida(20260915-023433)`.
+
+---
+
+## 17. Gate B2-A route 2 — `func_sw20_input_switch 5` CLOSED as real source switch
+
+### STATIC REVERSE / PROOF
+
+The same physical `psesony` table exposes:
+
+```text
+func_sw20_input_switch [InputFunction]
+```
+
+Decoded mapping:
+
+```text
+InputFunction 0 -> FunctionStatus 4 = TV
+InputFunction 2 -> FunctionStatus 6 = HDMI1
+InputFunction 3 -> FunctionStatus 7 = HDMI2
+InputFunction 5 -> FunctionStatus 9 = AUDIO
+```
+
+Unlike the target-only setter, SW20 enters a real AudioIn/playback path through functions including `func_sw20_input_start()` and playback target processing.
+
+### PHYSICAL OBSERVED
+
+Command:
+
+```text
+func_sw20_input_switch 5
+```
+
+Capture:
+
+```text
+saida(20260915-025056)
+size    679
+MD5     cc9ead8776d785dc3f9e4c6db100f895
+SHA256  5ac7b079ec4da7e5eed8c2568891bae2008293819f7b1929c8f093393ba3913d
+```
+
+Result:
+
+```text
+TV screen                 -> AUDIO presentation
+front-panel selected input   remained TV
+FUNCTION_OF_SYSCON           remained 0x04 / TV
+```
+
+### INTERPRETATION
+
+SW20 changes/re-enters the playback/UI AudioIn layer but does not commit the real Sony selected function.
+
+A very important side observation occurred: after this command, the earlier abnormal HOME/`NOT.USE` condition disappeared, FUNCTION cycling behaved normally, and HOME worked again.
+
+This strongly supports that SW20 re-entered a normal playback target and re-synchronized playback/UI/key ownership. This is an interpretation supported by behavior + reverse; no single internal “stuck” flag has been proved.
+
+### DECISION
+
+```text
+SW20 AudioIn/playback/UI transition      PHYSICAL YES
+SW20 real source FunctionStatus switch   NO
+func_sw20_input_switch 5 source route    PHYSICAL FAIL / CLOSED
+```
+
+Do not resurrect it as the real B2-A solution.
+
+---
+
+## 18. Gate B2-A current problem — full IFCON FUNCTION transaction
+
+### WHAT THE TWO FAILED ROUTES TAUGHT US
+
+Sony source handling is layered:
+
+```text
+TARGET_FUNCTION request
+playback/UI AudioIn target
+FunctionCommand
+FunctionStatus
+FunctionFactor
+FunctionCmdReply
+SYSCON/IFCON ownership
+VFD/front-panel state
+final UI callbacks
+```
+
+Changing one layer does not necessarily change the others.
+
+### STATIC SURFACE ALREADY IDENTIFIED
+
+```text
+pb_funcSwitch_init
+pb_funcSwitch_cmd_ifcon_cb
+pb_funcSwitch_type_ifcon_cb
+pb_func_trans_refresh_proc
+
+info_function_of_syscon_set
+info_function_of_syscon_with_factor_set
+info_function_cmd_reply_set
+
+a_psesony_function_switch_cb
+a_psesony_function_ifcon_changed_cb
+a_psesony_function_cmd_changed_cb
+
+d_ifcon_get_function_cmd_directly
+d_ifcon_reply_function_cmd
+d_ifcon_set_function_syscon
+```
+
+Known reply semantics found so far:
+
+```text
+0 = Invalid
+1 = Syscon Success
+2 = Syscon reject the command
+3 = Syscon fail change own Function for some reason
+```
+
+### CURRENT WORKING HYPOTHESIS
+
+A normal physical/remote FUNCTION change is an IFCON command/reply/state-machine transaction rather than a single setter.
+
+Expected conceptual sequence to prove or correct:
+
+```text
+FunctionCommand generation/acquisition
+ -> host callback/dispatch
+ -> FunctionCommand -> target FunctionStatus mapping
+ -> playback/UI transition
+ -> command reply
+ -> effective SYSCON FunctionStatus commit
+ -> VFD/front-panel update
+ -> function-changed callbacks / final UI synchronization
+```
+
+### CRITICAL QUESTION
+
+Determine whether Sony exposes a host/software-initiated native request primitive that starts the same complete transaction as physical FUNCTION selection, or whether normal switching is fundamentally initiated by IFCON/SYSCON and only acknowledged/processed by the host.
+
+### DECISION
+
+No new physical source-switch command until the transaction is statically coherent enough to define a **new single discriminant**.
+
+Do not promote isolated primitives merely because they look powerful:
+
+```text
+d_ifcon_set_target_function(...)
+func_sw20_input_start(...)
+d_ifcon_set_function_syscon(...)
+```
+
+`d_ifcon_set_function_syscon()` may be a legitimate stage, but its real order/context must be proved first.
+
+### NEXT PHYSICAL PASS CRITERIA
+
+A future B2-A PASS requires simultaneous agreement:
+
+```text
+screen/UI              AUDIO
+front-panel/VFD        AUDIO
+FUNCTION_OF_SYSCON     0x09
+HOME/FUNCTION controls normal
+no NOT.USE limbo
+no PARTY start
+no PCM
+```
+
+If UI/VFD/registry disagree, stop and return to reverse.
+
+Exact continuation checkpoint:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+---
+
+## 19. Gate B2-B — native HOME/product teardown
+
+### STATIC PASS
+
+Sony's native PARTY HOME path is resolved:
+
+```text
+pb_party_normal_key_proc
+ -> pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
+ -> pbk_home_start(...)
+ -> native PARTY cleanup
+ -> a_amb_resume_app_with_para("PSESONY", ...)
+```
+
+### PRODUCT MEANING
+
+```text
+AirPlay owns AUDIO + PARTY
+ -> clean session end
+ -> native PARTY cleanup
+ -> playback relinquishes ownership
+ -> Sony PSESONY HOME resumes
+```
+
+The selected FunctionStatus may remain AUDIO(9) while HOME/XMB resumes; HOME is application/UI ownership, not necessarily another function number.
+
+### DECISION
+
+Accepted teardown architecture. No synthetic HOME key for production. No `party_stop` + guessed second action.
+
+### NEXT DISCRIMINANT
+
+Physical B2-B only after B2-A real source activation is understood, so the test begins from a clean intentional state.
+
+---
+
+## 20. Gate C — intentionally blocked
+
+No controlled PCM has yet been sent through the accepted PARTY path during B1/B2.
+
+Only after B2 closes:
+
+```text
+LPCM stereo
+16 bit
+44.1 kHz
+```
+
+Gate C must validate:
+
+```text
+correct speed/pitch
+speaker distribution
+Sony SOUND EFFECT behavior
+source isolation
+clean stop/flush
+no stale audio
+accepted source lifecycle
+```
+
+Synthetic metadata/UI tests may follow lifecycle/audio stability; live Shairport metadata wiring follows native-path acceptance.
+
+---
+
+## 21. Physical state at current handoff
+
+After the SW20 experiment, operator report:
+
+```text
+FUNCTION input cycling works normally
+NOT.USE condition disappeared
+HOME can be reached again
+```
+
+Do not assume a specific currently selected FunctionStatus from that report.
+
+Important accepted fact: the abnormal post-laboratory ownership state is no longer observed.
+
+Preserve this normal state. Do not issue another experimental source-switch command until the IFCON transaction reverse is complete.
+
+---
+
+## 22. Current restart package
+
+A new chat should begin with:
+
+```text
+README.md
+docs/CANONICAL_STATE.md
+docs/FRANK_CONTINUITY_LOG.md
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+Then consult, only as needed:
+
+```text
+docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md
+docs/worklog/2026-09-14-gateB2-native-source-home-static-preflight.md
+docs/worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md
+docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md
+docs/airplay/DECISIONS.md
+docs/EVIDENCE_INDEX.md
+docs/ROADMAP.md
+```
+
+Do not repeat closed probes merely to recreate context.
+
+---
+
+## 23. Continuity update template for future entries
+
+Append future milestones using this compact shape:
+
+```markdown
+## YYYY-MM-DD — <gate / milestone / topic>
+
+### OBSERVED
+<physical/runtime facts only>
+
+### STATIC REVERSE / PROOF
+<binary/code/document facts only>
+
+### INTERPRETATION
+<explicit inference; do not present as fact>
+
+### DECISION
+<accepted/rejected/superseded route>
+
+### NEXT DISCRIMINANT
+<single next question/test that can change the state>
+
+### EVIDENCE
+<worklog, capture, hashes, commit or artifact pointer>
+```
+
+If a field does not apply, omit it rather than inventing content.
+
+---
+
+**Current end-of-log checkpoint:** Gate B2-A IFCON FunctionCommand transaction reverse. No further physical source-switch probe until a new discriminant is statically derived.
