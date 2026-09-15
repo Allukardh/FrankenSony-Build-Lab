@@ -1,6 +1,6 @@
 # Frank — canonical current state
 
-**Date:** 2026-09-14  
+**Date:** 2026-09-15  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
@@ -8,10 +8,10 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 internal PARTY lifecycle:** **PHYSICAL PASS / CLOSED — CLI `party_stop` is NOT a full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; IFCON function-command transaction reverse is NEXT; B2-B HOME static path resolved**  
+**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; IFCON FunctionCommand transaction reverse is NEXT; B2-B HOME static path resolved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> Restart from `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md`, then `docs/worklog/2026-09-14-airplay-auto-audio-source-policy.md`, `docs/worklog/2026-09-14-airplay-product-behavior-research.md`, `docs/worklog/2026-09-14-party-native-ui-product-capability-proof.md`, `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md`, `docs/worklog/2026-09-14-gateB2-native-source-home-static-preflight.md`, `docs/worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md`, and finally `docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md`. Do not reopen the 0260 CLI/OMNI workstream, Gate A, B1 internal PARTY lifecycle, Auto-Standby architecture, `func_switch 9`, or `func_sw20_input_switch 5` as an actual source-switch route without contradictory physical evidence.
+> **Exact new-chat restart:** read `README.md`, then this file, then `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`. That handoff is the current continuation checkpoint. Do not reconstruct state from old chats first. Do not reopen the 0260 CLI/OMNI workstream, Gate A, B1 internal PARTY lifecycle, Auto-Standby architecture, `func_switch 9`, or `func_sw20_input_switch 5` as an actual source-switch route without contradictory physical evidence.
 
 ## 1. Accepted physical baseline — M16.R.0260
 
@@ -336,7 +336,7 @@ SW20 source-switch route                 PHYSICAL FAIL / CLOSED
 
 The command also cleared the abnormal post-PARTY HOME/`NOT.USE` condition. This is strongly consistent with SW20 re-entering a normal AudioIn playback target and re-synchronizing application/UI/key ownership, but it did not change the real selected function.
 
-#### B2-A NEXT — IFCON FunctionCommand/reply protocol reverse
+### B2-A NEXT — reverse the complete IFCON FunctionCommand transaction
 
 No new physical source-switch probe is authorized by the current evidence.
 
@@ -360,18 +360,61 @@ d_ifcon_reply_function_cmd
 d_ifcon_set_function_syscon
 ```
 
-Related command/protocol concepts:
+Related protocol/state concepts:
 
 ```text
+FunctionCommand
+FunctionStatus
+FunctionFactor
+funcCmdReply
 func_type
 func_menu
 func_menu_status
-funcCmdReply
 ```
 
-Current working hypothesis: normal user FUNCTION changes are an IFCON command/reply/state-machine transaction, not a single numeric setter. Finish this reverse before issuing another physical B2-A command.
+Known FunctionCommand reply semantics found so far:
 
-Primary records:
+```text
+0 = Invalid
+1 = Syscon Success
+2 = Syscon reject the command
+3 = Syscon fail change own Function for some reason
+```
+
+The exact next task is to reverse the normal physical/remote FUNCTION transaction end-to-end:
+
+```text
+FunctionCommand generation/acquisition
+ -> host callback/dispatch
+ -> command-to-status mapping
+ -> playback/UI transition
+ -> command reply
+ -> effective SYSCON FunctionStatus commit
+ -> VFD update
+ -> final function-changed/UI synchronization
+```
+
+Critical question: determine whether a host/software-initiated Sony-native request primitive exists that drives this complete transaction, or whether normal switching is fundamentally initiated by IFCON/SYSCON and acknowledged by the host.
+
+Do not promote any isolated primitive (`d_ifcon_set_target_function`, `func_sw20_input_start`, `d_ifcon_set_function_syscon`) until its position in the normal transaction is proved.
+
+The next physical B2-A PASS must make all three agree:
+
+```text
+screen/UI              AUDIO
+front-panel/VFD        AUDIO
+FUNCTION_OF_SYSCON     0x09
+```
+
+and must leave HOME/FUNCTION controls normal with no `NOT.USE` limbo.
+
+Primary current checkpoint:
+
+```text
+docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+```
+
+Supporting records:
 
 ```text
 docs/worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md
@@ -396,7 +439,21 @@ Physical B2-B validation remains pending. The underlying selected function may r
 
 No synthetic key injection is accepted for production behavior.
 
-## 8. Gate C — BLOCKED
+## 8. Physical state at current handoff
+
+After the SW20 experiment, the operator reported:
+
+```text
+FUNCTION input cycling works normally
+NOT.USE condition disappeared
+HOME can be reached again
+```
+
+The exact currently selected FunctionStatus is not canonized; the important fact is that the abnormal post-laboratory ownership state is no longer observed.
+
+Preserve this normal state. Do not issue another experimental source-switch command before the IFCON transaction reverse is complete.
+
+## 9. Gate C — BLOCKED
 
 Only after B2/source-control closes may the first controlled native PARTY PCM be sent:
 
@@ -410,7 +467,7 @@ Gate C must verify correct speed/pitch, source isolation, clean stop/flush, no s
 
 Synthetic metadata/UI field tests may follow lifecycle/audio stability; live Shairport metadata is wired only after native paths are physically accepted.
 
-## 9. Version policy
+## 10. Version policy
 
 ```text
 M16.R.0259 -> historical accepted reset-proof baseline
