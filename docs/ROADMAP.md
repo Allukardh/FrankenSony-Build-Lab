@@ -1,5 +1,18 @@
 # Frank roadmap
 
+## Documentation continuity — permanent process
+
+Before resuming engineering in a new chat/session, read:
+
+```text
+README.md
+docs/CANONICAL_STATE.md
+docs/FRANK_CONTINUITY_LOG.md
+current chat handoff
+```
+
+`docs/FRANK_CONTINUITY_LOG.md` is the single permanent incremental history of the project. It must be updated whenever a meaningful physical result, static-reverse finding, route closure/supersession, architecture decision, gate state or next discriminant changes. It complements — never replaces — canonical state, decisions, worklogs and handoffs.
+
 ## Priority 0 — M16.R.0259 reset-proof baseline — CLOSED / PHYSICAL PASS
 
 Historical accepted predecessor:
@@ -153,6 +166,12 @@ FUNCTION_OF_SYSCON     0x09
 ```
 
 and must leave ordinary HOME/FUNCTION controls normal.
+
+Permanent context:
+
+```text
+docs/FRANK_CONTINUITY_LOG.md
+```
 
 Current exact checkpoint:
 
