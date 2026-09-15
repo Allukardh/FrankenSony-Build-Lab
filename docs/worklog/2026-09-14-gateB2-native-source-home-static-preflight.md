@@ -1,6 +1,6 @@
 # 2026-09-14 — Gate B2 native AUDIO activation and HOME return static preflight
 
-**Status:** STATIC PASS / READY FOR PHYSICAL B2-A  
+**Status:** STATIC PASS / READY FOR PHYSICAL B2-A RETRY  
 **Physical baseline:** accepted corrected M16.R.0260 FRANK_OMNI  
 **Gate:** B2 — product source control, zero PCM
 
@@ -25,7 +25,7 @@ MD5     d8be7d03760d3fdf8b85c08fb50ad163
 
 Accepted 0260 modifies CLI/output/access-control areas but preserves these Sony application/source/playback routines. Runtime acceptance belongs to the physically installed corrected M16.R.0260.
 
-## 2. B2-A — correct native AUDIO request primitive
+## 2. B2-A — native AUDIO request primitive
 
 ### 2.1 CLI command
 
@@ -58,24 +58,39 @@ Relevant handler tail:
 0x006CAEF0  return 0
 ```
 
-### 2.2 CLI hierarchy proved statically
+### 2.2 Correct CLI hierarchy
 
-The Application command table contains a child entry:
+The first static read incorrectly attributed `func_switch` to `app -> misc`. Physical attempt 1 disproved that hierarchy: `app -> misc` exists, but `func_switch 9` returns `Invalid command` there.
 
-```text
-name   misc
-alias  misc
-child  0x01858B80
-help   misc commands
-```
-
-The `func_switch` entry resides in that `misc` child table. Operational path:
+Re-reading the exact command-table entry layout resolves the real parent:
 
 ```text
-root -> app -> misc -> func_switch
+root entry:
+  name   psesony
+  alias  psesony
+  child  0x0185CDA0
+  help   psesony commands
+  access 2
+
+child table 0x0185CDA0 contains:
+  func_switch
+  alias   func
+  handler 0x006CAEB8
+  help    function_switch [type]
+  access  2
 ```
 
-This should be physically preflighted by ordinary `cd` navigation before executing the switch.
+Correct operational path:
+
+```text
+root -> psesony -> func_switch
+```
+
+Superseded path:
+
+```text
+root -> app -> misc -> func_switch   WRONG / DO NOT REUSE
+```
 
 ### 2.3 Why `func_switch 9` is preferable to direct SYSCON forcing
 
@@ -86,7 +101,7 @@ resource ID 0x116
 payload     4-byte requested function
 ```
 
-This is a **TARGET_FUNCTION request**, not a direct overwrite of the effective function state.
+This is a TARGET_FUNCTION request, not a direct overwrite of effective function state.
 
 Related IFCON resources distinguish the concepts:
 
@@ -97,7 +112,7 @@ d_ifcon_set_current_function    -> resource 0x117
 d_ifcon_set_function_syscon     -> resource 0x1AC
 ```
 
-Therefore the desired production semantics are:
+Desired product semantics:
 
 ```text
 request target 9
@@ -106,20 +121,20 @@ request target 9
  -> effective FUNCTION_OF_SYSCON becomes 9
 ```
 
-This is preferable to directly calling `d_ifcon_set_function_syscon(9)` or writing `FUNCTION_OF_SYSCON`.
+Do not use direct `d_ifcon_set_function_syscon(9)` or write `FUNCTION_OF_SYSCON` in product logic.
 
 ### 2.4 Independent AUDIO identity cross-check
 
-`diagmode_audio_in_start @ 0x006B7688` contains a path that uses value `9` for AUDIO and calls both:
+`diagmode_audio_in_start @ 0x006B7688` contains a path using value `9` for AUDIO and calls both:
 
 ```text
 d_ifcon_set_target_function(9)
 d_ifcon_set_function_syscon(9)
 ```
 
-The second call is diagnostic/direct state forcing and is **not** the preferred product route. The first call independently confirms `9` as the intended AUDIO target.
+The first confirms target identity. The second is diagnostic/direct-state forcing and is not the preferred production route.
 
-PSESONY also registers IFCON/function-change callbacks, including:
+PSESONY also registers function-change callbacks including:
 
 ```text
 a_psesony_function_switch_cb
@@ -128,28 +143,85 @@ event_cbk_function_of_ifcon_changed_reg
 a_psesony_function_ifcon_changed_cb
 ```
 
-This supports the interpretation that normal target-function changes flow through Sony callback/state machinery.
+## 3. B2-A physical attempt 1 — invalid hierarchy, mechanism NOT executed
 
-## 3. B2-A physical discriminant
-
-Use a known non-AUDIO function: TV, already physically identified by Gate A as `FUNCTION_OF_SYSCON = 0x04`.
-
-Required sequence:
+Operator capture:
 
 ```text
-start manually on TV
- -> verify FUNCTION_OF_SYSCON = 0x04
- -> FRANK_OMNI
- -> app / misc
- -> func_switch 9
- -> wait for Sony state machine
- -> visible source/UI becomes AUDIO
- -> verify FUNCTION_OF_SYSCON = 0x09
+file    saida(20260915-022725)
+size    2091 bytes
+MD5     70ce56771f57e96f5174f7528fd69fee
+SHA256  38eea32302065c28ee309f8acaf3204459d9e00513a657f0ad9b3ad362d6a7d5
 ```
 
-PASS requires **both** the visible Sony transition and the effective registry state.
+The operator clarified the two initial source reads:
 
-Forbidden in B2-A:
+```text
+first read  0x09 / AUDIO  -> CLI session was started while Frank was still on AUDIO
+manual source change     -> operator then switched Frank to TV as requested
+second read 0x04 / TV     -> valid B2-A starting state
+```
+
+Therefore the initial `0x09` is expected operator chronology, not a source-state anomaly.
+
+Physical result:
+
+```text
+FRANK_OMNI                              PASS
+log_stop                               active
+valid B2-A starting state              0x04 / TV
+root -> app -> misc                    PASS
+func_switch 9 in app.misc              Invalid command
+native target-function handler reached NO
+source-switch mechanism tested         NO
+PCM                                    NONE
+```
+
+Classification:
+
+```text
+B2-A attempt 1 = INVALID CLI PATH / PRE-HANDLER REFUTATION
+```
+
+Do not classify this as failure of `d_ifcon_set_target_function(9)`: the handler never executed.
+
+## 4. Corrected B2-A physical discriminant
+
+Start from TV:
+
+```text
+FUNCTION_OF_SYSCON = 0x04
+```
+
+Then:
+
+```text
+cd /
+cd psesony
+```
+
+Before execution, verify the PSESONY help table visibly contains:
+
+```text
+func_switch(func): function_switch [type]
+```
+
+Then execute once:
+
+```text
+func_switch 9
+```
+
+Wait a few seconds for the normal Sony state machine.
+
+PASS requires both:
+
+```text
+visible product transition TV -> AUDIO
+FUNCTION_OF_SYSCON = 0x09
+```
+
+Forbidden:
 
 ```text
 setreg_rw w ...
@@ -159,13 +231,13 @@ PARTY start
 PCM
 ```
 
-If `func_switch 9` only changes an internal target and the product visibly remains on TV / effective state remains 4, B2-A does not pass; do not add a second direct-force call in the same run.
+If the correctly located `func_switch 9` executes but effective state stays 0x04 or the visible UI stays TV, stop and preserve the capture. Do not add a direct-force call.
 
-## 4. B2-B — native HOME return primitive resolved
+## 5. B2-B — native HOME return primitive resolved
 
-The earlier uncertainty about HOME being a function number is closed. HOME is reached through the Sony application/playback return path, not by inventing a `FUNCTION_OF_SYSCON` value.
+HOME is reached through Sony application/playback return, not through an invented function number.
 
-Relevant native routines:
+Relevant routines:
 
 ```text
 pb_send_msg_and_resume_home @ 0x00592B64
@@ -174,88 +246,54 @@ pb_resume_home              @ 0x0059F884
 pbk_home_start              @ 0x0061B514
 ```
 
-Sony HOME application string:
+Sony HOME application:
 
 ```text
 PSESONY
 ```
 
-Playback application string:
-
-```text
-playback
-```
-
-`pb_resume_home()` ultimately resumes Sony HOME through:
+`pb_resume_home()` ultimately resumes:
 
 ```text
 a_amb_resume_app("PSESONY")
 ```
 
-## 5. Decisive PARTY HOME-key path
+## 6. Decisive PARTY HOME-key path
 
-`pb_party_normal_key_proc @ 0x0058213C` has a dedicated native HOME-event branch.
-
-The branch calls:
+`pb_party_normal_key_proc @ 0x0058213C` contains a native HOME-event branch:
 
 ```text
 pb_send_msg_and_resume_home(29, 0, 8, 0, 1)
 ```
 
-Disassembly at the call site:
+At the call site:
 
 ```text
-0x005822E8  mov  r3,#1
-0x005822EC  str  r3,[sp]      ; fifth argument = 1
-0x005822F0  mov  r1,#0
-0x005822F4  mov  r2,#8        ; HOME-return reason
-0x005822F8  mov  r3,#0
-0x005822FC  mov  r0,#29       ; PB_MEDIA_AUDIO_PARTY
-0x00582300  bl   pb_send_msg_and_resume_home
+r0 = 29  ; PB_MEDIA_AUDIO_PARTY
+r2 = 8   ; HOME-return reason
+fifth arg = 1
 ```
 
-This is the exact Sony behavior invoked by the real HOME control while PARTY owns playback. It is not a synthetic CLI key path.
+This is the exact native behavior used when the real HOME control is pressed while PARTY owns playback.
 
-## 6. `pb_send_msg_and_resume_home` / `pbk_home_start` semantics
+## 7. HOME semantics
 
-`pb_send_msg_and_resume_home()`:
-
-```text
-sets home-resume flag
- -> pbk_home_start(media, ..., reason, ..., flags)
- -> updates Sony VFD/application state
-```
-
-For the PARTY HOME path:
-
-```text
-pbk_home_start(29, 0, 8, 0, 1, 0)
-```
-
-Inside `pbk_home_start`, reason 8 with media type 29 reaches a PARTY-specific branch that performs the native PARTY stop/cleanup path before resuming HOME. The routine later resumes:
+For PARTY, `pbk_home_start` reaches the PARTY-specific stop/cleanup path before resuming:
 
 ```text
 a_amb_resume_app_with_para("PSESONY", ...)
 ```
 
-and restores Sony UI state/fade/plane ownership.
-
-Product-level meaning:
+Product meaning:
 
 ```text
 active PARTY
- -> native PARTY internal stop/cleanup
- -> playback application relinquishes ownership
+ -> native PARTY cleanup
+ -> playback relinquishes ownership
  -> PSESONY HOME resumes
 ```
 
-This matches the accepted AirPlay disconnect policy without needing a HOME function number and without remote-key injection in the production implementation.
-
-## 7. Important distinction: HOME is not necessarily a function change
-
-The visible Sony HOME/XMB application may resume while the underlying selected function remains AUDIO(9).
-
-Therefore B2-B must **not** require `FUNCTION_OF_SYSCON` to change away from 9.
+HOME is an application/UI return and does not necessarily change the underlying selected function. Therefore B2-B must not require `FUNCTION_OF_SYSCON` to leave `0x09`.
 
 Expected acceptable result:
 
@@ -265,46 +303,28 @@ Sony HOME/XMB visibly returns
 FUNCTION_OF_SYSCON may remain 0x09
 ```
 
-This is consistent with HOME being an application/UI state layered on the selected source.
+## 8. B2-B physical strategy
 
-## 8. B2-B physical proof strategy — no firmware patch needed
-
-There is no accepted direct CLI hook for `pb_send_msg_and_resume_home`, and none is required merely for proof.
-
-The safest discriminant is to use the Frank's **real physical/remote HOME button** while a zero-PCM PARTY listener is active, because static reverse proves that this exact PARTY key handler calls the desired native routine.
-
-Planned B2-B sequence after B2-A passes:
+Only after B2-A passes:
 
 ```text
 AUDIO(9)
  -> party_set_sample_rate 1
  -> party_listener_start
- -> native PARTY UI visible, zero PCM
+ -> PARTY UI visible, zero PCM
  -> press real HOME button once
  -> PARTY UI disappears
  -> Sony HOME/XMB appears
  -> no crash/reboot/hang
 ```
 
-Optionally read `FUNCTION_OF_SYSCON` afterward for evidence, but remaining at `0x09` is not failure.
+The real HOME button is a proof mechanism for the native PARTY HOME branch; production integration should invoke the native HOME-return primitive/state path directly, not synthesize a key.
 
-Production implementation will call the native HOME-return primitive/state path directly; the physical HOME button is only a way to validate that primitive on current 0260 without adding a debug firmware hook.
-
-Do not use `send_key` or other synthetic key injection for product behavior.
-
-## 9. Gate B2 split and acceptance discipline
+## 9. Gate B2 split
 
 ```text
-B2-A  native target-function request to AUDIO(9)     STATIC PASS / PHYSICAL NEXT
-B2-B  native PARTY cleanup + PSESONY HOME return     STATIC PASS / PHYSICAL AFTER B2-A
+B2-A  target-function request to AUDIO(9)     STATIC PASS / PHYSICAL RETRY NEXT
+B2-B  PARTY cleanup + PSESONY HOME return     STATIC PASS / PHYSICAL AFTER B2-A
 ```
 
-No PCM belongs in either subgate.
-
-Do not proceed to Gate C until both B2-A and B2-B physically pass.
-
-## 10. Next physical action
-
-Execute **B2-A only**.
-
-If it passes, document the capture and visible transition before executing B2-B.
+No PCM belongs in either subgate. Gate C remains blocked until B2 closes.
