@@ -39,9 +39,11 @@ jobs:
           git init /tmp/shairport-563
           cd /tmp/shairport-563
           git remote add origin https://github.com/mikebrady/shairport-sync.git
-          git fetch --depth 1 origin "$UPSTREAM_COMMIT"
-          git checkout --detach FETCH_HEAD
+          git fetch --depth 1 origin refs/tags/5.6.3:refs/tags/5.6.3
+          git checkout --detach refs/tags/5.6.3
           test "$(git rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+          test "$(git describe --tags --exact-match HEAD)" = "5.6.3"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/upstream-commit.txt"
           autoreconf -fi
           ./configure --with-os=linux --with-ssl=openssl --with-ffmpeg --with-avahi --with-stdout --with-metadata --without-airplay-2 --without-tinysvcmdns --without-hammerton --without-apple-alac --without-alsa --without-pulseaudio --without-pipewire
           make -j2
@@ -51,7 +53,7 @@ jobs:
           if grep -Eq '^#define CONFIG_AIRPLAY_2 1' config.h; then exit 1; fi
           ./shairport-sync --version > "$GITHUB_WORKSPACE/out/shairport-version.txt"
           cat "$GITHUB_WORKSPACE/out/shairport-version.txt"
-          grep -F '5.6.3' "$GITHUB_WORKSPACE/out/shairport-version.txt"
+          grep -Eq '^5\.6\.3-' "$GITHUB_WORKSPACE/out/shairport-version.txt"
           cp config.h "$GITHUB_WORKSPACE/out/"
           sha256sum shairport-sync > "$GITHUB_WORKSPACE/out/host-binary.sha256"
           git rev-parse HEAD > "$GITHUB_WORKSPACE/out/upstream-commit.txt"
