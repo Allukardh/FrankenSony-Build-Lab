@@ -1129,3 +1129,7 @@ Operator supplied original export to recover decision context, not resume outdat
 ## 2026-12-03 — upstream and volume audit (hold remains)
 
 [Shairport release and volume policy review](worklog/2026-12-03-audit-shairport-563-and-master-volume.md): operator reaffirmed Sony master volume and native controls. Upstream latest stable as of Dec 3 is 5.6.3 (Nov 10); evaluate as separate candidate, not automatic promotion from historical 5.5.1. Official release notes and tagged source reviewed; Classic DACP volume commands, timing and telemetry improvements relevant, FFmpeg decoder/dependency change needs target qualification; stdout still lacks native completion/timing/volume callbacks. No builds/device changes, AUDIT HOLD remains.
+
+## 2026-12-03 — approved upgrade direction and qualification (hold remains)
+
+[5.6.3 migration qualification](worklog/2026-12-03-audit-shairport-563-migration-qualification.md): operator approved upgrade direction; 5.6.3 preferred target, not yet validated or installed. Exact upstream commit 7ce90d89529dd760488f20592a7cbff626672f6c, 429 commits ahead of TEST5 upstream. All three old patch preimages occur once in tagged code (mDNS file moved); necessity and behavioral validity not established. FFmpeg default and deprecated decoder/discovery components require separate compatibility/security qualification. Host-only deterministic ALAC round trip passed 264600 stereo frames byte-for-byte; not a Shairport or ARM target test. No product build or device change; engineering AUDIT HOLD stays active.
