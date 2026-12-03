@@ -12,3 +12,7 @@
 ## Product intent from Reversa Frank 09 (reviewed 2026-12-03)
 
 Operator wants the comfort and finish of a native Sony feature, not merely audible PCM; LG C2 is a UX reference, not a required implementation. Freeze important receiver behaviors before final firmware, preserve Sony processing/UI, and use future Spotify Connect/DLNA renderer ideas only as context for reuse, not current scope. Avoid rerunning old experiments for context; review raw operator observations, native command capabilities and prior identity/diagnostic constraints before requesting hardware actions. See [historical decision index](worklog/2026-12-03-reversa-frank-09-reconciliation.md).
+
+## Current-version preference (D-029, operator requirement)
+
+Prefer newest upstream released versions, including RCs for qualification. Check current releases, pin exact source, qualify and attempt compatibility before downgrading; require documented incompatibility or physical evidence of impossibility. Preserve prior passing references and all acceptance gates. See docs/airplay/DECISIONS.md D-029.

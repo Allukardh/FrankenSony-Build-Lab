@@ -475,3 +475,7 @@ File-only FFmpeg ALAC decoding and unity conversion passed under ARM1136 QEMU; n
 ### D-026 qualification checkpoint — isolated legacy guest PASS (2026-12-03)
 
 Representative static ARMv5TE libc probe passed on real Debian 2.6.32 in system emulation with raw clock64 ENOSYS. Preserves the independent ARMv6 decoder PASS; does not certify their combined execution or the Sony kernel. No justification to modify libc for this observed fallback. See [evidence](../worklog/2026-12-03-legacy-guest-fallback-pass.md).
+
+## D-029 — Prefer newest released component versions
+
+**Status:** ACCEPTED by operator, 2026-12-03. Applies across FrankenSony, not just AirPlay. Always prefer the most up-to-date upstream released versions (including release candidates for qualification); check actual current releases and pin source identity before building. Never reject a newer version merely because Frank is old, because an older baseline already passes, or because a release is an RC. Investigate and attempt compatible integration first. Downgrade only on documented technical incompatibility or physical testing demonstrating inability to execute; preserve the exact evidence, attempted corrections and rationale. Keep previous successful builds as regression references, not automatic production choices. Security, functional acceptance, reproducibility and existing physical gates still apply; newest candidate is not automatically deployable. Recheck versions at integration milestones, not blindly track moving branches.
