@@ -463,3 +463,7 @@ Preserve Shairport 5.6.3 defaults: `allow_session_interruption=no`, `session_tim
 ## D-028 — Retrospective audit closure and scoped release
 
 **Status:** ACCEPTED by operator, 2026-12-03. Supersedes the audit hold in all historical records. Operator confirms the missing intermediate/TEST6.1 archives are no longer retained and accepts that they do not invalidate the project. Preserve evidence limitations; no repeat search/rebuild/flash solely for unavailable history. Offline corrective engineering and ordinary continuation authorized under D-024; hardware actions retain separate gates. Corrected 0260 is unchanged. D-026/027 remain binding. Prospective acceptance obligations in [closure ledger](../worklog/2026-12-03-audit-closure-and-corrective-acceptance.md) remain open until tested.
+
+### D-026 qualification checkpoint — host PASS (2026-12-03)
+
+Pinned 5.6.3 Classic host build, reference tests and version identity passed. This is not an accepted target receiver. Next isolate ARMv6 FFmpeg dependency build and file-only emulated decoder test; no automatic adoption of host OpenSSL, deprecated components or old patches. See [evidence](../worklog/2026-12-03-shairport-host-pass-armv6-decoder-qualification.md). D-028 release remains in effect.
