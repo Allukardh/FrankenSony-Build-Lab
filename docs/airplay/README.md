@@ -42,7 +42,7 @@ Protocol success alone is not product success.
 
 ## Frozen protocol baseline
 
-Shairport Sync 5.5.1 Classic is the accepted protocol baseline. The Apple-Challenge stall on the old Frank platform was fixed by explicitly using `/dev/urandom` in the mbedTLS build. That transport work is frozen unless the native backend requires a specific integration change.
+Shairport Sync 5.5.1 Classic TEST5 is the historical session-control reference; 5.6.3 is the operator-approved migration target, not yet qualified. The Apple-Challenge stall on the old Frank platform was fixed by explicitly using `/dev/urandom` in the mbedTLS build. That transport work is frozen unless the native backend requires a specific integration change.
 
 ## Architecture history in one line
 
@@ -55,7 +55,7 @@ native Sony PARTY -> AudioIn/MPC = current product architecture
 
 ```text
 iPhone / AirPlay
-  -> Shairport Sync 5.5.1 Classic
+  -> Shairport Sync Classic (5.6.3 preferred target, qualification pending)
   -> Frank native backend
   -> Sony-native source control selects AUDIO(9)
   -> PB_MEDIA_AUDIO_PARTY (29)
@@ -78,7 +78,7 @@ Accepted behavior:
 ```text
 AirPlay activation
  -> request AUDIO(9)
- -> wait until FunctionStatus == 9
+ -> verify complete native source transition (UI/VFD/registry/controls)
  -> enable PARTY audio
 
 manual source change while session is active
@@ -93,7 +93,7 @@ AirPlay disconnect after a deliberate manual source override
  -> leave the user's current function alone
 ```
 
-The previous recommendation to restore the pre-AirPlay function is superseded. The HOME transition must use a Sony-native path that is still to be reversed and physically validated; no HOME function number is assumed.
+The previous recommendation to restore the pre-AirPlay function is superseded. The HOME transition must use a Sony-native path; a static candidate exists, but physical completion and resource release remain unproved. No HOME function number is assumed.
 
 Wake-from-standby is separate future scope.
 
@@ -115,3 +115,7 @@ root -> app -> playback -> party
 ```
 
 Never collapse these gates into one first physical test.
+
+## Retrospective audit qualification (2026-12-03)
+
+The native PARTY/AudioIn ingress is statically corroborated, not a completed PCM or acoustic quality test. The native buffer has distinct physical capacity and fullness threshold, and an overflow branch that can discard old audio while reporting success. Do not infer DAC delay from the fullness flag or offered-byte counter. Native mute handling, sample byte order, clock and downstream SOUND EFFECT remain acceptance debt. See [PCM contract review](../worklog/2026-12-03-audit-party-pcm-buffer-contract.md). AUDIT HOLD remains active; this is not a test authorization.
