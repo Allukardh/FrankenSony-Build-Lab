@@ -1097,3 +1097,7 @@ Operator supplied original export to recover decision context, not resume outdat
 ## 2026-12-03 — native FunctionService and XMB route
 
 [Native FunctionService and XMB transition](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md): client consumer and state machine traced. Ordinary XMB application startup is the new host-origin candidate. The source transition controller produces a function-change message consumed by FunctionService; the player separately enters native playback. App descriptor, queue, ownership context, completion and rollback remain unproved. No new physical test, PCM or build. Accepted corrected 0260 identity comparison pending.
+
+## 2026-12-03 — accepted firmware recovery
+
+[Accepted 0260 binary recovery](worklog/2026-12-03-accepted-0260-binary-recovery.md): both original ZIPs supplied by operator. Suffix _2 is exact corrected physical PASS; unsuffixed is exact superseded physical FAIL. ZIP CRC, all accepted member hashes, inner 4.bin/rootfs/kernel/bdpprog verified locally. All four native X2 components used in prior reverse match accepted firmware byte-for-byte. Accepted and failed bdpprog differ in 12 actual bytes confined to documented 32-byte correction region; stock vs accepted differs in 151 bytes in 41 contiguous runs. No device actions.

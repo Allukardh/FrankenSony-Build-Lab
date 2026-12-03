@@ -383,7 +383,7 @@ Known FunctionCommand reply semantics found so far:
 3 = Syscon fail change own Function for some reason
 ```
 
-2026-12-03 static progress on verified stock 0257: IFCON receive -> PSESONY observer -> XIF event 39 client dispatch is traced. Separate playback, reply resource 0x1ba and status request resource 0x1ac are proved; client state-machine order and a normal host-origin XMB application startup candidate are now identified. Host admission, full completion and effective SYSCON/VFD commit remain unresolved. See [native client transition](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md). Accepted 0260 comparison pending. See [reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). The remaining task is to close the normal physical/remote FUNCTION transaction end-to-end:
+2026-12-03 static progress on verified stock 0257: IFCON receive -> PSESONY observer -> XIF event 39 client dispatch is traced. Separate playback, reply resource 0x1ba and status request resource 0x1ac are proved; client state-machine order and a normal host-origin XMB application startup candidate are now identified. Host admission, full completion and effective SYSCON/VFD commit remain unresolved. See [native client transition](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md). Accepted 0260 recovered from operator ZIP; all four archived X2 modules byte-identical. See [recovery ledger](worklog/2026-12-03-accepted-0260-binary-recovery.md). See [reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). The remaining task is to close the normal physical/remote FUNCTION transaction end-to-end:
 
 ```text
 FunctionCommand generation/acquisition
@@ -476,3 +476,7 @@ M16.R.0259 -> historical accepted reset-proof baseline
 M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
 M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates close
 ```
+
+## 2026-12-03 — binary recovery
+
+[Accepted 0260 binary recovery](worklog/2026-12-03-accepted-0260-binary-recovery.md): both original ZIPs supplied by operator. Suffix _2 is exact corrected physical PASS; unsuffixed is exact superseded physical FAIL. ZIP CRC, all accepted member hashes, inner 4.bin/rootfs/kernel/bdpprog verified locally. All four native X2 components used in prior reverse match accepted firmware byte-for-byte. Accepted and failed bdpprog differ in 12 actual bytes confined to documented 32-byte correction region; stock vs accepted differs in 151 bytes in 41 contiguous runs. No device actions.

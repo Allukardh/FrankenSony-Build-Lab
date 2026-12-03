@@ -60,3 +60,7 @@ Private original attachment `2026-09-13_reversa-frank-09.zip`, SHA256 f95fbf3149
 ## Native X2 archive recovery
 
 Archived Cherry fw folder ID 1_gRIQsnHHPNzQ-xAYm_Sj_uXzXhnDj5s. Original rootfs stores folders named after files; fetch their children. Rootfs_v2 historical, not accepted 0260. See [component identities](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md).
+
+## 2026-12-03 — accepted firmware recovery
+
+[Accepted 0260 binary recovery](worklog/2026-12-03-accepted-0260-binary-recovery.md): both original ZIPs supplied by operator. Suffix _2 is exact corrected physical PASS; unsuffixed is exact superseded physical FAIL. ZIP CRC, all accepted member hashes, inner 4.bin/rootfs/kernel/bdpprog verified locally. All four native X2 components used in prior reverse match accepted firmware byte-for-byte. Accepted and failed bdpprog differ in 12 actual bytes confined to documented 32-byte correction region; stock vs accepted differs in 151 bytes in 41 contiguous runs. No device actions.
