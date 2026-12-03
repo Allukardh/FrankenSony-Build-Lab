@@ -1,0 +1,51 @@
+name: Frank legacy kernel ABI inventory (not deployable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-legacy-kernel-abi.yml'
+      - 'diagnostics/offline/legacy_abi_probe.c'
+      - 'diagnostics/offline/legacy_syscalls.py'
+permissions:
+  contents: read
+jobs:
+  abi-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host dependencies and pinned reference
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-user llvm curl 2>&1 | tee out/apt-install.txt
+          curl --fail --show-error --silent --location --retry 3 https://raw.githubusercontent.com/torvalds/linux/9fe6206f400646a2322096b56c59891d530e8d51/arch/arm/include/asm/unistd.h -o out/linux-2.6.35-arm-unistd.h
+          sha256sum out/linux-2.6.35-arm-unistd.h > out/kernel-reference.sha256
+          qemu-arm --version > out/qemu-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Build and trace representative libc operations
+        run: |
+          set -euxo pipefail
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static -pthread diagnostics/offline/legacy_abi_probe.c -o /tmp/legacy_abi_probe
+          llvm-readelf -h -A -l -d /tmp/legacy_abi_probe > out/abi-probe-elf.txt
+          sha256sum /tmp/legacy_abi_probe > out/abi-probe.sha256
+          timeout 30 qemu-arm -cpu arm1136 -strace /tmp/legacy_abi_probe > out/default-stdout.txt 2> out/default-syscalls.txt
+          timeout 30 qemu-arm -cpu arm1136 -r 2.6.35 -strace /tmp/legacy_abi_probe > out/reported-legacy-stdout.txt 2> out/reported-legacy-syscalls.txt
+          grep -F 'reported kernel=2.6.35 ' out/reported-legacy-stdout.txt
+          python3 diagnostics/offline/legacy_syscalls.py out/linux-2.6.35-arm-unistd.h out/default-syscalls.txt | tee out/default-inventory.tsv
+          python3 diagnostics/offline/legacy_syscalls.py out/linux-2.6.35-arm-unistd.h out/reported-legacy-syscalls.txt | tee out/reported-legacy-inventory.tsv
+      - name: Preserve evidence (not a kernel compatibility PASS)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-legacy-kernel-abi-inventory
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
