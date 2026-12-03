@@ -14,6 +14,8 @@ This file records decisions that should survive chat/session boundaries.
 
 Shairport Sync 5.5.1 Classic with the mbedTLS `/dev/urandom` correction is the accepted protocol baseline. Do not reopen mDNS QU, PIN/TLS or Apple-Challenge investigation without new contradictory evidence.
 
+**Audit qualification 2026-12-03:** frozen historical session/transport evidence only; not a release approval for PCM integrity, timing, all network cases, old stdout backend or old config. Exact TEST5 config permitted session interruption, contrary to later D-016 policy, and disabled statistics. Do not reuse unchanged for product. See [correctness audit](../worklog/2026-12-03-audit-omni-and-airplay-signal-integrity.md).
+
 ## D-003 — AirPlay 2 waits
 
 **Status:** ACCEPTED

@@ -28,7 +28,7 @@ TEST5 then passed the real product-level transport checks available at that stag
 - disconnect/reconnect;
 - sustained session without the former spontaneous failures.
 
-Result: Classic transport/protocol frozen PASS.
+Result: Classic transport/session-control historical PASS. Signal integrity and timing were not independently verified; see [correctness audit](../worklog/2026-12-03-audit-omni-and-airplay-signal-integrity.md).
 
 ## Phase 3 — EffectSound PCM reverse and feeder work
 

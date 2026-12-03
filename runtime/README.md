@@ -17,3 +17,7 @@ For the current product architecture and exact next gate, read:
 - `../docs/airplay/DECISIONS.md`
 
 New runtime code should not be added here as an unlabeled experiment. A new probe/backend must have a narrow purpose, an evidence note and a corresponding canonical-state update when validated or rejected.
+
+## Retrospective correctness audit (2026-12-03)
+
+Exact TEST5 artifact verified; historical runtime config and EffectSound feeder are not production approved. The archived stdout backend lacks native delay/flush/stop feedback; no measured PCM integrity acceptance. Preserve evidence only. See [audit](../docs/worklog/2026-12-03-audit-omni-and-airplay-signal-integrity.md). Engineering AUDIT HOLD remains active.
