@@ -347,3 +347,7 @@ M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
 ## 2026-12-03 B2-A stock reverse
 
 [IFCON receive, XIF dispatch and separate playback/reply/status ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). Static stock ELF only; no new physical PASS. Client event 39 consumer is current dependency.
+
+## Reversa Frank 09 raw evidence reconciliation
+
+[Archive review and original capture verification](worklog/2026-12-03-reversa-frank-09-reconciliation.md), including stock callback-table anchors, exact source provenance and scope distinctions. No physical gate changes.

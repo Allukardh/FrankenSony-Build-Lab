@@ -1,8 +1,10 @@
 # 2026-09-14 — AirPlay receiver behavior research before M16.R.0261
 
-**Status:** PRODUCT-BEHAVIOR RESEARCH / PROPOSED FREEZE  
+**Status:** HISTORICAL PRODUCT-BEHAVIOR RESEARCH — accepted/refined by D-016, D-019, D-020 and D-025  
 **Physical baseline:** accepted M16.R.0260 FRANK_OMNI  
 **Purpose:** avoid late firmware churn caused by user-experience policy discovered only after AirPlay audio is integrated.
+
+> 2026-12-03 reconciliation: this preserves original proposed matrix, not alternate current policy. P9 is bounded by conservative Classic single-active-sender policy (no forced interruption merely on connection); P14 native PARTY UI is primary, artwork optional; P16 and B4 wake gate superseded by D-020; B3 ownership/manual override remains a required behavioral check, not a parallel live cursor. See [D-025](../airplay/DECISIONS.md) and [source review](2026-12-03-reversa-frank-09-reconciliation.md). Never bind active_end alone to HOME.
 
 ## 1. Why this review exists
 

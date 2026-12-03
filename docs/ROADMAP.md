@@ -201,3 +201,7 @@ Expected version sequence:
 ## Later priorities
 
 After AirPlay Classic, independently evaluate remaining legacy features, then AirPlay 2, then other justified modern media/network features. Do not import old Cherry/DeepSeek builds wholesale.
+
+## Receiver-policy acceptance retained (Reversa Frank 09 reconciliation)
+
+D-015/016/025: verify manual source/HOME override, stale session end, failed acquisition and eligible reconnect/handover without source bounce; include zero-PCM ownership checks before PCM admission where feasible and complete integrated product-policy acceptance before final 0261. No standalone wake gate, no change to B2-A/B2-B/C order. Future Spotify/DLNA not current scope. [Historical review](worklog/2026-12-03-reversa-frank-09-reconciliation.md).

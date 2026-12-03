@@ -52,3 +52,7 @@ Frank session ID ba450eaf-bb63-4878-b41b-eec736737d98
 2. `docs/worklog/` records meaningful checkpoints and physical gates.
 3. Reverse/build evidence lives beside the relevant code/probe.
 4. Full chat exports are secondary sources for nuance/forensics only.
+
+## Reversa Frank 09 — supplied 2026-12-03
+
+Private original attachment `2026-09-13_reversa-frank-09.zip`, SHA256 f95fbf31497aab9d1575c6995930e8b42ebc78216764709f510887fb45c789c7, all manifest-listed members verified. Contains three conversation trajectories, original Gate A/B1/B2 captures, stock ELF copies and nested historical material. Keep original externally; [sanitized source/decision index](worklog/2026-12-03-reversa-frank-09-reconciliation.md) records actual review scope and evidence, not a new live cursor. No archive export required for ordinary resume.

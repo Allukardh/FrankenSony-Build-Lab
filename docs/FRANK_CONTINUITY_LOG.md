@@ -1089,3 +1089,7 @@ If a field does not apply, omit it rather than inventing content.
 **NEXT:** Resolve XIF client consumer, mapping, order, initiator and acknowledgement/VFD. Compare accepted 0260 binary. Keep zero PCM, no source-switch test.
 
 **EVIDENCE:** [IFCON/XIF reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md); current CHAT_HANDOFF.
+
+## 2026-12-03 — Reversa Frank 09 historical reconciliation
+
+Operator supplied original export to recover decision context, not resume outdated instructions. Manifest checked, original logs rechecked, operator messages and alternate trajectories reviewed. Gate A native registry proof, B1 scoped internal lifecycle and B2 failures agree with the current record. Both embedded ELF copies are stock 0257. Raw CLI table plus fresh stock check confirms SW20 command/status diagnostic notification callbacks use slots +4/+0 of the same observer table; do not run them as source switches. Product nuance: no fixed volume reset, no active_end -> HOME, conservative competing-sender policy and native standby; future Spotify/DLNA not current scope. Historical B4/wake proposal superseded; ownership/manual override must not be lost. [Source/decision index and proof limits](worklog/2026-12-03-reversa-frank-09-reconciliation.md). Current XIF client frontier unchanged.
