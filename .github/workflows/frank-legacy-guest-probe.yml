@@ -1,0 +1,63 @@
+name: Frank isolated legacy Linux guest probe (not deployable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-legacy-guest-probe.yml'
+      - 'diagnostics/offline/legacy_guest_init.c'
+      - 'diagnostics/offline/legacy_abi_probe.c'
+permissions:
+  contents: read
+jobs:
+  guest-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools and archived Debian test kernel
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio curl llvm 2>&1 | tee out/apt-install.txt
+          curl --fail --show-error --silent --location --retry 3 --max-time 180 https://archive.debian.org/debian/dists/squeeze/main/installer-armel/current/images/versatile/netboot/vmlinuz-2.6.32-5-versatile -o /tmp/legacy-kernel
+          sha256sum /tmp/legacy-kernel | tee out/guest-kernel.sha256
+          qemu-system-arm --version | tee out/qemu-system-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Build diagnostic-only initramfs
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/frank-initramfs/dev
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static -pthread diagnostics/offline/legacy_abi_probe.c -o /tmp/frank-initramfs/legacy_abi_probe
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static diagnostics/offline/legacy_guest_init.c -o /tmp/frank-initramfs/init
+          llvm-readelf -h -A -l -d /tmp/frank-initramfs/init /tmp/frank-initramfs/legacy_abi_probe > out/guest-elf.txt
+          sha256sum /tmp/frank-initramfs/init /tmp/frank-initramfs/legacy_abi_probe > out/guest-binaries.sha256
+          sudo mknod /tmp/frank-initramfs/dev/console c 5 1
+          sudo mknod /tmp/frank-initramfs/dev/null c 1 3
+          sudo mknod /tmp/frank-initramfs/dev/urandom c 1 9
+          (cd /tmp/frank-initramfs && find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -9 > /tmp/frank-initramfs.cpio.gz)
+          sha256sum /tmp/frank-initramfs.cpio.gz > out/guest-initramfs.sha256
+      - name: Boot real legacy kernel in isolated ARM system emulator
+        run: |
+          set -euxo pipefail
+          timeout 180 qemu-system-arm -M versatilepb -cpu arm1136 -m 128M -display none -serial stdio -monitor none -nic none -no-reboot -kernel /tmp/legacy-kernel -initrd /tmp/frank-initramfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1' 2>&1 | tee out/guest-console.txt
+          grep -E 'GUEST_KERNEL=2\.6\.32' out/guest-console.txt
+          grep -F 'RAW_CLOCK64 rc=-1 errno=38' out/guest-console.txt
+          grep -F 'PASS: representative libc operations on current emulated environment' out/guest-console.txt
+          grep -F 'PROBE_WAIT_STATUS=0' out/guest-console.txt
+          grep -F 'FRANK_LEGACY_GUEST_PROBE_PASS' out/guest-console.txt
+          if grep -F 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/guest-console.txt; then exit 1; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-legacy-guest-probe-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
