@@ -95,7 +95,7 @@ AirPlay disconnect after a deliberate manual source override
 
 The previous recommendation to restore the pre-AirPlay function is superseded. The HOME transition must use a Sony-native path; a static candidate exists, but physical completion and resource release remain unproved. No HOME function number is assumed.
 
-Wake-from-standby is separate future scope.
+Wake-from-standby is out of current scope. Sony owns Auto Standby. Initial Classic session defaults: interruption=no, session timeout=60 s, activity grace=10 s, statistics enabled during qualification (D-027). Neither timeout commands HOME.
 
 ## Current testing sequence
 

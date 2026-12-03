@@ -4,6 +4,8 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 
 > **Canonical rule:** GitHub `main` is the authoritative live state. Google Drive is archive/delivery for large binaries, firmware images, dumps and raw history.
 
+> **AUDIT HOLD — 2026-12-03:** see [consolidated audit](docs/worklog/2026-12-03-audit-consolidated-disposition-and-session-defaults.md) and [live cursor](docs/CHAT_HANDOFF.md). Engineering and physical probes remain suspended until operator release. Historical approvals are scoped.
+
 ## Start here
 
 Returning from another chat? Read [START_HERE.md](START_HERE.md), the [single live cursor](docs/CHAT_HANDOFF.md), [standing working agreement](docs/WORKING_AGREEMENT.md) and [continuity standard](docs/PROJECT_CONTINUITY_STANDARD.md). [CANONICAL_STATE](docs/CANONICAL_STATE.md) records accepted truth; [FRANK_CONTINUITY_LOG](docs/FRANK_CONTINUITY_LOG.md) preserves causal history. Historical September handoff is preserved in Git, not the active cursor.
@@ -26,7 +28,7 @@ Whenever a meaningful physical experiment, static-reverse finding, route closure
 ## Accepted physical baseline — M16.R.0260
 
 ```text
-UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
+UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI_2.zip
 size    107024599
 SHA256  a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb
 MD5     223c624b712546838bfcd8bc58fad4a2
@@ -79,12 +81,12 @@ OLDER SUPERSEDED CANDIDATE / DO NOT USE
 
 ```text
 Gate A   -> PHYSICAL PASS / CLOSED
-Gate B1  -> PHYSICAL PASS / CLOSED (internal PARTY lifecycle)
-Gate B2  -> ACTIVE
+Gate B1  -> PHYSICAL PASS (observable lifecycle/UI; lower cleanup unproved)
+Gate B2  -> SUSPENDED / OPEN (AUDIT HOLD)
 Gate C   -> BLOCKED
 ```
 
-Gate B1 physically proved native `PB_MEDIA_AUDIO_PARTY=29` lifecycle and UI, but the laboratory CLI `party_stop` is **not** a product-level HOME teardown; it ends PARTY internally and leaves application ownership incomplete unless the native HOME path is used.
+Gate B1 physically demonstrated native `PB_MEDIA_AUDIO_PARTY=29` UI entry/removal/restart and stable registered AUDIO with zero PCM. Logical internal teardown is inferred; lower-resource release is not proved. Laboratory `party_stop` is not product HOME teardown.
 
 Gate B2-A has already closed two incomplete source-switch routes:
 
@@ -101,7 +103,7 @@ func_sw20_input_switch 5
  -> PHYSICAL FAIL / CLOSED as a real source switch
 ```
 
-The exact next task is **static reverse only**:
+The suspended engineering dependency is described in the live cursor; this historical transaction sketch is not a universal ordering or authorization to resume:
 
 ```text
 FunctionCommand
@@ -119,7 +121,7 @@ front-panel VFD      -> AUDIO
 FUNCTION_OF_SYSCON   -> 0x09
 ```
 
-Gate B2-B HOME/product teardown is already statically resolved through Sony's native PARTY cleanup + `PSESONY` resume path; physical validation remains pending.
+Gate B2-B has a statically identified native PARTY cleanup + `PSESONY` resume request path; completion/resource release and physical validation remain pending.
 
 ## Version policy / next work
 

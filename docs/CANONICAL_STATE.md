@@ -8,9 +8,9 @@
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
 **Gate A v5:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
-**Gate B1 internal PARTY lifecycle:** **PHYSICAL PASS / CLOSED — CLI `party_stop` is NOT a full HOME/product teardown**  
+**Gate B1 observable PARTY lifecycle/UI:** **PHYSICAL PASS (scoped) — lower-resource release unproved; CLI stop is NOT full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; active-player discriminator proved; host origin/completion proof is NEXT; B2-B HOME static path resolved**  
+**Gate B2:** **OPEN / SUSPENDED — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; active-player discriminator proved; host origin/completion proof is NEXT; B2-B HOME static request path identified, completion unproved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
 > **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. New static reverse on 2026-12-03; no new physical test.
@@ -20,7 +20,7 @@ Documentation continuity is a project requirement (D-023): meaningful physical r
 ## 1. Accepted physical baseline — M16.R.0260
 
 ```text
-UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip
+UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI_2.zip
 size    107024599
 SHA256  a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb
 MD5     223c624b712546838bfcd8bc58fad4a2
@@ -100,7 +100,7 @@ Gate A is PHYSICAL PASS / CLOSED.
 
 ## 4. Accepted AirPlay product architecture
 
-Protocol baseline remains Shairport Sync 5.5.1 Classic with the accepted mbedTLS `/dev/urandom` correction.
+Shairport Sync 5.5.1 Classic TEST5 is the historical session-control reference. Operator-approved preferred migration target: 5.6.3 (not built or target-qualified). See D-026/027.
 
 Native audio target:
 
@@ -113,7 +113,7 @@ AirPlay/Shairport PCM
  -> speakers
 ```
 
-Native sample rate for AirPlay is 44.1 kHz / S16_LE / stereo.
+Target receiver format is 44.1 kHz / S16_LE / stereo. Native PARTY four-byte frames and rate support are statically corroborated; exact byte/channel order and actual playback clock remain unproved.
 
 Product source policy:
 
@@ -135,7 +135,7 @@ Only a session that still owns AUDIO may return Frank HOME.
 
 Wake-on-AirPlay is not required. Auto Standby is architecturally closed because native PARTY lifecycle participates in Sony power/auto-standby policy; no FrankenSony keepalive or fake keypress is planned unless contradictory physical evidence appears.
 
-## 5. Gate B1 — internal native PARTY lifecycle PHYSICAL PASS / CLOSED
+## 5. Gate B1 — observable native PARTY lifecycle PHYSICAL PASS (scoped)
 
 CLI path physically proved:
 
@@ -178,7 +178,7 @@ PCM/data send                             NONE
 crash/reboot/hang                        NONE
 ```
 
-Static lifecycle invariants plus the successful physical restart establish:
+Static invariants and observable UI/restart support the following logical sequence as inference, not independent proof of internal mode or lower-resource release:
 
 ```text
 IDLE -> LISTENER -> IDLE
@@ -203,11 +203,11 @@ After B1 laboratory testing, the operator physically observed HOME blocked and `
 Therefore:
 
 ```text
-B1 internal PARTY lifecycle                 CLOSED / PASS
+B1 observable PARTY lifecycle/UI            SCOPED PASS
 CLI party_stop as full product disconnect   REJECTED interpretation
 ```
 
-Do not reopen B1 internal lifecycle because of this distinction.
+Do not repeat the old limited B1 sequence; verify lower-resource release during integrated teardown acceptance.
 
 Primary records:
 
@@ -253,7 +253,7 @@ Accepted UI priority:
 3. custom FrankenSony screen only if native PARTY presentation is later disproved/unusable
 ```
 
-Shairport 5.5.1 maps directly to the proven fields:
+Historical Shairport 5.5.1 metadata provides candidate mappings; actual rendering and 5.6.3 integration require validation:
 
 ```text
 minm -> title
@@ -267,7 +267,7 @@ pvol -> Sony master volume/mute policy
 
 Shairport cover art (`PICT`) exists, but no native PARTY artwork sink is yet proved. Artwork remains optional/deferred.
 
-## 7. Gate B2 — ACTIVE, zero PCM
+## 7. Gate B2 — OPEN / SUSPENDED, zero PCM
 
 B2 validates product source-control independently from audio data.
 
@@ -526,3 +526,7 @@ M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates
 ## 2026-12-03 — session and standby audit (hold remains)
 
 [Session ownership and native standby audit](worklog/2026-12-03-audit-session-ownership-native-standby.md): pinned Shairport 5.6.3 RECORD signals activity before player creation/PCM; prepare return not checked at caller, stop/flush and RTSP teardown are distinct, active state has grace and is not a Sony ownership token. Classic interruption policy also depends on effective launch options; historical TEST5 allowed interruption. Sony stock PARTY listener sends conditional native active/idle notifications and playing-music flag before lower start/after stop paths; failure and completion are not guaranteed by those requests. Preserve D-016/020/025/026, require readiness, current-session ownership and native cleanup/standby validation, no synthetic keepalive. No new implementation or physical authorization. Sequential topical audit has now reviewed B2, PCM, processing, volume and sessions; remaining provenance/qualification and final acceptance-debt consolidation are open; audit HOLD remains.
+
+## 2026-12-03 — consolidated audit disposition (hold remains)
+
+[Consolidated retrospective disposition and session defaults](worklog/2026-12-03-audit-consolidated-disposition-and-session-defaults.md): operator delegated coherent concurrency/default selection and reaffirmed native Sony standby. Initial 5.6.3 target configuration: allow_session_interruption=no, session_timeout=60, active_state_timeout=10.0; statistics=yes during qualification. These are upstream defaults except diagnostic statistics; no runtime file changed. Clean end is not a 60-second wait; active grace is not HOME authorization; optional bounded handover grace requires measured need, not a standby timer. Corrected live ZIP filename to exact recovered _2 (hash authoritative), scoped B1 claims, target-version and hold navigation. Main tree before this commit differs from frozen cursor in 19 Markdown paths, zero non-Markdown paths. Topical retrospective review complete within reviewed scope, exhaustive provenance/target/physical evidence still open. No demonstrated reason to replace accepted 0260. AUDIT HOLD persists until explicit operator release.

@@ -446,10 +446,16 @@ Do not equate Shairport audio-active timeout/active_end with real session end; o
 
 ## D-026 — Sony master volume is authoritative; upstream upgrade requires separate qualification
 
-**Status:** ACCEPTED REQUIREMENT (operator reaffirmation of D-016); Shairport 5.6.3 is CANDIDATE ONLY.
+**Status:** ACCEPTED REQUIREMENT (operator reaffirmation of D-016); 5.6.3 preferred migration target, qualification pending.
 
 Preserve existing Sony master volume/mute, remote/front-panel controls, SOUND EFFECT and normal source behavior. AirPlay volume requests should be mapped to the native master when supported, without a second independent gain stage, unexpected volume reset or feedback loop. Bidirectional sender feedback, safe initial volume reconciliation and mute behavior are acceptance debt, not implemented facts. Do not simply disable software volume without establishing safe native control. Keep the exact historical TEST5 baseline for comparisons. Evaluate the newer stable release separately for target compatibility, decoded PCM, session behavior and backend contract before replacing it. AirPlay 2 remains deferred. Audit hold unchanged. See [review](../worklog/2026-12-03-audit-shairport-563-and-master-volume.md).
 
 ### D-026 update — operator approval of 5.6.3 migration direction
 
 Operator explicitly approves preference for newer stable Shairport releases, subject to target qualification before deployment. 5.6.3 is now the preferred migration target, not an accepted runtime. Preserve 5.5.1 as historical regression reference; do not silently promote old patches, deprecated dependencies or config. Prefer maintained decoder/discovery components where compatible; justify any exception. No change to Classic scope, native volume authority or engineering hold. See [migration review](../worklog/2026-12-03-audit-shairport-563-migration-qualification.md).
+
+## D-027 — Classic session defaults and native standby reaffirmation
+
+**Status:** ACCEPTED DIRECTION (operator delegated selection, 2026-12-03); exact runtime behavior pending qualification.
+
+Preserve Shairport 5.6.3 defaults: `allow_session_interruption=no`, `session_timeout=60`, `active_state_timeout=10.0`. Enable statistics during qualification; product diagnostic verbosity subject to measured overhead. Confirm effective launch/config values. No new sender displaces a live principal merely by connecting; release a definitively ended session, respect manual HOME/source override, and use current-session identity for cleanup. Do not bind HOME to active_end or use network timeout for clean disconnect. Consider a short bounded reconnect grace only if justified by observed transition timing; no independent Sony standby timer, simulated keys or wake behavior. User reaffirmed Sony manages standby. See [consolidated audit](../worklog/2026-12-03-audit-consolidated-disposition-and-session-defaults.md). Engineering hold unchanged.
