@@ -479,3 +479,7 @@ Representative static ARMv5TE libc probe passed on real Debian 2.6.32 in system 
 ## D-029 — Prefer newest released component versions
 
 **Status:** ACCEPTED by operator, 2026-12-03. Applies across FrankenSony, not just AirPlay. Always prefer the most up-to-date upstream released versions (including release candidates for qualification); check actual current releases and pin source identity before building. Never reject a newer version merely because Frank is old, because an older baseline already passes, or because a release is an RC. Investigate and attempt compatible integration first. Downgrade only on documented technical incompatibility or physical testing demonstrating inability to execute; preserve the exact evidence, attempted corrections and rationale. Keep previous successful builds as regression references, not automatic production choices. Security, functional acceptance, reproducibility and existing physical gates still apply; newest candidate is not automatically deployable. Recheck versions at integration milestones, not blindly track moving branches.
+
+### D-029 qualification checkpoint — FFmpeg 9.1 PASS
+
+9.1 supersedes 7.1.5 as preferred integration candidate after same byte-exact ARMv6 decoder test passed. No old-kernel or receiver acceptance implied. See [evidence](../worklog/2026-12-03-ffmpeg-91-pass-modern-core-prepared.md).
