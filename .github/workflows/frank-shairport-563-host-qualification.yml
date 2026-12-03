@@ -1,0 +1,55 @@
+name: Frank Shairport 5.6.3 host qualification (not deployable)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      UPSTREAM_COMMIT: 7ce90d89529dd760488f20592a7cbff626672f6c
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host dependencies
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y build-essential autoconf automake libtool pkg-config git gettext autopoint libpopt-dev libconfig-dev libssl-dev libavahi-client-dev libavcodec-dev libavformat-dev libavutil-dev libswresample-dev ffmpeg
+          mkdir -p out
+          dpkg-query -W > out/host-packages.txt
+          ffmpeg -version > out/ffmpeg-version.txt
+      - name: Host-only source acceptance and ALAC reference
+        run: |
+          set -eux
+          python3 diagnostics/offline/test_source_acceptance.py 2>&1 | tee out/source-acceptance.txt
+          python3 diagnostics/offline/pcm_reference.py | tee out/pcm-reference.txt
+      - name: Compile exact upstream Classic without legacy patches
+        run: |
+          set -eux
+          git init /tmp/shairport-563
+          cd /tmp/shairport-563
+          git remote add origin https://github.com/mikebrady/shairport-sync.git
+          git fetch --depth 1 origin "$UPSTREAM_COMMIT"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+          autoreconf -fi
+          ./configure --with-os=linux --with-ssl=openssl --with-ffmpeg --with-avahi --with-stdout --with-metadata --without-airplay-2 --without-tinysvcmdns --without-hammerton --without-apple-alac --without-alsa --without-pulseaudio --without-pipewire
+          make -j2
+          grep -q '^#define CONFIG_FFMPEG 1' config.h
+          grep -q '^#define CONFIG_AVAHI 1' config.h
+          grep -q '^#define CONFIG_OPENSSL 1' config.h
+          if grep -Eq '^#define CONFIG_AIRPLAY_2 1' config.h; then exit 1; fi
+          ./shairport-sync --version > "$GITHUB_WORKSPACE/out/shairport-version.txt"
+          cp config.h "$GITHUB_WORKSPACE/out/"
+          sha256sum shairport-sync > "$GITHUB_WORKSPACE/out/host-binary.sha256"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/upstream-commit.txt"
+          file shairport-sync > "$GITHUB_WORKSPACE/out/host-binary-type.txt"
+      - name: Preserve evidence only (no receiver binary or firmware)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shairport-563-host-qualification-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
