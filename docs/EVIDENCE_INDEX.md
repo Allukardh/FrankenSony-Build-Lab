@@ -359,3 +359,7 @@ M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
 ## 2026-12-03 — accepted firmware recovery
 
 [Accepted 0260 binary recovery](worklog/2026-12-03-accepted-0260-binary-recovery.md): both original ZIPs supplied by operator. Suffix _2 is exact corrected physical PASS; unsuffixed is exact superseded physical FAIL. ZIP CRC, all accepted member hashes, inner 4.bin/rootfs/kernel/bdpprog verified locally. All four native X2 components used in prior reverse match accepted firmware byte-for-byte. Accepted and failed bdpprog differ in 12 actual bytes confined to documented 32-byte correction region; stock vs accepted differs in 151 bytes in 41 contiguous runs. No device actions.
+
+## 2026-12-03 — accepted 0260 application transition queue
+
+[Accepted 0260 application transition queue](worklog/2026-12-03-gateB2-accepted-0260-app-transition-queue.md): verified descriptor entry 14 = PseudoInputPlayer, selector 253, normal startup parameter construction, asynchronous queue/timer and permission path. ExecuteFunctionChangeRequest is invoked only on the startup branch with engage result zero, before application inactivation/initialization; completion is a separate application-state notification, not hardware acknowledgment. Remaining: supported origin/context for AirPlay, already-active app branch, exact failure/rollback and hardware completion. No physical test or PCM.
