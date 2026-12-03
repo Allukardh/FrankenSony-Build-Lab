@@ -1,6 +1,6 @@
 # Frank — canonical current state
 
-**Date:** 2026-12-03 (continuity audit only; technical evidence remains September)  
+**Date:** 2026-12-03 (new static reverse; accepted physical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
@@ -8,10 +8,10 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 internal PARTY lifecycle:** **PHYSICAL PASS / CLOSED — CLI `party_stop` is NOT a full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; IFCON FunctionCommand transaction reverse is NEXT; B2-B HOME static path resolved**  
+**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; host admission/completion proof is NEXT; B2-B HOME static path resolved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. No new physical test or binary reverse on 2026-12-03.
+> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. New static reverse on 2026-12-03; no new physical test.
 
 Documentation continuity is a project requirement (D-023): meaningful physical results, static-reverse findings, route closures/supersessions, architecture/gate changes and next-discriminant changes must be promoted to the detailed evidence, canonical state when applicable, and `docs/FRANK_CONTINUITY_LOG.md` rather than remaining only in chat.
 
@@ -383,7 +383,7 @@ Known FunctionCommand reply semantics found so far:
 3 = Syscon fail change own Function for some reason
 ```
 
-2026-12-03 static progress on verified stock 0257: IFCON receive -> PSESONY observer -> XIF event 39 client dispatch is traced. Separate playback, reply resource 0x1ba and status request resource 0x1ac are proved; client order, host initiation and effective SYSCON/VFD commit remain unresolved. Accepted 0260 comparison pending. See [reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). The remaining task is to close the normal physical/remote FUNCTION transaction end-to-end:
+2026-12-03 static progress on verified stock 0257: IFCON receive -> PSESONY observer -> XIF event 39 client dispatch is traced. Separate playback, reply resource 0x1ba and status request resource 0x1ac are proved; client state-machine order and a normal host-origin XMB application startup candidate are now identified. Host admission, full completion and effective SYSCON/VFD commit remain unresolved. See [native client transition](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md). Accepted 0260 comparison pending. See [reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). The remaining task is to close the normal physical/remote FUNCTION transaction end-to-end:
 
 ```text
 FunctionCommand generation/acquisition
