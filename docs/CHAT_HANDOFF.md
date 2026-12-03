@@ -83,3 +83,7 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-03 — receiver CI qualification
 
 PREPARED: host-only 5.6.3 qualification now triggers on scoped main pushes to its own workflow or offline tests, with explicit bash pipefail and version assertion. No device or target artifact. Inspect exact run and logs before promoting results; B2 remains open.
+
+## 2026-12-03 — Shairport host qualification execution receipt
+
+Receiver qualification run 47178488645, job 144510845839, triggered by scoped push commit 6a6635d938e1212c50ac3f880a0cef99652f02ee. GitHub reports in_progress; setup and checkout passed, dependency installation running, tests/compile pending at readback. Local exact recorded Python scripts rerun: four source-policy tests PASS; FFmpeg 7.1.5 ALAC reference PASS 264600 frames / 1058400 bytes, SHA256 ce0aef2b91ad8d5dd97daeeef5ec30f71903213cf1ad38bdc2ddde2eab911afc. Local dev pkg-config dependencies unavailable; no local Shairport build. Workflow adds path-scoped push trigger, explicit bash pipefail and 5.6.3 version check. Review run/job logs and artifacts before changing qualification status; no target build, device action or firmware change. B2 remains open. [Run](https://github.com/Allukardh/FrankenSony-Build-Lab/actions/runs/47178488645).
