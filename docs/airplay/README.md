@@ -108,7 +108,7 @@ Gate A: native FunctionStatus TV=4 / AUDIO=9                         CLOSED/PASS
   -> long-run product acceptance
 ```
 
-Before B1 lifecycle, the corrected Sony CLI hierarchy must be physically listed:
+Historical B1 CLI hierarchy was physically listed (do not repeat merely for context):
 
 ```text
 root -> app -> playback -> party
@@ -118,4 +118,4 @@ Never collapse these gates into one first physical test.
 
 ## Retrospective audit qualification (2026-12-03)
 
-The native PARTY/AudioIn ingress is statically corroborated, not a completed PCM or acoustic quality test. The native buffer has distinct physical capacity and fullness threshold, and an overflow branch that can discard old audio while reporting success. Do not infer DAC delay from the fullness flag or offered-byte counter. Native mute handling, sample byte order, clock and downstream SOUND EFFECT remain acceptance debt. See [PCM contract review](../worklog/2026-12-03-audit-party-pcm-buffer-contract.md). AUDIT HOLD remains active; this is not a test authorization.
+The native PARTY/AudioIn ingress is statically corroborated, not a completed PCM or acoustic quality test. The native buffer has distinct physical capacity and fullness threshold, and an overflow branch that can discard old audio while reporting success. Do not infer DAC delay from the fullness flag or offered-byte counter. Native mute handling, sample byte order, clock and downstream SOUND EFFECT remain acceptance debt. See [PCM contract review](../worklog/2026-12-03-audit-party-pcm-buffer-contract.md). Historical audit hold ended by D-028; this is not a physical test authorization.

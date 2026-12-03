@@ -1,4 +1,4 @@
-> **AUDIT HOLD (2026-12-03):** the operator paused engineering for retrospective review. Read [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) and [audit report](docs/worklog/2026-12-03-retrospective-baseline-and-post-0260-audit.md) first; do not resume engineering or request physical tests until released.
+> **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED (2026-12-03):** operator accepted the retrospective findings and unavailable historical evidence. Follow [corrective acceptance ledger](docs/worklog/2026-12-03-audit-closure-and-corrective-acceptance.md) and [live cursor](docs/CHAT_HANDOFF.md). Physical actions remain separately scoped; no PCM before B2 closes.
 
 # START HERE — FrankenSony (Chat / Work / Codex)
 

@@ -4,7 +4,7 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 
 > **Canonical rule:** GitHub `main` is the authoritative live state. Google Drive is archive/delivery for large binaries, firmware images, dumps and raw history.
 
-> **AUDIT HOLD — 2026-12-03:** see [consolidated audit](docs/worklog/2026-12-03-audit-consolidated-disposition-and-session-defaults.md) and [live cursor](docs/CHAT_HANDOFF.md). Engineering and physical probes remain suspended until operator release. Historical approvals are scoped.
+> **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED — 2026-12-03:** [closure and corrective acceptance ledger](docs/worklog/2026-12-03-audit-closure-and-corrective-acceptance.md). Missing historical artifacts are accepted limitations; 0260 remains unchanged. No new physical authorization.
 
 ## Start here
 
@@ -82,7 +82,7 @@ OLDER SUPERSEDED CANDIDATE / DO NOT USE
 ```text
 Gate A   -> PHYSICAL PASS / CLOSED
 Gate B1  -> PHYSICAL PASS (observable lifecycle/UI; lower cleanup unproved)
-Gate B2  -> SUSPENDED / OPEN (AUDIT HOLD)
+Gate B2  -> OPEN / ACTIVE OFFLINE
 Gate C   -> BLOCKED
 ```
 
@@ -103,7 +103,7 @@ func_sw20_input_switch 5
  -> PHYSICAL FAIL / CLOSED as a real source switch
 ```
 
-The suspended engineering dependency is described in the live cursor; this historical transaction sketch is not a universal ordering or authorization to resume:
+The active engineering dependency is described in the live cursor; this historical transaction sketch is not a universal ordering:
 
 ```text
 FunctionCommand

@@ -1,6 +1,6 @@
 # Frank roadmap
 
-> **AUDIT HOLD:** product engineering suspended. [Consolidated audit](worklog/2026-12-03-audit-consolidated-disposition-and-session-defaults.md) governs scope and outstanding evidence; [live cursor](CHAT_HANDOFF.md) governs resume.
+> **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED:** see [closure ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md) and [live cursor](CHAT_HANDOFF.md). All remaining gates retain their evidence requirements.
 
 ## Documentation continuity — permanent process
 
@@ -47,7 +47,7 @@ SHA256 0550df450764cdedb2d6f01edbccbf8e5e27e9ea3b4b34feb621851835655342
 DO NOT USE
 ```
 
-## Priority 2 — AirPlay Classic native integration — SUSPENDED / AUDIT HOLD
+## Priority 2 — AirPlay Classic native integration — ACTIVE OFFLINE
 
 Gate A is already CLOSED/PASS:
 
@@ -94,7 +94,7 @@ Important scope correction: CLI `party_stop` is **not** the product-level discon
 
 `PB_MEDIA_AUDIO_PARTY=29` is the primary AirPlay presentation architecture. Physical testing proved the real Frank shows and clears Sony PARTY UI without PCM. Native metadata/state widgets remain the preferred presentation surface; custom FrankenSony UI is fallback only.
 
-### Gate B2-A — automatic real AUDIO source activation — OPEN / SUSPENDED
+### Gate B2-A — automatic real AUDIO source activation — OPEN / ACTIVE OFFLINE
 
 Two partial routes have been physically closed:
 
@@ -113,7 +113,7 @@ Two partial routes have been physically closed:
 
 The SW20 experiment also cleared the abnormal post-laboratory HOME/`NOT.USE` ownership state, supporting the distinction between playback/UI ownership and the real SYSCON function.
 
-#### Historical transition sketch — suspended; live cursor governs next work
+#### Historical transition sketch — live cursor governs next work
 
 Do not issue another source-switch probe yet. Reverse the normal Sony FUNCTION transaction end-to-end:
 

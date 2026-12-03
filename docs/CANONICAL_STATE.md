@@ -1,6 +1,6 @@
 # Frank — canonical current state
 
-> **AUDIT HOLD:** operator requested retrospective quality review on 2026-12-03. See [single live cursor](CHAT_HANDOFF.md) and [audit report](worklog/2026-12-03-retrospective-baseline-and-post-0260-audit.md). Do not resume implementation, reverse or physical tests until operator release. Historical accepted status is retained within its evidence scope.
+> **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED:** Operator explicitly closed retrospective audit on 2026-12-03, accepted missing historical packages as non-blocking and released offline engineering for due corrections followed by continuation. Preserve corrected 0260; no reflash. Earlier audit records are historical, not active holds. Remaining acceptance obligations are prospective gates, not a reopened retrospective audit. See [closure and corrective acceptance ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md).
 
 **Date:** 2026-12-03 (new static reverse; accepted physical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
@@ -10,7 +10,7 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 observable PARTY lifecycle/UI:** **PHYSICAL PASS (scoped) — lower-resource release unproved; CLI stop is NOT full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **OPEN / SUSPENDED — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; active-player discriminator proved; host origin/completion proof is NEXT; B2-B HOME static request path identified, completion unproved**  
+**Gate B2:** **OPEN / ACTIVE OFFLINE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; active-player discriminator proved; host origin/completion proof is NEXT; B2-B HOME static request path identified, completion unproved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
 > **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. New static reverse on 2026-12-03; no new physical test.
@@ -267,7 +267,7 @@ pvol -> Sony master volume/mute policy
 
 Shairport cover art (`PICT`) exists, but no native PARTY artwork sink is yet proved. Artwork remains optional/deferred.
 
-## 7. Gate B2 — OPEN / SUSPENDED, zero PCM
+## 7. Gate B2 — OPEN / ACTIVE OFFLINE, zero PCM
 
 B2 validates product source-control independently from audio data.
 
@@ -534,3 +534,7 @@ M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates
 ## 2026-12-03 — remaining provenance and package verification (hold remains)
 
 [Remaining provenance and envelope verification](worklog/2026-12-03-audit-remaining-provenance-and-envelope-verification.md): locally rehashed five available ZIPs, CRC all members PASS; accepted 0260 four member identities verified, six Sony BIN/ID pairs across stock/failed/accepted passed version/size/raw XOR. Archive 09 all 37 manifest entries verified. Drive transfer records are rejected 0258 r2, not accepted r3. Legacy Drive 0259/0260 names explicitly ruled out by different sizes and provider checksums. GitHub Actions artifacts API total 0 and releases empty; title searches did not recover accepted intermediate packages or TEST6.1/raw audio captures. Permanent Drive backup of exact accepted ZIP still not confirmed; available connector upload requires a connector file reference, not local attachment path. Missing evidence remains explicitly open, no manufactured replacement. Main engineering chain review retained, no reason to reflash; no device action. AUDIT HOLD continues pending operator release.
+
+## 2026-12-03 — retrospective audit closed by operator (D-028)
+
+Operator explicitly closed retrospective audit on 2026-12-03, accepted missing historical packages as non-blocking and released offline engineering for due corrections followed by continuation. Preserve corrected 0260; no reflash. Earlier audit records are historical, not active holds. Remaining acceptance obligations are prospective gates, not a reopened retrospective audit. See [closure and corrective acceptance ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md).
