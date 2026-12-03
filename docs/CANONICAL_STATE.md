@@ -8,7 +8,7 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 internal PARTY lifecycle:** **PHYSICAL PASS / CLOSED — CLI `party_stop` is NOT a full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; host admission/completion proof is NEXT; B2-B HOME static path resolved**  
+**Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native FunctionService client and XMB application startup path traced; active-player discriminator proved; host origin/completion proof is NEXT; B2-B HOME static path resolved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
 > **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. New static reverse on 2026-12-03; no new physical test.
@@ -484,3 +484,7 @@ M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates
 ## 2026-12-03 — accepted 0260 native transition ordering
 
 [Accepted 0260 application transition queue](worklog/2026-12-03-gateB2-accepted-0260-app-transition-queue.md): verified descriptor entry 14 = PseudoInputPlayer, selector 253, normal startup parameter construction, asynchronous queue/timer and permission path. ExecuteFunctionChangeRequest is invoked only on the startup branch with engage result zero, before application inactivation/initialization; completion is a separate application-state notification, not hardware acknowledgment. Remaining: supported origin/context for AirPlay, already-active app branch, exact failure/rollback and hardware completion. No physical test or PCM.
+
+## 2026-12-03 — active input-player discriminator
+
+[Active input-player discriminator](worklog/2026-12-03-gateB2-active-player-discriminator.md): accepted 0260 static analysis confirms that generic application startup is not a universal input switch. Same current/target app can bypass inactivation and forced exit; initialized/active states bypass fresh GUI initialization, and active state bypasses activation. FunctionService has a distinct already-active input-player branch with status request and playback input change, plus HOME/failure handling. PseudoInputPlayer requests termination on startup playback failure. Application completion alone is not hardware/source completion. Host origin, safe event-loop integration and full rollback/physical confirmation remain open. Zero PCM; no new physical test.

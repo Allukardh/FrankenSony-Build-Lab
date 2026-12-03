@@ -1,0 +1,15 @@
+# Accepted 0260 — active input-player discriminator
+
+Date 2026-12-03. Read-only ARM disassembly of accepted libX2.so, FunctionService.rel and PseudoInputPlayer.rel. Rehashed all three against recovery ledger. No executable edits, build, CI, physical action or PCM.
+
+## New findings
+
+- The native debug state-name table confirms state 3 Ready, 4 Initing GUI, 5 Activating, 6 Active, 7 Inactivating, 8 Inactive, 9 Exiting GUI. These are application lifecycle states, not FunctionStatus.
+- CAppTransitionController::InactivateApplication and ExitForceTerminatedApplications each compare previous and target application identifiers and bypass their normal exit work when equal. InitApplication queries actual app state: states 4 through 8 skip a fresh GUI initialization, while other branches invoke lifecycle orders. ActivateApplication explicitly bypasses activation for state 6 and advances to NotifyComplete. Thus completion of generic startup does not imply playback was freshly initialized. This is a conditional path, not a claim that every XMB startup leaves the same application active.
+- CPseudoInputPlayerApp::OnActivate and OnInactivate are return-only functions. OnInitGui calls SetStartPlayback. The zero-result failure branch calls the imported XAppBase::RequestTerminateApp for its own application entry; PLT relocation confirms the import, not a guessed name. It then calls the base OnInitGui. No explicit hardware rollback proof here.
+- FunctionServiceRel::ReqStartDefaultApp explicitly branches on application state Active and input-player entry 14, returning the special already-active result 4 instead of issuing a startup request. FunctionServiceSM::UpdateMainState handles that result by updating cached status and requesting syscon status with factor, then ReqSwitchInputFunc. On success the native transaction proceeds to its success state; on failure it requests HOME and enters the failure state. The status request precedes the playback change, so no claim of atomic commit or restoration of previous hardware status.
+- The ASM startup wrapper checks target registration/control under SystemManager or ASC, and reports distinct request outcomes. SystemManager forwarding also depends on native state; the shutdown flag is independently confirmed by ShutDownState and ShutdownHandler. This is not a general-purpose unconditional startup API. No artificial ownership identity proposed.
+
+## Consequence
+
+Ordinary XMB startup remains useful evidence for host-origin requests, but alone is insufficient as a universal AirPlay switch, especially TV to AUDIO within the same input-player instance. Prioritize the native FunctionService transaction and legitimate software-origin admission/event-loop context, not duplicate low-level writes or synthetic completion events. Distinguish startup, already-active input player, already AUDIO, and denial/failure. The observed HOME fallback does not prove hardware rollback. B2 physical criteria unchanged; C blocked. No new gate acceptance or production seam selected.
