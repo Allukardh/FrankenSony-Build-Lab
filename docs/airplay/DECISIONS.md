@@ -467,3 +467,7 @@ Preserve Shairport 5.6.3 defaults: `allow_session_interruption=no`, `session_tim
 ### D-026 qualification checkpoint — host PASS (2026-12-03)
 
 Pinned 5.6.3 Classic host build, reference tests and version identity passed. This is not an accepted target receiver. Next isolate ARMv6 FFmpeg dependency build and file-only emulated decoder test; no automatic adoption of host OpenSSL, deprecated components or old patches. See [evidence](../worklog/2026-12-03-shairport-host-pass-armv6-decoder-qualification.md). D-028 release remains in effect.
+
+### D-026 qualification checkpoint — ARMv6 decoder PASS (2026-12-03)
+
+File-only FFmpeg ALAC decoding and unity conversion passed under ARM1136 QEMU; no target receiver acceptance. Compiler default Linux 5.10 target versus Frank 2.6.35 is a separate unresolved compatibility requirement. Do not deploy the diagnostic. See [evidence](../worklog/2026-12-03-ffmpeg-armv6-emulated-decode-pass.md).
