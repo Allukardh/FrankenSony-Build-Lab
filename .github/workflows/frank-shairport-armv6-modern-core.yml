@@ -44,6 +44,16 @@ jobs:
               cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"
             fi
           done
+      - name: Preserve CMake archive diagnostics
+        if: always()
+        run: |
+          if test -d /tmp/frank-tls-build; then
+            cd /tmp/frank-tls-build
+            find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz"
+            if test -f tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/link.txt; then
+              cat tf-psa-crypto/core/CMakeFiles/tfpsacrypto.dir/link.txt
+            fi
+          fi
       - name: Preserve evidence only
         if: always()
         uses: actions/upload-artifact@v4

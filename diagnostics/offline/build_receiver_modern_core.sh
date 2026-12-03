@@ -62,8 +62,21 @@ PY
     /tmp/frank-tls-venv/bin/pip install -r scripts/basic.requirements.txt
     export PATH="/tmp/frank-tls-venv/bin:$PATH"
     python3 framework/scripts/make_generated_files.py
-    cmake -S . -B /tmp/frank-tls-build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_AR="$AR" -DCMAKE_RANLIB="$RANLIB" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON -DUSE_SHARED_MBEDTLS_LIBRARY=OFF
-    cmake --build /tmp/frank-tls-build -j2
+    # CMake FILEPATH cache entries must name actual executable paths.
+    AR_ABS="$(command -v "$AR")"
+    RANLIB_ABS="$(command -v "$RANLIB")"
+    test -x "$AR_ABS"
+    test -x "$RANLIB_ABS"
+    printf '%s\n' "$AR_ABS" "$RANLIB_ABS" | tee "$OUT/cmake-archive-tools.txt"
+    printf 'int frank_archive_probe(void) { return 0; }\n' > /tmp/frank-archive-probe.c
+    "$CC" -c /tmp/frank-archive-probe.c -o /tmp/frank-archive-probe.o
+    "$AR_ABS" cr /tmp/frank-archive-probe.a /tmp/frank-archive-probe.o
+    "$RANLIB_ABS" /tmp/frank-archive-probe.a
+    "$AR_ABS" t /tmp/frank-archive-probe.a | tee "$OUT/archive-probe.txt"
+    grep -Fx frank-archive-probe.o "$OUT/archive-probe.txt"
+    cmake -S . -B /tmp/frank-tls-build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_AR:FILEPATH="$AR_ABS" -DCMAKE_RANLIB:FILEPATH="$RANLIB_ABS" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DUSE_STATIC_MBEDTLS_LIBRARY=ON -DUSE_SHARED_MBEDTLS_LIBRARY=OFF
+    grep -E '^CMAKE_(AR|RANLIB):FILEPATH=' /tmp/frank-tls-build/CMakeCache.txt | tee "$OUT/cmake-archive-cache.txt"
+    cmake --build /tmp/frank-tls-build -j2 --verbose
     cmake --install /tmp/frank-tls-build
     test -f "$PREFIX/lib/libtfpsacrypto.a"
     strings "$PREFIX/lib/libtfpsacrypto.a" >"$OUT/tfpsacrypto-strings.txt"
