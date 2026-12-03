@@ -1,0 +1,14 @@
+# Audit — Shairport 5.6.3 and Sony master volume
+
+2026-12-03. Operator reaffirmed native Sony master volume and standard behavior, and requested current upstream release review. Historical baseline remains 5.5.1 TEST5; engineering AUDIT HOLD unchanged.
+
+## Verified sources
+Official GitHub latest-release API returned tag 5.6.3, published 2026-11-10T10:53:37Z, prerelease false. Release pages: https://github.com/mikebrady/shairport-sync/releases/tag/5.6.3 ; https://github.com/mikebrady/shairport-sync/releases/tag/5.6.2 ; https://github.com/mikebrady/shairport-sync/releases/tag/5.6.1 ; https://github.com/mikebrady/shairport-sync/releases/tag/5.6 . Read tagged 5.6.3 audio.h, audio_stdout.c, configure.ac and scripts/shairport-sync.conf through GitHub. No build or execution.
+
+5.6 changes default ALAC decoder to FFmpeg, deprecates legacy decoders, includes security updates and AirPlay 2 remote control (future scope). 5.6.1 introduces optional bitrate/packet loss/retry metadata, fixes network-interface setup. 5.6.2 improves DACP input validation and fixes long buffered-session timestamp overflow (do not assume applies to original Classic failure). 5.6.3 adds Classic DACP VolumeUp/VolumeDown support, corrects skipped initial-frame timing, stale connection metadata and stale D-Bus/MPRIS volume updates; updates deprecated tiny mDNS multicast TTL and reorganizes mDNS files. None of these demonstrates historical audio root cause or native Sony integration.
+
+## Compatibility and acceptance
+Tagged configure.ac enables FFmpeg by default and declares library requirements; historical ARMv6 soft-float static build used no FFmpeg dependency setup and relied on existing decoder and mbedTLS, stdout and TinySVCMDNS patches. Need separate pinned candidate, dependency/ABI/storage/CPU checks, review patch applicability and security/deprecation alternatives, preserve old build and artifacts. Do not assume compilation or operation on Linux 2.6.35. Tagged audio.h exposes volume/mute/delay/flush/stats callbacks; audio_stdout.c still leaves them unimplemented. Upgrade cannot substitute for native backend. Compare deterministic decoded signal, timing/session controls, packet telemetry and bounded cleanup before selecting candidate. Do not conflate AirPlay 2/NQPTP requirements with Classic.
+
+## Volume
+D-016 and D-025 already require native master/mute and avoid dual gain or fixed reset. Operator reaffirmation now D-026. Single native gain authority, preserve actual master at entry/exit, use native control behavior with user input authoritative; map sender volume/mute where supported and validate feedback, startup reconciliation, no jumps or loops. Upstream ignore_volume_control setting alone is not a native master mapping and can cause unexpectedly loud playback if used without safe control. No production mapping or behavior proven. No runtime changes; no physical request. Audit next remains PCM contract and downstream signal integrity.
