@@ -1,3 +1,5 @@
+> **AUDIT HOLD (2026-12-03):** the operator paused engineering for retrospective review. Read [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) and [audit report](docs/worklog/2026-12-03-retrospective-baseline-and-post-0260-audit.md) first; do not resume engineering or request physical tests until released.
+
 # START HERE — FrankenSony (Chat / Work / Codex)
 
 Canonical repository: Allukardh/FrankenSony-Build-Lab, main. The only live next-action cursor is [docs/CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md). Read this file, the cursor, [AGENTS.md](AGENTS.md), [working agreement](docs/WORKING_AGREEMENT.md), [continuity standard](docs/PROJECT_CONTINUITY_STANDARD.md), and [canonical state](docs/CANONICAL_STATE.md). Read relevant decisions, actual code and evidence for the active dependency. The permanent [continuity log](docs/FRANK_CONTINUITY_LOG.md) is causal history, not a competing cursor or mandatory full reread every round.

@@ -1,5 +1,7 @@
 # Frank — canonical current state
 
+> **AUDIT HOLD:** operator requested retrospective quality review on 2026-12-03. See [single live cursor](CHAT_HANDOFF.md) and [audit report](worklog/2026-12-03-retrospective-baseline-and-post-0260-audit.md). Do not resume implementation, reverse or physical tests until operator release. Historical accepted status is retained within its evidence scope.
+
 **Date:** 2026-12-03 (new static reverse; accepted physical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
@@ -488,3 +490,7 @@ M16.R.0261 -> reserved for AirPlay integration after source/audio/behavior gates
 ## 2026-12-03 — active input-player discriminator
 
 [Active input-player discriminator](worklog/2026-12-03-gateB2-active-player-discriminator.md): accepted 0260 static analysis confirms that generic application startup is not a universal input switch. Same current/target app can bypass inactivation and forced exit; initialized/active states bypass fresh GUI initialization, and active state bypasses activation. FunctionService has a distinct already-active input-player branch with status request and playback input change, plus HOME/failure handling. PseudoInputPlayer requests termination on startup playback failure. Application completion alone is not hardware/source completion. Host origin, safe event-loop integration and full rollback/physical confirmation remain open. Zero PCM; no new physical test.
+
+## 2026-12-03 — retrospective audit
+
+[Retrospective audit — first evidence-backed report](worklog/2026-12-03-retrospective-baseline-and-post-0260-audit.md): engineering AUDIT HOLD remains active at pre-audit 099f25e63230266be91c89046a733cf64bb3037e. Recovered exact archived Sony 0257; compared complete decoded partition payloads and rootfs content/metadata with exact accepted 0260. Only documented kernel/rootfs changes found; 151 executable byte differences all within documented footprints. Four X2 modules and 28 selected native function bodies unchanged. Historical physical acceptance retained within scope, not general stability certification. 0260 audit ACL matrix is a model self-check, not independent execution of both machine-code paths. 0258/0259 package bytes and exhaustive raw historical/tool review still pending; no new device actions or gate promotion.
