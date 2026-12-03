@@ -16,3 +16,6 @@ Existing evidence (not new disassembly): HOST_CONTEXT_BRIDGE reports stock gette
 6. Produce minimal reproducible xref/call/branch ledger with hashes, exact addresses and uncertainty. Only then design one zero-PCM discriminant with rollback. No new firmware, source-switch command, direct SYSCON forcing, or PCM now.
 
 Gate order retained. Independent future offline work (session policy model and adapter contract) may proceed only where it does not guess unresolved source/PCM ABI or duplicate Sony ownership. Prioritize exact binary evidence over speculative scaffolding.
+
+## Subsequent result (same day)
+Initial missing-ELF blocker superseded: stock recovered and verified. See [IFCON/XIF reverse ledger](2026-12-03-gateB2-ifcon-xif-dispatch.md). Audit scope remains as stated; accepted 0260 binary comparison still pending.

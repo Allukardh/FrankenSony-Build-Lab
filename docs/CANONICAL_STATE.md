@@ -383,7 +383,7 @@ Known FunctionCommand reply semantics found so far:
 3 = Syscon fail change own Function for some reason
 ```
 
-The exact next task is to reverse the normal physical/remote FUNCTION transaction end-to-end:
+2026-12-03 static progress on verified stock 0257: IFCON receive -> PSESONY observer -> XIF event 39 client dispatch is traced. Separate playback, reply resource 0x1ba and status request resource 0x1ac are proved; client order, host initiation and effective SYSCON/VFD commit remain unresolved. Accepted 0260 comparison pending. See [reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md). The remaining task is to close the normal physical/remote FUNCTION transaction end-to-end:
 
 ```text
 FunctionCommand generation/acquisition

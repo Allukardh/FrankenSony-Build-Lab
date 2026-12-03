@@ -1079,3 +1079,13 @@ If a field does not apply, omit it rather than inventing content.
 **NEXT DISCRIMINANT:** exact binary access and verified IFCON transaction reverse; not a physical experiment.
 
 **EVIDENCE:** [resume audit](worklog/2026-12-03-resume-audit-ifcon.md); [live cursor](CHAT_HANDOFF.md).
+
+## 2026-12-03 — B2-A static reverse advances to XIF client boundary
+
+**STATIC:** Stock 0257 bdpprog recovered, exact SHA256 verified. IFCON command event 77 dispatches command+factor through PSESONY observer to XIF client event 39. Playback refresh, command reply (RM 0x1ba) and status request (RM 0x1ac) are distinct. No new physical result.
+
+**INTERPRETATION:** Split stages support the prior failures; normal orchestration is unresolved at client boundary, not evidence for a direct setter or sole IFCON initiation.
+
+**NEXT:** Resolve XIF client consumer, mapping, order, initiator and acknowledgement/VFD. Compare accepted 0260 binary. Keep zero PCM, no source-switch test.
+
+**EVIDENCE:** [IFCON/XIF reverse ledger](worklog/2026-12-03-gateB2-ifcon-xif-dispatch.md); current CHAT_HANDOFF.
