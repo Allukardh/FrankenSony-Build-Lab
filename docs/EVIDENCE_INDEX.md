@@ -351,3 +351,7 @@ M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
 ## Reversa Frank 09 raw evidence reconciliation
 
 [Archive review and original capture verification](worklog/2026-12-03-reversa-frank-09-reconciliation.md), including stock callback-table anchors, exact source provenance and scope distinctions. No physical gate changes.
+
+## 2026-12-03 — native client transition
+
+[Native FunctionService and XMB transition](worklog/2026-12-03-gateB2-native-functionservice-state-machine.md): client consumer and state machine traced. Ordinary XMB application startup is the new host-origin candidate. The source transition controller produces a function-change message consumed by FunctionService; the player separately enters native playback. App descriptor, queue, ownership context, completion and rollback remain unproved. No new physical test, PCM or build. Accepted corrected 0260 identity comparison pending.
