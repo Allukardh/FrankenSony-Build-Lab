@@ -31,60 +31,7 @@ jobs:
           qemu-arm -cpu help > out/qemu-cpus.txt 2>&1 || qemu_help_rc=$?
           cat out/qemu-cpus.txt
           test "$qemu_help_rc" -eq 0 || test "$qemu_help_rc" -eq 1
-          grep -Eq '^[[:space:]]*arm1136[[:space:]]*
-      - uses: mlugg/setup-zig@v2
-        with:
-          version: 0.16.0
-      - name: Compile minimal pinned FFmpeg libraries for ARMv6 soft-float
-        run: |
-          set -euxo pipefail
-          zig version | tee out/zig-version.txt
-          cat >/tmp/frank-ffmpeg-cc <<'EOF'
-          #!/bin/sh
-          exec zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
-          EOF
-          chmod +x /tmp/frank-ffmpeg-cc
-          git init /tmp/ffmpeg-src
-          cd /tmp/ffmpeg-src
-          git remote add origin https://github.com/FFmpeg/FFmpeg.git
-          git fetch --depth 1 origin refs/tags/n7.1.5:refs/tags/n7.1.5
-          git checkout --detach refs/tags/n7.1.5
-          test "$(git rev-parse HEAD)" = "$FFMPEG_COMMIT"
-          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/ffmpeg-source-commit.txt"
-          ./configure --prefix="$PREFIX" --target-os=linux --arch=arm --cpu=arm1136jf-s --enable-cross-compile --cc=/tmp/frank-ffmpeg-cc --ar=llvm-ar --ranlib=llvm-ranlib --extra-ldflags=-static --enable-static --disable-shared --disable-asm --disable-autodetect --disable-programs --disable-doc --disable-network --disable-avdevice --disable-avfilter --disable-swscale --disable-postproc --disable-everything --enable-avcodec --enable-avformat --enable-avutil --enable-swresample --enable-decoder=alac,pcm_s16be --enable-demuxer=mov --enable-protocol=file 2>&1 | tee "$GITHUB_WORKSPACE/out/ffmpeg-configure.txt"
-          cp config.h config_components.h "$GITHUB_WORKSPACE/out/"
-          make -j2 2>&1 | tee "$GITHUB_WORKSPACE/out/ffmpeg-build.txt"
-          make install
-      - name: Link static diagnostic and verify architecture
-        run: |
-          set -euxo pipefail
-          export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
-          unset PKG_CONFIG_PATH
-          /tmp/frank-ffmpeg-cc -O2 -Wall -Wextra -static diagnostics/offline/alac_probe.c $(pkg-config --static --cflags --libs libavformat libavcodec libswresample libavutil) -o /tmp/alac_probe
-          llvm-readelf -h -A -l -d /tmp/alac_probe | tee out/arm-elf.txt
-          grep -Eq 'Class:[[:space:]]+ELF32' out/arm-elf.txt
-          grep -Eq 'Machine:[[:space:]]+ARM' out/arm-elf.txt
-          if grep -Eq 'INTERP|\(NEEDED\)' out/arm-elf.txt; then exit 1; fi
-          sha256sum /tmp/alac_probe | tee out/arm-probe.sha256
-      - name: Decode deterministic reference under ARM1136 emulation
-        run: |
-          set -euxo pipefail
-          PYTHONPATH=diagnostics/offline python3 -c 'from pcm_reference import reference; from pathlib import Path; Path("/tmp/reference.pcm").write_bytes(reference())'
-          ffmpeg -nostdin -hide_banner -loglevel error -y -f s16le -ar 44100 -ac 2 -i /tmp/reference.pcm -c:a alac /tmp/reference.m4a
-          timeout 120 qemu-arm -cpu arm1136 /tmp/alac_probe /tmp/reference.m4a /tmp/decoded.pcm | tee out/arm-decode.txt
-          cmp /tmp/reference.pcm /tmp/decoded.pcm
-          test "$(wc -c </tmp/decoded.pcm)" = 1058400
-          sha256sum /tmp/reference.pcm /tmp/decoded.pcm | tee out/pcm-sha256.txt
-          grep -F 'ce0aef2b91ad8d5dd97daeeef5ec30f71903213cf1ad38bdc2ddde2eab911afc' out/pcm-sha256.txt
-      - name: Preserve evidence only
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ffmpeg-armv6-qualification-evidence
-          path: out/
-          if-no-files-found: warn
-          retention-days: 14
- out/qemu-cpus.txt
+          grep -Eq '^[[:space:]]*arm1136[[:space:]]*$' out/qemu-cpus.txt
           qemu-arm --version | tee out/qemu-version.txt
       - uses: mlugg/setup-zig@v2
         with:
