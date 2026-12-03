@@ -79,3 +79,7 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-03 — B2 readiness and receiver qualification preparation
 
 [B2 readiness and host qualification](worklog/2026-12-03-b2-readiness-and-563-host-qualification.md): local hashes of four native X2 modules match accepted extraction. Main-app-ready initializes function service before enabling update; native standby flag is separate and checked in main state idle path. No new source origin or physical discriminant. Persisted tested deterministic ALAC reference script; local host FFmpeg roundtrip 264600 frames/1058400 bytes identical, five deliberate corruption/length/channel/order mutations rejected. Added manual-only isolated 5.6.3 host qualification workflow, pinned upstream; not executed, no target build. Local development libraries missing and GitHub DNS fails. Do not promote host reference to Shairport PCM/ARM validation. No firmware/device action. Next B2 native-origin dependency unchanged; receiver host build separately pending.
+
+## 2026-12-03 — receiver CI qualification
+
+PREPARED: host-only 5.6.3 qualification now triggers on scoped main pushes to its own workflow or offline tests, with explicit bash pipefail and version assertion. No device or target artifact. Inspect exact run and logs before promoting results; B2 remains open.
