@@ -2,16 +2,7 @@
 
 ## Documentation continuity — permanent process
 
-Before resuming engineering in a new chat/session, read:
-
-```text
-README.md
-docs/CANONICAL_STATE.md
-docs/FRANK_CONTINUITY_LOG.md
-current chat handoff
-```
-
-`docs/FRANK_CONTINUITY_LOG.md` is the single permanent incremental history of the project. It must be updated whenever a meaningful physical result, static-reverse finding, route closure/supersession, architecture decision, gate state or next discriminant changes. It complements — never replaces — canonical state, decisions, worklogs and handoffs.
+Resume via [START_HERE.md](../START_HERE.md) and the single [CHAT_HANDOFF.md](CHAT_HANDOFF.md). FRANK_CONTINUITY_LOG remains permanent causal history. This roadmap records milestones, not an alternate live cursor.
 
 ## Priority 0 — M16.R.0259 reset-proof baseline — CLOSED / PHYSICAL PASS
 
@@ -176,7 +167,7 @@ docs/FRANK_CONTINUITY_LOG.md
 Current exact checkpoint:
 
 ```text
-docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+docs/CHAT_HANDOFF.md
 ```
 
 ### Gate B2-B — native HOME/product teardown — STATIC RESOLVED / PHYSICAL PENDING

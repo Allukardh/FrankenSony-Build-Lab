@@ -48,7 +48,7 @@ Frank session ID ba450eaf-bb63-4878-b41b-eec736737d98
 
 ## Continuity policy
 
-1. `docs/CANONICAL_STATE.md` records the exact restart point.
+1. `docs/CHAT_HANDOFF.md` records the exact restart point; `docs/CANONICAL_STATE.md` records accepted truth.
 2. `docs/worklog/` records meaningful checkpoints and physical gates.
 3. Reverse/build evidence lives beside the relevant code/probe.
 4. Full chat exports are secondary sources for nuance/forensics only.

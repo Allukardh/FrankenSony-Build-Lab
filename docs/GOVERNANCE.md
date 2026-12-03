@@ -10,7 +10,7 @@ This file defines how evidence becomes project truth.
 4. Google Drive is an artifact transport/archive channel, not a second source of truth.
 5. Old chats, archived MDs, Cherry/DeepSeek transcripts and SQLite are historical evidence only. They can be mined for clues, commands or artifacts, but nothing is promoted without review.
 
-A new session should not require the user to bring chats 03/04/05 again. Read `README.md`, `docs/CANONICAL_STATE.md`, then the linked evidence needed by the active gate.
+A new session follows [START_HERE](../START_HERE.md), [CHAT_HANDOFF](CHAT_HANDOFF.md) and the [continuity standard](PROJECT_CONTINUITY_STANDARD.md). No chat export required.
 
 ## Evidence classes
 
@@ -73,7 +73,7 @@ A technical gate is not complete until the repository records:
 - classification (PASS / FAIL / OPEN / SUPERSEDED);
 - the resulting next gate.
 
-`docs/CANONICAL_STATE.md` should always contain the exact restart point. Detailed reverse belongs beside the relevant code/probe (for example `diagnostics/xif-party-probe/REVERSE_NOTES.md`) and is linked from the canonical state rather than duplicated everywhere.
+`docs/CANONICAL_STATE.md` records accepted current truth; `docs/CHAT_HANDOFF.md` alone records the live restart point. Detailed reverse belongs beside the relevant code/probe (for example `diagnostics/xif-party-probe/REVERSE_NOTES.md`) and is linked from the canonical state rather than duplicated everywhere.
 
 ## Google Drive policy
 
@@ -88,4 +88,8 @@ Do not maintain a competing canonical changelog on Drive. Once evidence is revie
 
 ## Legacy firmware policy
 
-The currently installed custom M16.R.0260 is a **starting condition**, not a trusted reference implementation. Historical 0258/0259/0260 work created under the previous DeepSeek/Cherry workflow will be audited and, where useful, reimplemented under the current methodology. Until then it is explicitly `LEGACY-UNAUDITED` except for facts independently revalidated during current work.
+Historical custom firmware from the prior workflow was a starting condition, not a trusted reference implementation. The independently rebuilt corrected M16.R.0260 is now physically accepted by its exact hash in CANONICAL_STATE; do not conflate it with historical same-version artifacts. Historical 0258/0259/0260 work created under the previous DeepSeek/Cherry workflow will be audited and, where useful, reimplemented under the current methodology. Until then it is explicitly `LEGACY-UNAUDITED` except for facts independently revalidated during current work.
+
+## 2026-12-03 clarification
+
+Standing offline autonomy is reaffirmed; all physical actions are operator-executed and separately scoped. Prior wording on read-only inspection/nonpersistent probes does not override D-010, D-022 or the active zero-PCM restrictions. See WORKING_AGREEMENT and D-024.

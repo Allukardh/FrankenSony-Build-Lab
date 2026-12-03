@@ -1,6 +1,6 @@
 # Frank — canonical current state
 
-**Date:** 2026-09-15  
+**Date:** 2026-12-03 (continuity audit only; technical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
@@ -11,7 +11,7 @@
 **Gate B2:** **ACTIVE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; IFCON FunctionCommand transaction reverse is NEXT; B2-B HOME static path resolved**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> **Exact new-chat restart:** read `README.md`, then this file, then `docs/FRANK_CONTINUITY_LOG.md`, then `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`. The continuity log is the permanent incremental engineering history; the handoff is the exact current stop point. Do not reconstruct state from old chats first. Do not reopen the 0260 CLI/OMNI workstream, Gate A, B1 internal PARTY lifecycle, Auto-Standby architecture, `func_switch 9`, or `func_sw20_input_switch 5` as an actual source-switch route without contradictory physical evidence.
+> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. No new physical test or binary reverse on 2026-12-03.
 
 Documentation continuity is a project requirement (D-023): meaningful physical results, static-reverse findings, route closures/supersessions, architecture/gate changes and next-discriminant changes must be promoted to the detailed evidence, canonical state when applicable, and `docs/FRANK_CONTINUITY_LOG.md` rather than remaining only in chat.
 
@@ -413,7 +413,7 @@ and must leave HOME/FUNCTION controls normal with no `NOT.USE` limbo.
 Primary current checkpoint:
 
 ```text
-docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+docs/CHAT_HANDOFF.md
 ```
 
 Supporting records:

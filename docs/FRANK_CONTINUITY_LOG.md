@@ -1066,3 +1066,16 @@ If a field does not apply, omit it rather than inventing content.
 ---
 
 **Current end-of-log checkpoint:** Gate B2-A IFCON FunctionCommand transaction reverse. No further physical source-switch probe until a new discriminant is statically derived.
+
+
+## 2026-12-03 — continuity modernization / B2 resume audit
+
+**OBSERVED (repository):** main 0ddaed905762f8c1f6f84d50a2bd4f6e7c5f483e, complete 108-blob inventory; compared 0260 physical and misleading 0261 corrective branch trees, differences documentary only. Drive search did not expose exact ELF/ZIP. No physical test or new disassembly.
+
+**INTERPRETATION:** September gate ordering and accepted baseline remain coherent; no evidence for restarting or promoting an older branch. Full source/binary audit incomplete.
+
+**DECISION:** D-024 portable Nexus-style continuity, standing offline autonomy, single live cursor. Historical checkpoint preserved, no gate changes. START_HERE + CHAT_HANDOFF replace old startup navigation, history stays incremental under D-023.
+
+**NEXT DISCRIMINANT:** exact binary access and verified IFCON transaction reverse; not a physical experiment.
+
+**EVIDENCE:** [resume audit](worklog/2026-12-03-resume-audit-ifcon.md); [live cursor](CHAT_HANDOFF.md).

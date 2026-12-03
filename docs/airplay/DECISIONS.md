@@ -428,3 +428,10 @@ README.md
 ```
 
 The continuity log is **one file for the lifetime of the project**, updated incrementally; do not create per-chat continuity copies.
+
+
+## D-024 — portable continuity and standing offline autonomy
+
+**Status:** ACCEPTED PROCESS REQUIREMENT (operator request 2026-12-03).
+
+Adopt [START_HERE](../../START_HERE.md), [working agreement](../WORKING_AGREEMENT.md), [continuity standard](../PROJECT_CONTINUITY_STANDARD.md) and one replaceable [live cursor](../CHAT_HANDOFF.md). D-023 historical evidence preservation remains binding; its old mandatory full-history reading order is superseded by selective relevant evidence after cursor reconciliation. PREPARED/IN PROGRESS/STABLE exact reachable checkpoints; no dependence on chat exports; meaningful decisions recorded promptly. Broad offline autonomy, generalization not accumulation, no new physical authorization and no changed product gates. Historical handoffs remain immutable references, not alternate live instructions.

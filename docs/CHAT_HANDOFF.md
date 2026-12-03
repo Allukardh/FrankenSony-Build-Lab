@@ -1,0 +1,17 @@
+# Frank — single live resume cursor
+
+Updated 2026-12-03. **PREPARED / Gate B2-A static reverse; binary access unresolved. Zero PCM in B1/B2.** Historical exact September checkpoint: [immutable handoff](https://github.com/Allukardh/FrankenSony-Build-Lab/blob/0ddaed905762f8c1f6f84d50a2bd4f6e7c5f483e/docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md).
+
+## Resume receipt
+- Verified main before this documentation batch: 0ddaed905762f8c1f6f84d50a2bd4f6e7c5f483e, tree 199224b00bcff490b8a7d9f7388f5146ec00f4a0, 108 blobs, complete recursive inventory. Existing branch frank/0260-physical-pass 54a176d58aaae9620d4168978e920fb995a81617 and misleadingly named frank/0261-corrective-offline-pass 8ab1e7dfd1bcc5b7f1e09d8b49fdcfdee8ee204d have no non-documentary tree differences from main. The latter is historical corrected-0260 documentation, NOT AirPlay 0261. Do not promote it.
+- Read README, CANONICAL_STATE, continuity log (retrieved; visible output truncated in initial batch), September handoff, ROADMAP, EVIDENCE_INDEX, DECISIONS, GOVERNANCE, ARCHIVE_INDEX, HOST_CONTEXT_BRIDGE, B2 native preflight and 0260 build README. Tree inventory is not a semantic audit of every file. No Reversa Frank 09 export opened. Merlin START_HERE, AGENTS, continuity standard, working agreement (partial display), and current handoff consulted as method reference.
+- Latest returned historical CI: Gate A v5 run 34792708663, success, exact head cde50725a3adc1b43967e7e9be31696adb55e577; unrelated to B2 acceptance. No new CI/build/test/physical result.
+- Accepted corrected 0260 ZIP SHA256 a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb; bdpprog 2ce4ba87313c54cb0576837b713b75d96015bcadfa5aeeea552bcdbc4c4e5186, 25946932 bytes. Stock reverse reference 4e6f37bf724fb39a55e7a0c8e642b479f5d899ba871cca2d1505c0a2d571a1b8, same size. Hashes from accepted records, bytes not retrieved/rehashed this session.
+- D-007/008/010/013/014/016/019/020/021/022/023 govern. A and B1 closed; SW20 and target-only failed as standalone switches; CLI party_stop is not HOME; B2-B native HOME statically resolved, physical pending; Gate C blocked. No resurrection of CLI/OMNI/Auto Standby/standalone XIF without evidence. Actual current physical source unknown.
+
+## Single unfinished dependency
+Obtain an accessible exact stock 0257 and/or accepted corrected 0260 bdpprog (or hash-identified disassembly/xref bundle), verify identity, then execute IFCON reverse using [audit worklog](worklog/2026-12-03-resume-audit-ifcon.md). Git tree contains no proprietary ELF. Direct local Git access failed DNS; GitHub connector works for text/tree; Drive searches for accepted ZIP and folder contents did not expose binary. Do not claim new disassembly. Continue artifact discovery if possible; otherwise minimum operator input is exact binary supplied to chat, not a hardware test.
+
+Prove FunctionCommand acquisition/dispatch, mapping, playback transition, reply, effective FunctionStatus commit, VFD and final callbacks; distinguish host-initiated request from IFCON-originated transaction. No direct setter, guessed command, key injection or PCM. New physical B2-A test only after coherent new discriminant; UI AUDIO + VFD AUDIO + registry 0x09 + normal HOME/FUNCTION/no NOT.USE, no PARTY/PCM. B2-B then native HOME and Gate C only after B2 closure.
+
+Next session: recheck main and artifact access; don't repeat methodology migration or rerun old tests.

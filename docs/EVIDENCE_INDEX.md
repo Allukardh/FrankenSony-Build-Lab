@@ -1,20 +1,13 @@
 # Frank evidence index
 
-Read in this order when resuming the project:
-
-```text
-README.md
-docs/CANONICAL_STATE.md
-docs/FRANK_CONTINUITY_LOG.md
-current chat handoff
-```
+Resume via [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md).
 
 This file maps current conclusions to canonical artifacts/evidence. `FRANK_CONTINUITY_LOG.md` preserves the chronological engineering context; it does not replace the detailed evidence indexed here.
 
 ## Current restart checkpoint
 
 ```text
-docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+docs/CHAT_HANDOFF.md
 ```
 
 Permanent continuity history:
@@ -322,7 +315,7 @@ Relevant symbols and the exact continuation are indexed in:
 
 ```text
 docs/FRANK_CONTINUITY_LOG.md
-docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md
+docs/CHAT_HANDOFF.md
 ```
 
 A future B2-A PASS requires simultaneous agreement:
@@ -346,3 +339,7 @@ worklog/evidence
 ```
 
 M16.R.0261 remains reserved for AirPlay integration after Gate B2/C.
+
+## 2026-12-03 resume audit
+
+[Documentary reconciliation and IFCON proof obligations](worklog/2026-12-03-resume-audit-ifcon.md). No fresh ELF or physical evidence; technical gate unchanged.

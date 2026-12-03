@@ -6,18 +6,7 @@ Engineering repository for the Sony BDV-E2100 **Frank**.
 
 ## Start here
 
-For a new chat/session, read in this exact order:
-
-1. `docs/CANONICAL_STATE.md` — exact current truth.
-2. `docs/FRANK_CONTINUITY_LOG.md` — permanent engineering continuity: how the project reached the current state, including successful/failed routes and next discriminants.
-3. `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md` — **current exact continuation checkpoint / read before resuming Gate B2**.
-4. `docs/worklog/2026-09-14-party-stop-playback-limbo-and-b2-source-control.md` — latest detailed physical/source-control interpretation before the handoff.
-5. `docs/worklog/2026-09-14-gateB1-lifecycle-physical-acceptance.md` — accepted native PARTY lifecycle physical proof.
-6. `docs/worklog/2026-09-14-m16r0260-physical-acceptance.md` — accepted 0260 physical baseline and timing note.
-7. `patches/cli-omni/README.md` — reproducible 0259 -> accepted corrected 0260 build chain.
-8. `docs/ROADMAP.md`, `docs/EVIDENCE_INDEX.md` and `docs/airplay/DECISIONS.md`.
-
-Do **not** reconstruct state from old chats before reading the canonical/continuity/handoff chain above.
+Returning from another chat? Read [START_HERE.md](START_HERE.md), the [single live cursor](docs/CHAT_HANDOFF.md), [standing working agreement](docs/WORKING_AGREEMENT.md) and [continuity standard](docs/PROJECT_CONTINUITY_STANDARD.md). [CANONICAL_STATE](docs/CANONICAL_STATE.md) records accepted truth; [FRANK_CONTINUITY_LOG](docs/FRANK_CONTINUITY_LOG.md) preserves causal history. Historical September handoff is preserved in Git, not the active cursor.
 
 ## Documentation continuity rule
 
@@ -141,4 +130,4 @@ M16.R.0261 -> reserved for AirPlay integration after B2/C close
 ```
 
 **Permanent context history:** `docs/FRANK_CONTINUITY_LOG.md`.  
-**Exact current restart checkpoint:** `docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md`.
+**Exact current restart checkpoint:** [docs/CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md).
