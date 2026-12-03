@@ -1,5 +1,7 @@
 # Frank — single live resume cursor
 
+> **AUDIT HOLD — operator requested 2026-12-03.** Freeze engineering at immutable pre-audit commit 099f25e63230266be91c89046a733cf64bb3037e, tree f35cb4b2c217b5e620b33b164b1601a254bf562c. B2-A active-player discriminator remains the exact suspended engineering cursor; do not resume reverse, implementation, build, CI, physical probe or PCM until operator releases hold. Audit/reconciliation documentation and read-only evidence review only. Do not silently change accepted scope.
+
 Updated 2026-12-03. **IN PROGRESS / B2-A: accepted 0260 active-player discriminator traced; host origin and physical completion unresolved. Zero PCM in B1/B2.** Historical exact September checkpoint: [immutable handoff](https://github.com/Allukardh/FrankenSony-Build-Lab/blob/0ddaed905762f8c1f6f84d50a2bd4f6e7c5f483e/docs/worklog/2026-09-15-chat-handoff-gateB2-ifcon-function-command.md).
 
 ## Resume receipt
