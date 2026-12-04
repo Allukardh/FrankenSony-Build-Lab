@@ -467,15 +467,40 @@ for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
 wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-peer-pcm-size.txt"
 test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: independent peer wire discovery and RTSP; zero PCM' | tee "$OUT/runtime-peer-result.txt"
+# Independent host crypto reference. Derive only a public key from the
+# exact checked-out upstream receiver source; never log or store private
+# material. The temporary public key stays in LAB, not the CI artifact.
+test "$(git -C /tmp/frank-shairport-integrated rev-parse HEAD)" = 7ce90d89529dd760488f20592a7cbff626672f6c
+openssl version >"$OUT/runtime-crypto-reference-version.txt"
+python3 - <<'PY' | openssl pkey -pubout -out "$LAB/raop-public.pem"
+import ast
+import pathlib
+import re
+import sys
+source = pathlib.Path("/tmp/frank-shairport-integrated/common.c").read_text()
+match = re.search(r'static char super_secret_key\[\]\s*=\s*((?:"(?:\\.|[^"\\])*"\s*)+);', source)
+assert match is not None
+parts = re.findall(r'"(?:\\.|[^"\\])*"', match.group(1))
+pem = "".join(ast.literal_eval(p) for p in parts).rstrip("\0")
+assert pem.startswith("-----BEGIN RSA PRIVATE KEY-----\n")
+assert pem.endswith("-----END RSA PRIVATE KEY-----")
+sys.stdout.buffer.write(pem.encode("ascii") + b"\n")
+PY
+openssl pkey -pubin -in "$LAB/raop-public.pem" -outform DER | sha256sum >"$OUT/runtime-crypto-public-key.sha256"
 # Control-plane qualification only: ANNOUNCE, SETUP, TEARDOWN; never
 # issue RECORD or send RTP audio. Two distinct peer IPs share this lab link.
 nsenter -t "$peer_pid" -n -- ip addr add 192.0.2.3/24 dev frankpeer0
 nsenter -t "$peer_pid" -n -- env -u DBUS_SYSTEM_BUS_ADDRESS -u DBUS_SESSION_BUS_ADDRESS \
-    FRANK_RECEIVER_PID="$receiver_pid" python3 - <<'PY' | tee "$OUT/runtime-control-lifecycle.txt"
+    FRANK_RECEIVER_PID="$receiver_pid" FRANK_PUBLIC_KEY="$LAB/raop-public.pem" \
+    FRANK_PEER_EVIDENCE="$OUT/runtime-peer-wire.txt" python3 - <<'PY' | tee "$OUT/runtime-control-lifecycle.txt"
+import base64
 import contextlib
 import os
+import pathlib
+import re
 import socket
 import struct
+import subprocess
 import time
 
 SERVER = ("192.0.2.1", 5000)
@@ -561,13 +586,56 @@ def wait_ports_released(ports):
         time.sleep(0.1)
     print("released receiver UDP ports", sorted(ports), flush=True)
 
-def cycle(owner_ip, other_ip, ending="teardown"):
+PUBLIC_KEY = os.environ["FRANK_PUBLIC_KEY"]
+wire = pathlib.Path(os.environ["FRANK_PEER_EVIDENCE"]).read_text()
+prefix = re.search(r"^PTR ([0-9a-f]{12})@frank-lab\._raop\._tcp\.local$", wire, re.M)
+assert prefix is not None
+RECEIVER_PREFIX = bytes.fromhex(prefix.group(1))
+
+def b64(data):
+    return base64.b64encode(data).decode("ascii")
+
+def openssl_public(mode, data, padding_options):
+    cmd = ["openssl", "pkeyutl", mode, "-pubin", "-inkey", PUBLIC_KEY]
+    for option in padding_options:
+        cmd.extend(["-pkeyopt", option])
+    return subprocess.run(cmd, input=data, capture_output=True, check=True, timeout=10).stdout
+
+def verify_challenge(owner, seq):
+    challenge = os.urandom(16)
+    fields = require_ok(owner, "OPTIONS", seq, {"Apple-Challenge": b64(challenge).rstrip("=")})
+    encoded = fields["apple-response"]
+    signature = base64.b64decode(encoded + "=" * (-len(encoded) % 4), validate=True)
+    assert len(signature) == 256, len(signature)
+    recovered = openssl_public("-verifyrecover", signature, ["rsa_padding_mode:pkcs1"])
+    expected = challenge + socket.inet_aton(SERVER[0]) + RECEIVER_PREFIX + bytes(6)
+    assert recovered == expected, "RSA challenge payload mismatch"
+    print("PASS: Classic RSA challenge signature and exact 32-byte payload", flush=True)
+
+def encrypted_sdp(sdp, key_length):
+    # Only ephemeral laboratory values; no real stream or user secret.
+    wrapped = openssl_public("-encrypt", os.urandom(key_length),
+                             ["rsa_padding_mode:oaep", "rsa_oaep_md:sha1", "rsa_mgf1_md:sha1"])
+    assert len(wrapped) == 256
+    return sdp + ("a=aesiv:" + b64(os.urandom(16)) + "\r\n" +
+                  "a=rsaaeskey:" + b64(wrapped) + "\r\n").encode("ascii")
+
+def cycle(owner_ip, other_ip, ending="teardown", crypto=False):
     assert ending in {"teardown", "fin", "rst"}
     baseline = receiver_udp_ports()
     with contextlib.ExitStack() as stack:
         owner = stack.enter_context(acquire(owner_ip))
         sdp = SDP.replace(b"192.0.2.2", owner_ip.encode("ascii"))
-        require_ok(owner, "ANNOUNCE", 2, {"Content-Type": "application/sdp"}, sdp)
+        sequence = 2
+        if crypto:
+            # acquire() already exercised OPTIONS CSeq 1. Verify challenge
+            # on this same TCP owner before the key exchange.
+            verify_challenge(owner, sequence)
+            sequence += 1
+            sdp = encrypted_sdp(sdp, 16)
+        require_ok(owner, "ANNOUNCE", sequence, {"Content-Type": "application/sdp"}, sdp)
+        if crypto:
+            print("PASS: RSA-OAEP wrapped 16-byte AES key accepted", flush=True)
         control = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
         timing = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
         control.bind((owner_ip, 0))
@@ -575,7 +643,7 @@ def cycle(owner_ip, other_ip, ending="teardown"):
         transport = ("RTP/AVP/UDP;unicast;mode=record;"
                      f"control_port={control.getsockname()[1]};"
                      f"timing_port={timing.getsockname()[1]}")
-        fields = require_ok(owner, "SETUP", 3, {"Transport": transport})
+        fields = require_ok(owner, "SETUP", sequence + 1, {"Transport": transport})
         session = fields["session"].split(";", 1)[0]
         assert session
         values = dict(part.split("=", 1) for part in fields["transport"].split(";")
@@ -593,9 +661,9 @@ def cycle(owner_ip, other_ip, ending="teardown"):
             else:
                 assert status >= 400, ("unexpected contender admission", status)
                 print(f"{other_ip}: contender rejected with {status}", flush=True)
-        require_ok(owner, "OPTIONS", 4, {"Session": session})
+        require_ok(owner, "OPTIONS", sequence + 2, {"Session": session})
         if ending == "teardown":
-            require_ok(owner, "TEARDOWN", 5, {"Session": session})
+            require_ok(owner, "TEARDOWN", sequence + 3, {"Session": session})
         elif ending == "fin":
             owner.shutdown(socket.SHUT_WR)
             assert owner.recv(1) == b"", "receiver did not close after peer FIN"
@@ -618,6 +686,17 @@ cycle(CLIENTS[1], CLIENTS[0], "rst")
 # A fresh fully negotiated session after both abnormal disconnect paths.
 cycle(CLIENTS[0], CLIENTS[1])
 print("PASS: FIN/RST control disconnect recovery and subsequent session admission")
+# Negative key-length case, using a mathematically valid RSA ciphertext.
+# Reject it before SETUP; close the failed control session and verify recovery.
+baseline = receiver_udp_ports()
+with acquire(CLIENTS[0]) as invalid:
+    status, _ = request(invalid, "ANNOUNCE", 2,
+                        {"Content-Type": "application/sdp"}, encrypted_sdp(SDP, 15))
+    assert status == 456, ("invalid AES key length accepted", status)
+    print("PASS: RSA-OAEP wrapped 15-byte AES key rejected with 456", flush=True)
+assert receiver_udp_ports() == baseline, "unexpected UDP allocation after rejected ANNOUNCE"
+cycle(CLIENTS[1], CLIENTS[0], crypto=True)
+print("PASS: Classic RSA challenge, encrypted key negotiation and clean control release")
 PY
 grep -F 'session interruption not allowed' "$OUT/runtime-shairport.log" | tail -n 5
 grep -F 'statistics_requester status is 1.' "$OUT/runtime-shairport.log"
@@ -628,4 +707,7 @@ test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: zero-PCM Classic control lifecycle, owner exclusion and UDP release' | tee "$OUT/runtime-control-result.txt"
 grep -F 'PASS: FIN/RST control disconnect recovery and subsequent session admission' "$OUT/runtime-control-lifecycle.txt"
 echo 'PASS: abrupt control disconnect recovery; zero PCM' | tee "$OUT/runtime-disconnect-result.txt"
+grep -F 'PASS: Classic RSA challenge, encrypted key negotiation and clean control release' "$OUT/runtime-control-lifecycle.txt"
+if grep -Eq 'PSA RSA (sign|decrypt) error|Error .* reading the private key' "$OUT/runtime-shairport.log"; then exit 1; fi
+echo 'PASS: Classic RSA control qualification; zero PCM' | tee "$OUT/runtime-crypto-result.txt"
 rm "$LAB/runtime-pcm.bin"
