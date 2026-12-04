@@ -153,11 +153,12 @@ jobs:
           # QEMU RealView MPCore private peripherals use revision B at 0x10100000.
           # Linux 2.6.35 realview_fixup() assumes a full 256 MiB low bank.
           # Match the emulated physical RAM to that board contract.
-          # Collect bounded live CPU state, without changing guest execution.
+          # Collect bounded CPU state; quit only after validated terminal guest halt.
           export FRANK_QMP_SOCKET=/tmp/frank-armv6-guest-qmp.sock
           python3 -u - <<'PY' >out/guest-qmp-registers.txt 2>&1 &
           import json
           import os
+          from pathlib import Path
           import socket
           import time
 
@@ -193,21 +194,59 @@ jobs:
                           raise RuntimeError(reply["error"])
 
               qmp("qmp_capabilities")
-              for delay in (2, 5, 10, 20, 40, 60):
-                  time.sleep(delay)
-                  print("Sample", time.monotonic(), qmp("query-status"))
-                  print(qmp("human-monitor-command", {"command-line": "info registers"}))
+              # The reference board cannot complete the guest's reboot.
+              # Accept only its observed terminal halt AFTER every exact
+              # positive probe marker; never convert a timeout into PASS.
+              required = {
+                  "Memory: 256MB = 256MB total",
+                  "GUEST_KERNEL=2.6.35-frank-lab MACHINE=armv6l",
+                  "RAW_CLOCK64 rc=-1 errno=38",
+                  "PASS: representative libc operations on current emulated environment",
+                  "PROBE_WAIT_STATUS=0",
+                  "FRANK_LEGACY_GUEST_PROBE_PASS",
+                  "Restarting system.",
+                  "Reboot failed -- System halted",
+              }
+              forbidden = ("FRANK_LEGACY_GUEST_PROBE_FAIL=", "Internal error:",
+                           "Kernel panic", "Unable to handle kernel", "Oops:")
+              console = Path("out/guest-console.txt")
+              started = time.monotonic()
+              next_sample = started
+              while time.monotonic() - started < 165:
+                  if console.exists():
+                      log = console.read_text(errors="replace")
+                      lines = log.splitlines()
+                      if required.issubset(lines) and not any(x in log for x in forbidden):
+                          assert lines.index("FRANK_LEGACY_GUEST_PROBE_PASS") < lines.index("Restarting system.") < lines.index("Reboot failed -- System halted")
+                          print("Validated terminal guest halt after ABI PASS")
+                          qmp("quit")
+                          print("PASS: QMP controlled exit acknowledged")
+                          break
+                  if time.monotonic() >= next_sample:
+                      print("Sample", time.monotonic(), qmp("query-status"))
+                      print(qmp("human-monitor-command", {"command-line": "info registers"}))
+                      next_sample = time.monotonic() + 10
+                  time.sleep(0.2)
+              else:
+                  raise RuntimeError("No validated terminal guest halt within bound")
           PY
           sampler=$!
           rc=0
           timeout 180 qemu-system-arm -M realview-eb-mpcore -smp 1 -m 256M -display none -serial stdio -monitor none -qmp "unix:$FRANK_QMP_SOCKET,server=on,wait=off" -nic none -no-reboot -kernel /tmp/frank-linux-2635/arch/arm/boot/zImage -initrd /tmp/frank-armv6-initramfs.cpio.gz -append 'console=ttyAMA0 earlyprintk rdinit=/init panic=1' 2>&1 | tee out/guest-console.txt || rc=$?
-          kill "$sampler" 2>/dev/null || true
-          wait "$sampler" 2>/dev/null || true
+          if [ "$rc" -ne 0 ]; then
+            kill "$sampler" 2>/dev/null || true
+            wait "$sampler" 2>/dev/null || true
+            cat out/guest-qmp-registers.txt
+            exit "$rc"
+          fi
+          sampler_rc=0
+          wait "$sampler" || sampler_rc=$?
           cat out/guest-qmp-registers.txt
-          test "$rc" -eq 0
+          test "$sampler_rc" -eq 0
+          grep -Fx 'PASS: QMP controlled exit acknowledged' out/guest-qmp-registers.txt
           grep -aF 'Memory: 256MB = 256MB total' out/guest-console.txt
           grep -aE 'GUEST_KERNEL=2\.6\.35-frank-lab MACHINE=armv6' out/guest-console.txt
-          if grep -aE 'Internal error:|Kernel panic|Unable to handle kernel' out/guest-console.txt; then exit 1; fi
+          if grep -aE 'Internal error:|Kernel panic|Unable to handle kernel|Oops:' out/guest-console.txt; then exit 1; fi
           grep -aF 'RAW_CLOCK64 rc=-1 errno=38' out/guest-console.txt
           grep -aF 'PASS: representative libc operations on current emulated environment' out/guest-console.txt
           grep -aF 'PROBE_WAIT_STATUS=0' out/guest-console.txt
