@@ -16,3 +16,8 @@
 - B2-B native HOME cleanup request traced but completion/resource release unproved; CLI party_stop is not HOME. Manual override wins, stale owner cannot reclaim or request HOME. No physical switch, PCM, flashing or hardware steps authorized by this cursor.
 - After receiver control disconnect regression: crypto control negotiation, actual legacy kernel receiver compatibility, resource/privilege qualification remain independent evidence debts. Sony native integration remains critical; no CI PASS substitutes physical gate closure.
 
+
+
+## PREPARED — 2026-12-04 — Linux 2.6.35 ARMv6 reference guest
+
+Base 8159a020e594d56c0259109a216665ce1d1de267; CI #15 run 47330753243 job 145033462195 SUCCESS; downloaded artifact 15839832873 402229 bytes, independently SHA256 e77aff6b713df7cb9cd958ae191020e821a5dcc606efb5bce98450f5c4539423 matches provider, ZIP CRC PASS. Classic RSA signature/payload verified, wrapped 15-byte key rejected 456, 16-byte key negotiated, UDP released and zero PCM. Actual prior tests retained. New separate workflow builds upstream Linux v2.6.35 exact commit 9fe6206f400646a2322096b56c59891d530e8d51 for QEMU realview-eb-mpcore (ARM11MPCore ARMv6, not exact Sony SoC), explicit ARMv6 and initramfs/network config, no NIC; reuses existing ABI diagnostic, generated init verifies 2.6.35 and armv6. Old kernel's GCC4-specific compiler header and RealView board Kconfig reviewed; archived GCC 4.9.4 kernel-only toolchain checks publisher checksum manifest, not signature, modern Zig remains for userspace. This is a boot/ABI prerequisite, not yet integrated receiver on 2.6.35. No change to existing passing workflows or device. Historical branch refs unchanged at last check, not rechecked in this batch. B2 native gate open, C blocked.
