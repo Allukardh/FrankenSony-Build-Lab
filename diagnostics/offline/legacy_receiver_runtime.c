@@ -137,6 +137,8 @@ static int route_isolated(void) {
     FILE *f=fopen("/proc/net/route","r");
     if(!f)return 0;
     int ok=1;
+    /* Skip the textual header before interpreting hexadecimal destinations. */
+    if(!fgets(b,sizeof b,f)){fclose(f);return 0;}
     while(fgets(b,sizeof b,f)) {
         if(sscanf(b,"%31s %lx",iface,&dest)==2 &&
            (dest==0||strcmp(iface,"dummy0")))ok=0;
