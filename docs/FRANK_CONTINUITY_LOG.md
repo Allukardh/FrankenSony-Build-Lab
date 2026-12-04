@@ -1355,3 +1355,8 @@ Avahi qualification run 47236075663/job 144715429005 FAILURE at ee56164a80407ac3
 ## 2026-12-04 — real Linux 2.6.35 ARMv6 ABI PASS; controlled exit prepared
 
 [Evidence](worklog/2026-12-04-linux2635-armv6-abi-pass-controlled-exit.md): guest #6 47338708467/job 145060642016 completed boot, ARMv6 uname, raw clock64 ENOSYS, representative libc checks and child status zero/PASS; overall CI failed only after RealView restart failed and halted (timeout124). Artifact 15842596760 independently SHA256 4d150c8361c2b465cec30431dee134312978cd2235e3f38e78d966ceb3848f83 CRC PASS. Host-only correction 5f4402def71ace0c65cf433c67e8976e19d16ed8 requires positive terminal markers, no errors, acknowledged QMP quit and clean host exit. Local archived-console predicate positive/negative tests PASS; QMP runtime CI pending. Not integrated receiver or Sony device qualification. B2 open, C blocked.
+
+
+## 2026-12-04 — Linux 2.6.35 ARMv6 guest CI SUCCESS; receiver native version qualification prepared
+
+[Evidence](worklog/2026-12-04-linux2635-guest-pass-receiver-version-prepared.md): guest #7 47341369364/job 145069783456 SUCCESS at 5f4402def71ace0c65cf433c67e8976e19d16ed8, actual boot/ARMv6 ABI/ENOSYS/child-zero and acknowledged QMP exit. Artifact 15847010182 SHA256 f6305d7c4551c87a9d5f9337ab6b727b2883d00a302f7702888ec7ed35d39b72 independently verified, CRC PASS. Candidate d40232bdba801509eb336b0c5905fea133829b42 extends integrated workflow after original runtime checks with proven reference kernel build, identical binary copy/hash, native --version fork/exec/exit and exact host-version match. No NIC/daemon/PCM in legacy guest, CI pending. Standalone workflow unchanged. Not Sony device proof or full receiver startup on legacy kernel. B2 open C blocked.
