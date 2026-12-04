@@ -11,16 +11,47 @@ test "$(readlink /proc/self/ns/mnt)" != "$(readlink /proc/1/ns/mnt)"
 test -x "$RECEIVER"
 LAB="$(mktemp -d /tmp/frank-runtime.XXXXXX)"
 pids=()
+mounts=()
 cleanup() {
-    local i
+    local rc=$? i
+    if (( rc != 0 )); then
+        for log in runtime-dbus.log runtime-avahi.log runtime-avahi-dbus.txt runtime-shairport.log runtime-browse-errors.txt; do
+            if test -f "$OUT/$log"; then echo "=== $log ==="; tail -n 80 "$OUT/$log"; fi
+        done
+    fi
     for ((i=${#pids[@]}-1; i>=0; i--)); do kill "${pids[i]}" 2>/dev/null || true; done
     for ((i=${#pids[@]}-1; i>=0; i--)); do wait "${pids[i]}" 2>/dev/null || true; done
+    for ((i=${#mounts[@]}-1; i>=0; i--)); do umount "${mounts[i]}"; done
     rm -rf "$LAB"
+    return "$rc"
 }
 trap cleanup EXIT
 export HOME="$LAB" XDG_RUNTIME_DIR="$LAB"
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$LAB/bus.sock"
 unset DBUS_SESSION_BUS_ADDRESS
+# Avahi make_runtime_dir() resolves AVAHI_USER/GROUP even with
+# --no-drop-root. Supply laboratory identities in private bind mounts,
+# never edit the runner's account files or include them in artifacts.
+cp /etc/passwd "$LAB/passwd"
+cp /etc/group "$LAB/group"
+if ! grep -q '^avahi:' "$LAB/group"; then
+    gid=29999
+    while awk -F: -v n="$gid" '$3 == n {found=1} END {exit !found}' "$LAB/group"; do gid=$((gid-1)); done
+    printf 'avahi:x:%s:\n' "$gid" >>"$LAB/group"
+fi
+gid="$(awk -F: '$1 == "avahi" {print $3}' "$LAB/group")"
+if ! grep -q '^avahi:' "$LAB/passwd"; then
+    uid=29999
+    while awk -F: -v n="$uid" '$3 == n {found=1} END {exit !found}' "$LAB/passwd"; do uid=$((uid-1)); done
+    printf 'avahi:x:%s:%s:Avahi lab account:/nonexistent:/usr/sbin/nologin\n' "$uid" "$gid" >>"$LAB/passwd"
+fi
+mount --bind "$LAB/passwd" /etc/passwd
+mounts+=(/etc/passwd)
+mount --bind "$LAB/group" /etc/group
+mounts+=(/etc/group)
+getent passwd avahi >/dev/null
+getent group avahi >/dev/null
+echo 'PASS: private Avahi account lookup prerequisites' | tee "$OUT/runtime-account-prereq.txt"
 # Both ends of the veth are inside this private namespace. No uplink.
 ip link set lo up
 ip link add franklab0 type veth peer name frankpeer0
@@ -74,7 +105,7 @@ grep -Eq 'Enable chroot\(\):[[:space:]]+no' "$OUT/avahi-configure.txt"
 qemu-arm -cpu arm1136 "$DISC/sbin/avahi-daemon" --no-drop-root --no-rlimits -f "$LAB/avahi.conf" >"$OUT/runtime-avahi.log" 2>&1 &
 pids+=("$!")
 for i in $(seq 1 100); do
-    kill -0 "${pids[0]}" "${pids[1]}"
+    for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
     if timeout 2 qemu-arm -cpu arm1136 "$DISC/bin/dbus-send" --system --print-reply --dest=org.freedesktop.Avahi / org.freedesktop.Avahi.Server.GetVersionString >"$OUT/runtime-avahi-dbus.txt" 2>&1; then break; fi
     sleep 0.1
 done
@@ -133,14 +164,14 @@ PY
 # Browse and resolve via the private Avahi client/daemon. This proves
 # local registration, not discovery by an independent peer over the wire.
 for i in $(seq 1 12); do
-    kill -0 "${pids[@]}"
+    for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
     timeout 10 qemu-arm -cpu arm1136 "$DISC/bin/avahi-browse" -r -t -p _raop._tcp >"$OUT/runtime-browse.txt" 2>"$OUT/runtime-browse-errors.txt"
     if grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"; then break; fi
     sleep 1
 done
 cat "$OUT/runtime-browse.txt"
 grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"
-kill -0 "${pids[@]}"
+for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
 wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-pcm-size.txt"
 test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: isolated ARMv6 Classic registration and RTSP OPTIONS; zero PCM' | tee "$OUT/runtime-result.txt"
