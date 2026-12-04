@@ -31,3 +31,8 @@
 ## 2026-12-04 — historical compiler ABI PASS; timeconst compatibility correction
 
 [Evidence](worklog/2026-12-04-linux2635-timeconst-host-fix.md): guest #2 47332673255/job 145040024471 failed at timeconst.pl:373 after host MPFR tests (159 PASS, 1 SKIP, 0 FAIL/ERROR), cc1 dependency and actual ARM compile preflight PASS. Artifact 15840306224 independently SHA256 84deab28f35e65257cc19badfefd9a96ac6992ec27d7fba8eac0afe6a15f16b0, CRC PASS. Exact upstream 63a3f603413ffe82ad775f2d62a5afff87fd94a0 host generator fix applied by workflow 65afd6f09f9c37f0dda8642efa64cd27670d2fba with preimage/diff checks and canned/noncanned generation preflight. No kernel runtime changes, no local boot, no receiver or physical qualification. CI pending; B2 open, C blocked.
+
+
+## PREPARED — 2026-12-04 — ARMv6 guest early boot instrumentation
+
+Base 5ab91169651e532b4dfe35377f45a30a076b1f14. Guest #3 run 47333303195/job 145042200588 FAILED only at boot (timeout 124); toolchain, timeconst preflight, zImage build and ARMv6 static initramfs passed. Artifact 15840318092 downloaded 57246 bytes, independently SHA256 b2c862d8d3d7dc79261aec9fc1889060159025c697ca76f792b5cc9709b0e8e9, CRC PASS; reported zImage digest c2e1601ebd31db2ced60b034f64ec3c20931a665503effae40b56fb2e9d2935d (binary absent). Console stops after decompressor, no guest init. Exact Linux board mapping/debug macro and QEMU RealView mapping checked, no definitive fault yet. Enable diagnostic DEBUG_LL/EARLY_PRINTK (same RealView UART 0x10009000), add earlyprintk boot parameter, capture System.map and bounded QMP register snapshots while existing timeout runs; no architecture, source patch or acceptance change. Do not assume ALSA warnings cause boot hang. No physical action; B2 open C blocked.
