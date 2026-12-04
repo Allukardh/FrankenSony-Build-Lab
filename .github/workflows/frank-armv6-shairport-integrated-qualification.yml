@@ -115,6 +115,7 @@ jobs:
           set -euxo pipefail
           bash -n diagnostics/offline/build_receiver_integrated.sh
           bash diagnostics/offline/build_receiver_integrated.sh
+      # Requeue the isolated startup qualification after the repository lock interrupted its initial push trigger.
       - name: Isolated Classic discovery and RTSP startup (zero PCM)
         run: |
           set -euxo pipefail
