@@ -68,7 +68,10 @@ EOF
 # Explicitly laboratory-only policy: private namespace, no external LAN,
 # no privilege drop/chroot/resource-limit qualification in this test.
 mkdir -p "$DISC/run/avahi-daemon"
-qemu-arm -cpu arm1136 "$DISC/sbin/avahi-daemon" --no-drop-root --no-chroot --no-rlimits -f "$LAB/avahi.conf" >"$OUT/runtime-avahi.log" 2>&1 &
+# ENABLE_CHROOT is off in the qualified Avahi build; its upstream
+# option parser registers --no-chroot only when ENABLE_CHROOT is on.
+grep -Eq 'Enable chroot\(\):[[:space:]]+no' "$OUT/avahi-configure.txt"
+qemu-arm -cpu arm1136 "$DISC/sbin/avahi-daemon" --no-drop-root --no-rlimits -f "$LAB/avahi.conf" >"$OUT/runtime-avahi.log" 2>&1 &
 pids+=("$!")
 for i in $(seq 1 100); do
     kill -0 "${pids[0]}" "${pids[1]}"
