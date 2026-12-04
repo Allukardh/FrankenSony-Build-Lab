@@ -1365,3 +1365,8 @@ Avahi qualification run 47236075663/job 144715429005 FAILURE at ee56164a80407ac3
 ## 2026-12-04 — Integrated receiver native Linux 2.6.35 ARMv6 version PASS
 
 [Verified evidence](worklog/2026-12-04-linux2635-native-receiver-version-pass.md): integrated #16 47342230728/job 145072720937 SUCCESS, seven consecutive greens #10–16. Artifact 15845742629 SHA256 b100f2366a7d46d438b27850633f1270f37bbad379bd533299559eeb198dcc5f independently verified, CRC PASS. Actual armv6l 2.6.35-frank-lab guest, ENOSYS fallback, ABI probe PASS, exact Shairport 5.6.3 version and child exit 0, QMP controlled exit PASS. Integrated/copy SHA256 644de9dad99b2eae2000147c3fd9c429fdc276365f55e18c1b1e72ba5f6791a5, binary not independently rehashed. All prior isolated control regressions PASS, four zero PCM counters. Version-only on legacy kernel, not daemon startup or Sony deployment. Next actual legacy daemon/control and resource/privilege qualification. B2 open, C blocked. No further CI or physical action in this status batch.
+
+
+## 2026-12-04 — native Linux 2.6.35 service startup/control prepared
+
+[Evidence and scope](worklog/2026-12-04-linux2635-native-service-runtime-prepared.md): candidate cadef6d8f99812506f4e64955fcd4c2de97b7fdf adds guest native C harness (9938fe5fbe7e86e1d6074b6554f84f70fbbc5090), local dummy0 with no NIC, exact service binary copies/hash, D-Bus/Avahi reply, local RAOP resolution, RTSP OPTIONS, process observations/cleanup and zero PCM requirements. Existing green regressions preserved, standalone guest unchanged. Root-only lab, not independent wire or physical resource/privilege qualification; no local execution, CI pending. B2 open C blocked.
