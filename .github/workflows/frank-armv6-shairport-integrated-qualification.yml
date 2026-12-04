@@ -389,6 +389,10 @@ jobs:
                   "PASS: legacy native D-Bus and Avahi reply",
                   "PASS: legacy native RTSP OPTIONS",
                   "PASS: legacy native local RAOP resolution",
+                  "PASS: legacy native session ownership and FIN/RST recovery",
+                  "PASS: legacy Avahi owner absent",
+                  "PASS: legacy OPTIONS and TXT deferral during Avahi outage",
+                  "PASS: legacy native Avahi outage recovery and fresh session",
                   "LEGACY_RUNTIME_PCM_BYTES=0",
                   "FRANK_LEGACY_RUNTIME_PASS",
                   "LEGACY_RUNTIME_WAIT_STATUS=0",
@@ -444,7 +448,7 @@ jobs:
           grep -aF 'PROBE_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
           grep -aF 'RECEIVER_VERSION_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
           grep -aF 'FRANK_LEGACY_RECEIVER_VERSION_PASS' out/legacy-guest/guest-console.txt
-          for marker in 'PASS: legacy native D-Bus and Avahi reply' 'PASS: legacy native RTSP OPTIONS' 'PASS: legacy native local RAOP resolution' 'LEGACY_RUNTIME_PCM_BYTES=0' 'FRANK_LEGACY_RUNTIME_PASS' 'LEGACY_RUNTIME_WAIT_STATUS=0'; do
+          for marker in 'PASS: legacy native D-Bus and Avahi reply' 'PASS: legacy native RTSP OPTIONS' 'PASS: legacy native local RAOP resolution' 'PASS: legacy native session ownership and FIN/RST recovery' 'PASS: legacy Avahi owner absent' 'PASS: legacy OPTIONS and TXT deferral during Avahi outage' 'PASS: legacy native Avahi outage recovery and fresh session' 'LEGACY_RUNTIME_PCM_BYTES=0' 'FRANK_LEGACY_RUNTIME_PASS' 'LEGACY_RUNTIME_WAIT_STATUS=0'; do
             tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$marker"
           done
           if grep -aF 'FRANK_LEGACY_RUNTIME_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
