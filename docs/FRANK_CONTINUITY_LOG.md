@@ -1400,3 +1400,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — B2-A native message router admission traced
 
 [Static evidence](worklog/2026-12-04-b2-native-message-router-admission.md). Rehashed private Sony modules; actual xMessage interface table, singleton Send -> mutex-protected queue, separate ProcessQueue -> registered callback, and native timer software producer identified. Enqueue 0 is not callback delivery or source completion. Next actual queue pump thread binding, legitimate ASM demander, same-player and rollback; no new physical discriminator. CI #31 run 47401051647 main consolidation in progress at inspection. B2-A/B2-B open, C blocked. No hardware or PCM.
+
+## 2026-12-04 — Native main loop and transition admission traced
+
+[Static evidence](worklog/2026-12-04-b2-main-loop-transition-admission.md). CI #31 exact f8e002333b3d92c3fa274363e4dc2024e8ab9f3b SUCCESS all five jobs. X2_main actual loop invocation, recorded native main-thread identity, SystemManager conditional forwarding, controller request bookkeeping/current-player checks and native PostFunctionChangeRequest identified. Queue pump caller and legitimate AirPlay demander, already-active branch semantics and rollback still pending. No new physical discriminator; B2-A/B2-B open C blocked. No PCM, firmware changes or new CI.
