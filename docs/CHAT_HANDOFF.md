@@ -203,3 +203,8 @@ Reconciled main b384897909591ad53b39e891ff7c108e0b398007 and run 47238240957 SUC
 ## 2026-12-03 — CI requeue after repository lock
 
 Operator reports no new run. API confirms no push run at ba39bf3c9a201e9f32d145132fc4377b68c6cfbf. Repository writes recovered; retry via comment-only workflow push 031be1982eae8b345431612c089e62f229f36bdc, exact readback and inverse comparison verify test behavior unchanged. Run not yet listed at first query; no direct workflow dispatch tool available. Manual workflow_dispatch on main remains fallback. Roadmap now explicitly records independent receiver qualification alongside B2 native work; audit D-028 remains closed. No firmware or device action.
+
+
+## 2026-12-03 — Native request origin context / offline autonomy reaffirmed
+
+[Native request origin context](worklog/2026-12-03-b2-native-request-origin-context.md): operator reaffirms offline autonomy without intervention; manual CI run 47240859558 confirmed. Recovered and independently hashed libX2, FunctionService and XMB input modules matching prior accepted 0260 identities; full firmware ZIP not recovered this session. Actual ARM disassembly and literal/relocation mapping confirm native UI handler guards, runtime xMBar demander lookup, instance-based XAppBase startup caller identity, ASM target/conditional demander checks and result-handler queue. Separate requestor format belongs to a different branch; no fabricated caller or synthetic event. Supported AirPlay owner, event-loop integration, already-active handling and rollback remain unresolved. No physical discriminator, firmware change or PCM. Continue B2-A alongside receiver qualification.
