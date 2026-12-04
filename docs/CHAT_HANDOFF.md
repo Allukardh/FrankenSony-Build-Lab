@@ -28,3 +28,8 @@ Previous expanded guest-iteration cursor preserved at [immutable main 32f9364492
 ## 2026-12-04 — native Linux 2.6.35 service startup/control prepared
 
 [Evidence and scope](worklog/2026-12-04-linux2635-native-service-runtime-prepared.md): candidate cadef6d8f99812506f4e64955fcd4c2de97b7fdf adds guest native C harness (9938fe5fbe7e86e1d6074b6554f84f70fbbc5090), local dummy0 with no NIC, exact service binary copies/hash, D-Bus/Avahi reply, local RAOP resolution, RTSP OPTIONS, process observations/cleanup and zero PCM requirements. Existing green regressions preserved, standalone guest unchanged. Root-only lab, not independent wire or physical resource/privilege qualification; no local execution, CI pending. B2 open C blocked.
+
+
+## PREPARED — 2026-12-04 — legacy native session lifecycle
+
+Base 7155cbb9891b827f45213b0c47dad90f016f45b1. Integrated #17 47345096658/job 145082586872 SUCCESS, actual Linux 2.6.35 D-Bus/Avahi/Shairport native startup, local RAOP/OPTIONS200 and zero PCM, all three child exit statuses 0. Artifact 15845804182 583293 bytes independently SHA256 c86738ec3aad871b3001b244e4b28315fedcf57d89dea1003232352c62fcdefa, ZIP CRC PASS. Idle VmRSS 680/648/1028 KiB, threads 1/1/6, not peak or Sony resource proof. Avahi SO_REUSEPORT unavailable tolerated; missing lab files warnings, one initial ServiceUnknown retry. Next add native zero-PCM unencrypted ANNOUNCE/SETUP/OPTIONS/TEARDOWN, local distinct loopback client IPs, contention, UDP release, FIN/RST recovery, same process and final PCM zero. Preserve all acceptance and prior host RSA tests. No external peer, no old-kernel crypto proof yet; B2 open C blocked.
