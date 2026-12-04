@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+: "${PREFIX:?}" "${GITHUB_WORKSPACE:?}"
+OUT="$GITHUB_WORKSPACE/out"
+mkdir -p "$OUT" "$PREFIX"
+CC=/tmp/frank-discovery-cc
+CXX=/tmp/frank-discovery-cxx
+AR="$(command -v llvm-ar)"
+RANLIB="$(command -v llvm-ranlib)"
+test -x "$AR"
+test -x "$RANLIB"
+cat >"$CC" <<'EOF'
+#!/bin/sh
+exec zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
+EOF
+cat >"$CXX" <<'EOF'
+#!/bin/sh
+exec zig c++ -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
+EOF
+chmod +x "$CC" "$CXX"
+export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+unset PKG_CONFIG_PATH
+git init /tmp/frank-expat-src
+git -C /tmp/frank-expat-src remote add origin https://github.com/libexpat/libexpat.git
+git -C /tmp/frank-expat-src fetch --depth 1 origin refs/tags/R_2_11_0:refs/tags/R_2_11_0
+git -C /tmp/frank-expat-src checkout --detach refs/tags/R_2_11_0
+test "$(git -C /tmp/frank-expat-src rev-parse HEAD)" = bbdb35e85b68284cb20ad8876c56e9b80175babb
+git -C /tmp/frank-expat-src rev-parse HEAD >"$OUT/expat-source.txt"
+cmake -S /tmp/frank-expat-src/expat -B /tmp/frank-expat-build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=arm -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_AR:FILEPATH="$AR" -DCMAKE_RANLIB:FILEPATH="$RANLIB" -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DEXPAT_SHARED_LIBS=OFF -DEXPAT_BUILD_TOOLS=OFF -DEXPAT_BUILD_EXAMPLES=OFF -DEXPAT_BUILD_TESTS=OFF -DEXPAT_BUILD_DOCS=OFF -DEXPAT_BUILD_PKGCONFIG=ON 2>&1 | tee "$OUT/expat-configure.txt"
+cmake --build /tmp/frank-expat-build -j2 --verbose 2>&1 | tee "$OUT/expat-build.txt"
+cmake --install /tmp/frank-expat-build
+test -f "$PREFIX/lib/libexpat.a"
+pkg-config --modversion expat | tee "$OUT/expat-version.txt"
+grep -Fx 2.11.0 "$OUT/expat-version.txt"
+curl --fail --show-error --silent --location --retry 3 --max-time 180 https://dbus.freedesktop.org/releases/dbus/dbus-1.16.4.tar.xz -o /tmp/dbus-1.16.4.tar.xz
+echo 'd08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac  /tmp/dbus-1.16.4.tar.xz' | sha256sum -c -
+sha256sum /tmp/dbus-1.16.4.tar.xz >"$OUT/dbus-source.sha256"
+tar -xJf /tmp/dbus-1.16.4.tar.xz -C /tmp
+cp /tmp/dbus-1.16.4/meson_options.txt "$OUT/dbus-meson-options.txt"
+cat >/tmp/frank-discovery-cross.ini <<EOF
+[binaries]
+c = '$CC'
+cpp = '$CXX'
+ar = '$AR'
+strip = '/usr/bin/llvm-strip'
+pkg-config = '/usr/bin/pkg-config'
+
+[host_machine]
+system = 'linux'
+cpu_family = 'arm'
+cpu = 'arm1136jf-s'
+endian = 'little'
+
+[properties]
+needs_exe_wrapper = true
+pkg_config_libdir = '$PREFIX/lib/pkgconfig'
+
+[built-in options]
+c_link_args = ['-static']
+cpp_link_args = ['-static']
+EOF
+meson setup /tmp/frank-dbus-build /tmp/dbus-1.16.4 --cross-file /tmp/frank-discovery-cross.ini --prefix="$PREFIX" --libdir=lib --buildtype=release --default-library=static --wrap-mode=nofallback --auto-features=disabled -Dmessage_bus=true -Dtools=true -Dembedded_tests=false -Dmodular_tests=disabled -Dsystemd=disabled -Dx11_autolaunch=disabled 2>&1 | tee "$OUT/dbus-configure.txt"
+meson compile -C /tmp/frank-dbus-build -j2 -v 2>&1 | tee "$OUT/dbus-build.txt"
+meson install -C /tmp/frank-dbus-build --no-rebuild
+test -f "$PREFIX/lib/libdbus-1.a"
+pkg-config --modversion dbus-1 | tee "$OUT/dbus-version.txt"
+grep -Fx 1.16.4 "$OUT/dbus-version.txt"
+for bin in dbus-daemon dbus-send; do
+    test -x "$PREFIX/bin/$bin"
+    llvm-readelf -h -A -l -d "$PREFIX/bin/$bin" | tee "$OUT/$bin-elf.txt"
+    grep -Eq 'Class:[[:space:]]+ELF32' "$OUT/$bin-elf.txt"
+    grep -F 'Description: ARM v6' "$OUT/$bin-elf.txt"
+    if grep -Eq 'INTERP|\(NEEDED\)' "$OUT/$bin-elf.txt"; then exit 1; fi
+done
+sha256sum "$PREFIX/bin/dbus-daemon" "$PREFIX/bin/dbus-send" "$PREFIX/lib/libdbus-1.a" "$PREFIX/lib/libexpat.a" >"$OUT/discovery-hashes.txt"
+qemu-arm -cpu arm1136 "$PREFIX/bin/dbus-daemon" --version | tee "$OUT/dbus-daemon-version.txt"
+# Private same-user laboratory bus, not host or Sony system bus.
+LAB="$(mktemp -d /tmp/frank-bus.XXXXXX)"
+pid=''
+cleanup() {
+    if test -n "$pid"; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
+    rm -rf "$LAB"
+}
+trap cleanup EXIT
+cat >"$LAB/bus.conf" <<EOF
+<busconfig>
+  <type>session</type>
+  <listen>unix:path=$LAB/bus.sock</listen>
+  <auth>EXTERNAL</auth>
+  <policy user="$(id -un)">
+    <allow send_destination="org.freedesktop.DBus"/>
+    <allow receive_sender="org.freedesktop.DBus"/>
+  </policy>
+</busconfig>
+EOF
+qemu-arm -cpu arm1136 "$PREFIX/bin/dbus-daemon" --nofork --config-file="$LAB/bus.conf" >"$OUT/private-bus.log" 2>&1 &
+pid=$!
+for i in $(seq 1 100); do
+    kill -0 "$pid"
+    if test -S "$LAB/bus.sock"; then break; fi
+    sleep 0.1
+done
+test -S "$LAB/bus.sock"
+timeout 20 qemu-arm -cpu arm1136 "$PREFIX/bin/dbus-send" --bus="unix:path=$LAB/bus.sock" --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.ListNames | tee "$OUT/private-bus-reply.txt"
+grep -F 'string "org.freedesktop.DBus"' "$OUT/private-bus-reply.txt"
+echo 'PASS: isolated ARMv6 D-Bus method roundtrip'

@@ -483,3 +483,7 @@ Representative static ARMv5TE libc probe passed on real Debian 2.6.32 in system 
 ### D-029 qualification checkpoint — FFmpeg 9.1 PASS
 
 9.1 supersedes 7.1.5 as preferred integration candidate after same byte-exact ARMv6 decoder test passed. No old-kernel or receiver acceptance implied. See [evidence](../worklog/2026-12-03-ffmpeg-91-pass-modern-core-prepared.md).
+
+### D-029 qualification checkpoint — modern core PASS
+
+libconfig 1.8.3 and Mbed TLS 4.3.0/TF-PSA-Crypto preferred after ARMv6 diagnostic pass; historical versions retained only as regression references. No full authentication, entropy readiness or receiver acceptance. See [evidence](../worklog/2026-12-03-modern-core-pass-dbus-qualification-prepared.md).

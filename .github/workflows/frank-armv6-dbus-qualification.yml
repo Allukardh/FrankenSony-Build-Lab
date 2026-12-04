@@ -1,0 +1,52 @@
+name: Frank ARMv6 D-Bus and Expat qualification (not deployable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-armv6-dbus-qualification.yml'
+      - 'diagnostics/offline/build_discovery_dbus.sh'
+permissions:
+  contents: read
+jobs:
+  dbus-qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREFIX: /tmp/frank-discovery-sysroot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake meson ninja-build pkg-config llvm qemu-user gcc g++ make 2>&1 | tee out/apt-install.txt
+          meson --version > out/meson-version.txt
+          qemu-arm --version > out/qemu-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Build and test isolated D-Bus
+        run: |
+          set -euxo pipefail
+          zig version > out/zig-version.txt
+          bash -n diagnostics/offline/build_discovery_dbus.sh
+          bash diagnostics/offline/build_discovery_dbus.sh
+      - name: Preserve build diagnostics
+        if: always()
+        run: |
+          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
+          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
+          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-armv6-dbus-qualification-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
