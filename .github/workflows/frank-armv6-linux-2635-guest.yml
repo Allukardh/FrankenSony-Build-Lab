@@ -101,11 +101,11 @@ jobs:
           export ARCH=arm
           export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
-          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --disable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --disable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
           # Defaults for remaining historical config prompts; preserve make's exit status.
           (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/kernel-oldconfig.txt" 2>&1
           cp .config "$GITHUB_WORKSPACE/out/kernel-config.txt"
-          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE; do
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
             grep -Fx "CONFIG_$opt=y" .config
           done
           grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
@@ -114,6 +114,8 @@ jobs:
           test "$(git diff --name-only)" = kernel/timeconst.pl
           git diff -- kernel/timeconst.pl | cmp - "$GITHUB_WORKSPACE/out/kernel-timeconst-host.patch"
           sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/kernel-image.sha256"
+          cp System.map "$GITHUB_WORKSPACE/out/kernel-System.map.txt"
+          llvm-readelf -h -l vmlinux > "$GITHUB_WORKSPACE/out/kernel-vmlinux-elf.txt"
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.16.0
@@ -145,7 +147,58 @@ jobs:
       - name: Boot real 2.6.35 ARMv6 reference kernel with no NIC
         run: |
           set -euxo pipefail
-          timeout 180 qemu-system-arm -M realview-eb-mpcore -smp 1 -m 128M -display none -serial stdio -monitor none -nic none -no-reboot -kernel /tmp/frank-linux-2635/arch/arm/boot/zImage -initrd /tmp/frank-armv6-initramfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1' 2>&1 | tee out/guest-console.txt
+          # Collect bounded live CPU state, without changing guest execution.
+          export FRANK_QMP_SOCKET=/tmp/frank-armv6-guest-qmp.sock
+          python3 -u - <<'PY' >out/guest-qmp-registers.txt 2>&1 &
+          import json
+          import os
+          import socket
+          import time
+
+          deadline = time.monotonic() + 15
+          while True:
+              try:
+                  sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  sock.settimeout(3)
+                  sock.connect(os.environ["FRANK_QMP_SOCKET"])
+                  break
+              except OSError:
+                  sock.close()
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(0.2)
+          with sock, sock.makefile("rwb") as stream:
+              print("QMP greeting:", stream.readline().decode().strip())
+
+              def qmp(command, arguments=None):
+                  payload = {"execute": command}
+                  if arguments is not None:
+                      payload["arguments"] = arguments
+                  stream.write(json.dumps(payload).encode() + b"\n")
+                  stream.flush()
+                  while True:
+                      line = stream.readline()
+                      if not line:
+                          raise EOFError("QMP closed")
+                      reply = json.loads(line)
+                      if "return" in reply:
+                          return reply["return"]
+                      if "error" in reply:
+                          raise RuntimeError(reply["error"])
+
+              qmp("qmp_capabilities")
+              for delay in (2, 5, 10, 20, 40, 60):
+                  time.sleep(delay)
+                  print("Sample", time.monotonic(), qmp("query-status"))
+                  print(qmp("human-monitor-command", {"command-line": "info registers"}))
+          PY
+          sampler=$!
+          rc=0
+          timeout 180 qemu-system-arm -M realview-eb-mpcore -smp 1 -m 128M -display none -serial stdio -monitor none -qmp "unix:$FRANK_QMP_SOCKET,server=on,wait=off" -nic none -no-reboot -kernel /tmp/frank-linux-2635/arch/arm/boot/zImage -initrd /tmp/frank-armv6-initramfs.cpio.gz -append 'console=ttyAMA0 earlyprintk rdinit=/init panic=1' 2>&1 | tee out/guest-console.txt || rc=$?
+          kill "$sampler" 2>/dev/null || true
+          wait "$sampler" 2>/dev/null || true
+          cat out/guest-qmp-registers.txt
+          test "$rc" -eq 0
           grep -aE 'GUEST_KERNEL=2\.6\.35 MACHINE=armv6' out/guest-console.txt
           grep -aF 'RAW_CLOCK64 rc=-1 errno=38' out/guest-console.txt
           grep -aF 'PASS: representative libc operations on current emulated environment' out/guest-console.txt
