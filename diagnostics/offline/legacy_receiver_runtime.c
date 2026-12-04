@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <net/if.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,6 +21,10 @@
 
 #define DISC "/tmp/frank-discovery-sysroot"
 #define LAB "/lab"
+#ifndef FRANK_WIRE
+#define FRANK_WIRE 0
+#endif
+#define FRANK_IFACE (FRANK_WIRE ? "eth0" : "dummy0")
 static pid_t bus=-1, avahi=-1, receiver=-1;
 
 static void nap(void) {
@@ -458,7 +463,7 @@ static int route_isolated(void) {
     if(!fgets(b,sizeof b,f)){fclose(f);return 0;}
     while(fgets(b,sizeof b,f)) {
         if(sscanf(b,"%31s %lx",iface,&dest)==2 &&
-           (dest==0||strcmp(iface,"dummy0")))ok=0;
+           (dest==0||strcmp(iface,FRANK_IFACE)))ok=0;
     }
     fclose(f); return ok;
 }
@@ -471,11 +476,44 @@ static void snapshot(pid_t p,const char *label) {
         if(!strncmp(line,"VmRSS:",6)||!strncmp(line,"VmSize:",7)||!strncmp(line,"Threads:",8))fputs(line,stdout);
     fclose(f);
 }
+/* Second boot only: acknowledge completion from the actual external
+ * laboratory peer, never use this listener in the receiver/product path. */
+static int wire_peer_ack(void) {
+    int fd=socket(AF_INET,SOCK_STREAM,0),peer=-1,rc=-1;
+    struct sockaddr_in addr={.sin_family=AF_INET,.sin_port=htons(15001)},from;
+    socklen_t len=sizeof from;
+    struct pollfd p={.fd=fd,.events=POLLIN};
+    struct timeval tv={5,0};
+    const char token[]="FRANK_WIRE_PEER_PASS\n";
+    char buf[sizeof token-1];
+    if(fd<0)return -1;
+    if(inet_pton(AF_INET,"192.0.2.1",&addr.sin_addr)!=1||
+       bind(fd,(struct sockaddr*)&addr,sizeof addr)||listen(fd,1))goto done;
+    puts("LEGACY_WIRE_READY");
+    if(poll(&p,1,60000)!=1||!(p.revents&POLLIN))goto done;
+    peer=accept(fd,(struct sockaddr*)&from,&len);
+    if(peer<0||from.sin_family!=AF_INET||ntohl(from.sin_addr.s_addr)!=0xc0000202u||
+       setsockopt(peer,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof tv))goto done;
+    for(size_t n=0;n<sizeof buf;){
+        ssize_t z=recv(peer,buf+n,sizeof buf-n,0);
+        if(z<=0)goto done;
+        n+=(size_t)z;
+    }
+    if(memcmp(buf,token,sizeof buf)||!alive(&receiver)||!alive(&bus)||!alive(&avahi))goto done;
+    struct stat st;
+    if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)goto done;
+    puts("PASS: legacy external peer acknowledged; receiver alive; zero PCM");
+    rc=0;
+done:
+    if(peer>=0)close(peer);
+    close(fd);
+    return rc;
+}
 static int run(void) {
     if(getuid()!=0)return 1;
     if(mount("proc","/proc","proc",0,NULL)&&errno!=EBUSY)return 2;
     if(mount("sysfs","/sys","sysfs",0,NULL)&&errno!=EBUSY)return 3;
-    if(configure_interface("lo","127.0.0.1",0)||configure_interface("dummy0","192.0.2.1",1))return 4;
+    if(configure_interface("lo","127.0.0.1",0)||configure_interface(FRANK_IFACE,"192.0.2.1",1))return 4;
     dump("/proc/net/route");
     if(!route_isolated())return 5;
     if(setenv("HOME",LAB,1)||setenv("XDG_RUNTIME_DIR",LAB,1)||
@@ -516,6 +554,7 @@ static int run(void) {
     }
     if(!ready)return 15;
     puts("PASS: legacy native RTSP OPTIONS");
+    if(FRANK_WIRE)return wire_peer_ack()?25:0;
     ready=0;
     for(int i=0;i<6;i++){
         if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return 16;
