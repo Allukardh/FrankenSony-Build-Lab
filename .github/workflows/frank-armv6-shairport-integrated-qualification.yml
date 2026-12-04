@@ -69,31 +69,7 @@ jobs:
           chmod +x /tmp/frank-ffmpeg-cc
           printf 'int main(void) { return 0; }\n' > /tmp/frank-cc-smoke.c
           /tmp/frank-ffmpeg-cc -dM -E /tmp/frank-cc-smoke.c > out/arm-compiler-macros.txt
-          grep -Eq '^#define __ARM_ARCH 6
-        if: always()
-        run: |
-          if test -f /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt; then cp /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt out/meson-smoke-log.txt; fi
-          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
-          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
-          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
-          if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
-          if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
-          for component in popt config; do
-            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
-          done
-          if test -d /tmp/frank-tls-build; then
-            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
-          fi
-          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
-      - name: Preserve evidence only
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: frank-armv6-shairport-integrated-qualification-evidence
-          path: out/
-          if-no-files-found: warn
-          retention-days: 14
- out/arm-compiler-macros.txt
+          grep -Eq '^#define __ARM_ARCH 6$' out/arm-compiler-macros.txt
           if grep -q '^#define __ARM_PCS_VFP ' out/arm-compiler-macros.txt; then exit 1; fi
           /tmp/frank-ffmpeg-cc -v -static /tmp/frank-cc-smoke.c -o /tmp/frank-cc-smoke 2>&1 | tee out/arm-compiler-smoke.txt
           llvm-readelf -h -A -l /tmp/frank-cc-smoke > out/arm-compiler-smoke-elf.txt
@@ -147,6 +123,13 @@ jobs:
           if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
           if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
           if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
+          for component in popt config; do
+            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
+          done
+          if test -d /tmp/frank-tls-build; then
+            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
+          fi
+          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
       - name: Preserve evidence only
         if: always()
         uses: actions/upload-artifact@v4
