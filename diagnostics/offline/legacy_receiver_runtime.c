@@ -325,6 +325,71 @@ static int lifecycle(void) {
     puts("PASS: legacy native session ownership and FIN/RST recovery");
     return 0;
 }
+/* Exercise discovery-daemon loss without replacing the live receiver/bus.
+ * Only local dummy-interface registration is in scope. */
+static int deferral_count(void) {
+    FILE *f=fopen(LAB "/receiver.err","r");
+    char line[4096];int n=0;
+    if(!f)return -1;
+    while(fgets(line,sizeof line,f))
+        if(strstr(line,"deferring primary TXT update until entry group exists."))n++;
+    if(ferror(f))n=-1;
+    fclose(f);return n;
+}
+static int discovery_recovery(char *const a[],char *const q[],char *const br[]) {
+    pid_t original_receiver=receiver,original_bus=bus;
+    char *owner[]={DISC "/bin/dbus-send","--system","--print-reply",
+        "--dest=org.freedesktop.DBus","/org/freedesktop/DBus",
+        "org.freedesktop.DBus.NameHasOwner","string:org.freedesktop.Avahi",NULL};
+    if(stop(&avahi))return -1;
+    int ready=0;
+    for(int i=0;i<50;i++){
+        if(!alive(&receiver)||!alive(&bus))return -1;
+        if(!command(owner,LAB "/bus-down",20)&&contains(LAB "/bus-down","boolean false")&&
+           contains(LAB "/receiver.err","avahi client disconnected -- reconnection attempted.")){ready=1;break;}
+        nap();
+    }
+    if(!ready)return -1;
+    dump(LAB "/bus-down");puts("PASS: legacy Avahi owner absent");
+    int before=deferral_count();
+    if(before<0||options())return -1;
+    ready=0;
+    for(int i=0;i<50;i++){
+        if(!alive(&receiver)||!alive(&bus))return -1;
+        int after=deferral_count();
+        if(after>before){printf("LEGACY_TXT_DEFERRALS before=%d after=%d\n",before,after);ready=1;break;}
+        nap();
+    }
+    if(!ready)return -1;
+    puts("PASS: legacy OPTIONS and TXT deferral during Avahi outage");
+    avahi=spawn(a,LAB "/avahi-restart.log",LAB "/avahi-restart.err");
+    if(avahi<0)return -1;
+    ready=0;
+    for(int i=0;i<30;i++){
+        if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return -1;
+        if(!command(q,LAB "/dbus-restart-reply",20)&&contains(LAB "/dbus-restart-reply","avahi 0.9-rc5")){ready=1;break;}
+        nap();
+    }
+    if(!ready)return -1;
+    dump(LAB "/dbus-restart-reply");
+    ready=0;
+    for(int i=0;i<6;i++){
+        if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return -1;
+        if(!command(br,LAB "/browse-restart",100)&&contains(LAB "/browse-restart","=;dummy0;IPv4;")&&
+           contains(LAB "/browse-restart","\\064Frank-Lab;_raop._tcp;local;")&&
+           contains(LAB "/browse-restart",";192.0.2.1;5000;")){ready=1;break;}
+        nap();
+    }
+    if(!ready)return -1;
+    dump(LAB "/browse-restart");
+    if(cycle("127.0.0.3","127.0.0.2",0))return -1;
+    if(receiver!=original_receiver||bus!=original_bus||
+       !alive(&receiver)||!alive(&bus)||!alive(&avahi))return -1;
+    struct stat st;
+    if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return -1;
+    puts("PASS: legacy native Avahi outage recovery and fresh session");
+    return 0;
+}
 static int route_isolated(void) {
     char b[512],iface[32]; unsigned long dest;
     FILE *f=fopen("/proc/net/route","r");
@@ -407,6 +472,8 @@ static int run(void) {
     if(lifecycle())return 21;
     if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return 22;
     snapshot(receiver,"receiver_after_sessions");
+    if(discovery_recovery(a,q,br))return 23;
+    snapshot(receiver,"receiver_after_avahi_recovery");
     if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return 19;
     return 0;
 }
@@ -417,6 +484,7 @@ int main(void) {
     int clean=stop(&receiver); clean|=stop(&avahi);clean|=stop(&bus);
     dump(LAB "/dbus.err");dump(LAB "/avahi.err");dump(LAB "/receiver.err");
     dump(LAB "/client.err");dump(LAB "/browse");
+    dump(LAB "/avahi-restart.err");dump(LAB "/browse-restart");
     struct stat st;
     if(rc){printf("FRANK_LEGACY_RUNTIME_FAIL=%d\n",rc);return rc;}
     if(clean||stat(LAB "/pcm.bin",&st)||st.st_size!=0){puts("FRANK_LEGACY_RUNTIME_FAIL=20");return 20;}
