@@ -1444,3 +1444,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — Native network listener startup reference
 
 [Static evidence](worklog/2026-12-04-b2-native-network-listener-startup-reference.md). Actual local disassembly/relocations of rehashed PARTY and renderer modules and newly recovered xMraPlugin. Closed PARTY worker vtable binding from actual Init; renderer plugin interface slot +0x4c matches startupListener, resolves native DLNA and xMBar runtime IDs via ASM, consults other app states, supports deferred startup via app-state callback/timer. Runtime plugin selection, callback identity and timing, authorized AirPlay origin, same-app manual override and physical cleanup remain pending. Stock archive only for new modules. B2-A/B2-B open C blocked. No hardware, PCM, new CI or firmware change.
+
+## 2026-12-04 — Network plugin configuration and deferred callback verified
+
+[Static evidence](worklog/2026-12-04-b2-network-plugin-selection-and-deferred-callback.md). Local rehashed modules; renderer loads configured MINT-X/xMRA/PluginName, no target configuration value recovered. Actual ASM interface relocation confirms request, app ID/state and callback registration/unregistration slots. Native state callback registration and timer message registration/queue path mapped; no measured delay, target selection or authorized AirPlay identity. Next exact configuration/descriptor, source ownership especially same-app and cleanup. B2-A/B2-B open C blocked; no CI, hardware, firmware or PCM.
