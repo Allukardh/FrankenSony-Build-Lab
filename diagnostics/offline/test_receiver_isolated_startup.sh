@@ -61,7 +61,7 @@ cleanup() {
         # Diagnostics cannot mask the original failing acceptance result.
         set +e
         capture_receiver_crash
-        for log in runtime-dbus.log runtime-avahi.log runtime-avahi-dbus.txt runtime-shairport.log runtime-browse-errors.txt; do
+        for log in runtime-dbus.log runtime-avahi.log runtime-avahi-dbus.txt runtime-shairport.log runtime-browse-errors.txt runtime-avahi-restart.log runtime-avahi-restart-dbus.txt runtime-reconnect-browse-errors.txt; do
             if test -f "$OUT/$log"; then echo "=== $log ==="; tail -n 80 "$OUT/$log"; fi
         done
     fi
@@ -184,7 +184,8 @@ EOF
 ) >"$LAB/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
 pids+=("$!")
 # Observe the actual RTSP endpoint, not just a process existence check.
-python3 - <<'PY' | tee "$OUT/runtime-rtsp.txt"
+probe_options() {
+python3 - <<'PY'
 import socket, time
 deadline = time.monotonic() + 30
 while True:
@@ -215,6 +216,8 @@ with s:
     assert {"ANNOUNCE", "SETUP", "RECORD"} <= set(x.strip() for x in fields["public"].split(","))
 print("PASS: Classic RTSP OPTIONS")
 PY
+}
+probe_options | tee "$OUT/runtime-rtsp.txt"
 # Browse and resolve via the private Avahi client/daemon. This proves
 # local registration, not discovery by an independent peer over the wire.
 for i in $(seq 1 12); do
@@ -229,4 +232,57 @@ for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
 wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-pcm-size.txt"
 test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: isolated ARMv6 Classic registration and RTSP OPTIONS; zero PCM' | tee "$OUT/runtime-result.txt"
+# Independent regression: stop only the private Avahi daemon while keeping
+# the receiver and D-Bus alive. Direct RTSP must remain usable, then the
+# same receiver process must publish again after Avahi restarts.
+receiver_pid="${pids[2]}"
+kill "${pids[1]}"
+wait "${pids[1]}" || true
+pids[1]=""
+for i in $(seq 1 100); do
+    kill -0 "$receiver_pid" "${pids[0]}"
+    if timeout 2 qemu-arm -cpu arm1136 "$DISC/bin/dbus-send" --system --print-reply \
+        --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner \
+        string:org.freedesktop.Avahi >"$OUT/runtime-reconnect-bus-down.txt" 2>&1 &&
+        grep -q 'boolean false' "$OUT/runtime-reconnect-bus-down.txt" &&
+        grep -Fq 'avahi client disconnected -- reconnection attempted.' "$OUT/runtime-shairport.log"; then
+        break
+    fi
+    sleep 0.1
+done
+grep -q 'boolean false' "$OUT/runtime-reconnect-bus-down.txt"
+grep -Fq 'avahi client disconnected -- reconnection attempted.' "$OUT/runtime-shairport.log"
+kill -0 "$receiver_pid"
+before="$(grep -Fc 'deferring primary TXT update until entry group exists.' "$OUT/runtime-shairport.log" || true)"
+probe_options | tee "$OUT/runtime-reconnect-rtsp-while-down.txt"
+for i in $(seq 1 100); do
+    kill -0 "$receiver_pid"
+    after="$(grep -Fc 'deferring primary TXT update until entry group exists.' "$OUT/runtime-shairport.log" || true)"
+    if (( after > before )); then break; fi
+    sleep 0.1
+done
+test "$after" -gt "$before"
+printf 'TXT deferral count before=%s after=%s\n' "$before" "$after" | tee "$OUT/runtime-reconnect-deferral.txt"
+qemu-arm -cpu arm1136 "$DISC/sbin/avahi-daemon" --no-drop-root --no-rlimits -f "$LAB/avahi.conf" >"$OUT/runtime-avahi-restart.log" 2>&1 &
+pids[1]="$!"
+for i in $(seq 1 100); do
+    for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
+    if timeout 2 qemu-arm -cpu arm1136 "$DISC/bin/dbus-send" --system --print-reply --dest=org.freedesktop.Avahi / org.freedesktop.Avahi.Server.GetVersionString >"$OUT/runtime-avahi-restart-dbus.txt" 2>&1; then break; fi
+    sleep 0.1
+done
+grep -F 'avahi 0.9-rc5' "$OUT/runtime-avahi-restart-dbus.txt"
+for i in $(seq 1 12); do
+    for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
+    if timeout 10 qemu-arm -cpu arm1136 "$DISC/bin/avahi-browse" -r -t -p _raop._tcp >"$OUT/runtime-reconnect-browse.txt" 2>"$OUT/runtime-reconnect-browse-errors.txt" &&
+        grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-reconnect-browse.txt"; then break; fi
+    sleep 1
+done
+cat "$OUT/runtime-reconnect-browse.txt"
+grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-reconnect-browse.txt"
+probe_options | tee "$OUT/runtime-reconnect-rtsp-after-restart.txt"
+test "$receiver_pid" = "${pids[2]}"
+for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
+wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-reconnect-pcm-size.txt"
+test ! -s "$LAB/runtime-pcm.bin"
+echo 'PASS: same ARMv6 receiver survives Avahi outage and republishes; zero PCM' | tee "$OUT/runtime-reconnect-result.txt"
 rm "$LAB/runtime-pcm.bin"
