@@ -1,0 +1,5 @@
+# Native Linux 2.6.35 RSA control qualification
+
+## 2026-12-04 — Native legacy RSA qualification PASS
+
+CI #26 run 47395885514 exact 11d60619adeb07f766ea0c1ccd3debd1ad3ca34a, all five jobs SUCCESS. Final job 145262943754 native Linux 2.6.35 ARMv6 no-NIC guest: valid mathematical RSA-OAEP wrapped 15-byte key rejected with 456 before UDP allocation; 16-byte key accepted, exclusive session and clean teardown/UDP release; independent host OpenSSL recovered exact 32-byte challenge/IP/RAOP identity/padding; guest runtime exit 0, QMP controlled exit, zero PCM. Prior runtime regressions preserved. Artifact 15874590845 size 103761 service SHA256 bd541cce0d57a8c1830236a329664406b6919d46d9b79eb636f4447823f89e72 (not independently downloaded/rehashed). MPFR official/fallback download passed with unchanged pin. Promote the three tested technical files onto current main without dropping intervening documentation, restoring main-only trigger. New exact-main CI required. Remaining legacy independent wire and resource/privilege qualification; native B2-A/B2-B open and C blocked. No Sony firmware deployment, physical action or audio.
