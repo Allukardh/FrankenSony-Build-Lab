@@ -1416,3 +1416,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — Concrete XIF Info client and result boundary resolved
 
 [Static evidence](worklog/2026-12-04-b2-xif-stub-result-boundary.md). Locally rehashed Sony modules; constructor Info stub +0x2c -> vtable +0x11c -> concrete synchronous XIF setter, independent IFCON and SYSCON getter functions, transport return versus output result distinguished. IFCON-changed observer in FunctionServiceRel is log-only; not a completion barrier. Next actual service-side Info dispatch, hardware commitment, authorized origin and rollback/manual override. No new CI, physical operation, firmware change or PCM. B2-A/B2-B open, C blocked.
+
+## 2026-12-04 — Info server and readback domains distinguished
+
+[Static evidence](worklog/2026-12-04-b2-info-server-readback-domains.md). Recovered and rehashed stock 0257 bdpprog; exact accepted ZIP search no match this round. Prior accepted audit corroborates setter nonpropagation. Reverified Info/CInfo server wrapper, lower status/registry write, SYS getter registry/cache fallback, IFCON event-cache getter, and separate direct RM current-function GET candidate with distinct return contract. New observations stock-only pending exact accepted comparison. Next direct-get callers/provider/freshness, authorized requester and rollback/manual override. No physical discriminator selected, no new CI, firmware changes or PCM. B2-A/B2-B open C blocked.
