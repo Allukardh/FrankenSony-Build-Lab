@@ -10,14 +10,49 @@ RANLIB="$(command -v llvm-ranlib)"
 test -x "$AR"
 test -x "$RANLIB"
 cat >"$CC" <<'EOF'
-#!/bin/sh
-exec zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
+#!/usr/bin/env bash
+set -euo pipefail
+case "$0" in
+    *-cxx) driver=c++; ext=cc ;;
+    *) driver=cc; ext=c ;;
+esac
+args=("$@")
+preprocess=no
+stdin_index=-1
+for i in "${!args[@]}"; do
+    case "${args[$i]}" in
+        -E) preprocess=yes ;;
+        -) stdin_index=$i ;;
+    esac
+done
+# Meson 1.3.2 probes using -E -dM -. Materialize stdin to a named
+# source, preserving actual input and all other arguments.
+if test "$preprocess" = yes && test "$stdin_index" -ge 0; then
+    tmp="$(mktemp --suffix=".$ext")"
+    trap 'rm -f "$tmp"' EXIT
+    cat >"$tmp"
+    args[$stdin_index]="$tmp"
+    zig "$driver" -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "${args[@]}"
+else
+    exec zig "$driver" -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "${args[@]}"
+fi
 EOF
-cat >"$CXX" <<'EOF'
-#!/bin/sh
-exec zig c++ -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft "$@"
-EOF
+cp "$CC" "$CXX"
 chmod +x "$CC" "$CXX"
+bash -n "$CC"
+for compiler in "$CC" "$CXX"; do
+    name="$(basename "$compiler")"
+    # Same invocation as Meson's Clang detector, with a sentinel to
+    # prove stdin is actually passed through, not fabricated output.
+    printf '#define FRANK_STDIN_PROBE 563\n' | "$compiler" -E -dM - >"$OUT/$name-stdin-macros.txt"
+    grep -Fx '#define FRANK_STDIN_PROBE 563' "$OUT/$name-stdin-macros.txt"
+    grep -Fx '#define __ARM_ARCH 6' "$OUT/$name-stdin-macros.txt"
+    if grep -q '^#define __ARM_PCS_VFP ' "$OUT/$name-stdin-macros.txt"; then exit 1; fi
+done
+# Ordinary cross-compile and execution must still work.
+printf 'int main(void) { return 0; }\n' >/tmp/frank-discovery-smoke.c
+"$CC" -static /tmp/frank-discovery-smoke.c -o /tmp/frank-discovery-smoke
+timeout 30 qemu-arm -cpu arm1136 /tmp/frank-discovery-smoke
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH
 git init /tmp/frank-expat-src
