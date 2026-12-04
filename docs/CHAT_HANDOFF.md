@@ -46,3 +46,8 @@
 ## 2026-12-04 — RealView RAM correction advances boot; revision B IRQ fix prepared
 
 [Evidence](worklog/2026-12-04-linux2635-realview-revb-irq-fix.md): guest #5 47335971974/job 145051302258 build PASS, 256MiB RAM removes allocator Oops, now stalls calibrate_delay+0x8c, QMP svc32. Artifact 15841123523 independently SHA256 9c971bd9e41c77dc8e58b7d93defeb3076d5ae49a2f802e4728715c0916a3706, CRC PASS. Exact Linux board-eb.h and QEMU 8.2.2 source establish previous non-REVB GIC mapping mismatch; candidate 040af7f7b652aadbcb19050b4add86512185cd6d enables REVB with assertion, no lpj bypass. Actual boot/ABI pending; receiver unchanged, B2 open C blocked.
+
+
+## PREPARED — 2026-12-04 — Linux 2.6.35 ARMv6 ABI PASS; controlled emulator exit
+
+Base a5fed70bf4f3d5630fbf676d74e7444ea8833e60. Guest #6 run 47338708467/job 145060642016: full boot and actual ARMv6 libc probe PASS, raw clock64 ENOSYS, child exit 0, explicit PASS marker. CI FAILED only because RealView restart failed and halted, QEMU timed out 124. Downloaded artifact 15842596760 175311 bytes, independent SHA256 4d150c8361c2b465cec30431dee134312978cd2235e3f38e78d966ceb3848f83, CRC PASS. Proposed host-only QMP quit after exact positive markers, no negative marker/Oops/panic, observed restart-failed halt, require QMP acknowledgement and QEMU exit 0. Preserve all probe/boot criteria, no timeout acceptance, no kernel runtime changes. Scope generic reference guest, not full receiver or Sony. B2 open C blocked.
