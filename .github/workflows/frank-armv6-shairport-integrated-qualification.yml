@@ -121,6 +121,257 @@ jobs:
           set -euxo pipefail
           bash -n diagnostics/offline/test_receiver_isolated_startup.sh
           sudo timeout 240 unshare --net --mount --propagation private --fork --kill-child -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash diagnostics/offline/test_receiver_isolated_startup.sh
+      # Reference guest steps derived from standalone guest #7, exact kernel pin and acceptance retained.
+      # Do not transfer deployable binaries as CI artifacts. Evidence is namespaced below out/legacy-guest.
+      - name: Host tools and historical kernel-only compiler
+        run: |
+          set -euxo pipefail
+          mkdir -p out/legacy-guest /tmp/frank-kernel-toolchain
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/legacy-guest/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio curl llvm gcc make git xz-utils libgmp-dev libmpc3 2>&1 | tee out/legacy-guest/apt-install.txt
+          qemu-system-arm --version | tee out/legacy-guest/qemu-system-version.txt
+          qemu-system-arm -machine help | tee out/legacy-guest/qemu-machines.txt
+          grep -w realview-eb-mpcore out/legacy-guest/qemu-machines.txt
+          # GCC4 is for the historical kernel only, not modern receiver userspace.
+          cd /tmp/frank-kernel-toolchain
+          base=https://cdn.kernel.org/pub/tools/crosstool/files/bin/x86_64/4.9.4
+          archive=x86_64-gcc-4.9.4-nolibc-arm-linux-gnueabi.tar.xz
+          curl -fSL --retry 3 --max-time 180 "$base/$archive" -o "$archive"
+          curl -fSL --retry 3 --max-time 180 "$base/sha256sums.asc" -o sha256sums.asc
+          awk -v f="$archive" '$2==f || $2=="*"f {print $1 "  " f}' sha256sums.asc > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-toolchain.sha256"
+          test "$(wc -l < "$GITHUB_WORKSPACE/out/legacy-guest/kernel-toolchain.sha256")" = 1
+          sha256sum -c "$GITHUB_WORKSPACE/out/legacy-guest/kernel-toolchain.sha256"
+          echo "df4bbafb808f6d55dbcb983904193a54a90825153a355e74717fff9a30161630  $archive" | sha256sum -c -
+          tar -xJf "$archive"
+          cc="$(find "$PWD" -type f -path '*/bin/arm-linux-gnueabi-gcc' -print -quit)"
+          test -x "$cc"
+          "$cc" --version | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-gcc.txt"
+          grep -F '4.9.4' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-gcc.txt"
+          # cc1 requires MPFR SONAME 4; Ubuntu ships a newer incompatible
+          # SONAME. Build the genuine historical ABI in a private host prefix.
+          curl -fSL --retry 3 --max-time 180 https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz -o mpfr-3.1.6.tar.xz
+          echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -
+          sha256sum mpfr-3.1.6.tar.xz > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr.sha256"
+          tar -xJf mpfr-3.1.6.tar.xz
+          cd mpfr-3.1.6
+          ./configure --prefix=/tmp/frank-kernel-host-abi --enable-shared --disable-static 2>&1 | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-configure.txt"
+          make -j2 2>&1 | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-build.txt"
+          make -j2 check 2>&1 | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-check.txt"
+          make install
+          test -f /tmp/frank-kernel-host-abi/lib/libmpfr.so.4
+          llvm-readelf -d /tmp/frank-kernel-host-abi/lib/libmpfr.so.4 | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-soname.txt"
+          grep -F 'libmpfr.so.4' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-soname.txt"
+          export LD_LIBRARY_PATH="/tmp/frank-kernel-host-abi/lib"
+          cc1="$("$cc" -print-prog-name=cc1)"
+          ldd "$cc1" | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-cc1-ldd.txt"
+          grep -F 'libmpfr.so.4 => /tmp/frank-kernel-host-abi/lib/libmpfr.so.4' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-cc1-ldd.txt"
+          if grep -F 'not found' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-cc1-ldd.txt"; then exit 1; fi
+          printf 'int frank_probe(void) { return 42; }\n' > /tmp/frank-kernel-cc-probe.c
+          "$cc" -march=armv6 -marm -c /tmp/frank-kernel-cc-probe.c -o /tmp/frank-kernel-cc-probe.o
+          llvm-readelf -h -A /tmp/frank-kernel-cc-probe.o | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-cc-probe.txt"
+          grep -Eq 'Machine:[[:space:]]+ARM' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-cc-probe.txt"
+          echo "CROSS_COMPILE=${cc%gcc}" >> "$GITHUB_ENV"
+          echo "FRANK_KERNEL_HOST_LIB=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
+      - name: Build exact upstream 2.6.35 for RealView ARM11 MPCore
+        run: |
+          set -euxo pipefail
+          git init /tmp/frank-linux-2635
+          cd /tmp/frank-linux-2635
+          git remote add origin https://github.com/torvalds/linux.git
+          git fetch --depth 1 origin refs/tags/v2.6.35:refs/tags/v2.6.35
+          git checkout --detach refs/tags/v2.6.35
+          test "$(git rev-parse HEAD)" = 9fe6206f400646a2322096b56c59891d530e8d51
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-source-commit.txt"
+          # Backport upstream 63a3f603413ffe82ad775f2d62a5afff87fd94a0:
+          # host Perl generator only; preserve all conversion arithmetic.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("kernel/timeconst.pl")
+          s = p.read_text()
+          old = "\t@val = @{$canned_values{$hz}};\n\tif (!defined(@val)) {\n\t\t@val = compute_values($hz);\n\t}\n"
+          new = "\t$cv = $canned_values{$hz};\n\t@val = defined($cv) ? @$cv : compute_values($hz);\n"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff --check
+          test "$(git diff --name-only)" = kernel/timeconst.pl
+          git diff -- kernel/timeconst.pl > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-host.patch"
+          perl -c kernel/timeconst.pl
+          for hz in 100 137 250 1000; do
+            perl kernel/timeconst.pl "$hz" > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-$hz.txt"
+            grep -Fx "#if HZ != $hz" "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-$hz.txt"
+            grep -q '^#define HZ_TO_MSEC_MUL32 ' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-$hz.txt"
+            grep -q '^#define USEC_TO_HZ_DEN ' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-$hz.txt"
+          done
+          export ARCH=arm
+          export LOCALVERSION=-frank-lab
+          export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
+          make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
+          # Defaults for remaining historical config prompts; preserve make's exit status.
+          (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-oldconfig.txt" 2>&1
+          cp .config "$GITHUB_WORKSPACE/out/legacy-guest/kernel-config.txt"
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
+            grep -Fx "CONFIG_$opt=y" .config
+          done
+          grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
+          make -j2 HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' zImage 2>&1 | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-build.txt"
+          git diff --check
+          test "$(git diff --name-only)" = kernel/timeconst.pl
+          git diff -- kernel/timeconst.pl | cmp - "$GITHUB_WORKSPACE/out/legacy-guest/kernel-timeconst-host.patch"
+          make -s HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' kernelrelease | tee "$GITHUB_WORKSPACE/out/legacy-guest/kernel-release.txt"
+          grep -Fx 2.6.35-frank-lab "$GITHUB_WORKSPACE/out/legacy-guest/kernel-release.txt"
+          sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-image.sha256"
+          cp System.map "$GITHUB_WORKSPACE/out/legacy-guest/kernel-System.map.txt"
+          llvm-readelf -h -l vmlinux > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-vmlinux-elf.txt"
+      - name: Package identical static receiver with unchanged ABI probe
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/frank-armv6-initramfs/dev
+          zig version > out/legacy-guest/zig-version.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("diagnostics/offline/legacy_guest_init.c")
+          s = p.read_text()
+          old = 'if (strncmp(u.release, "2.6.32", 6)) return 2;'
+          assert s.count(old) == 1
+          s = s.replace(old, 'if (strcmp(u.release, "2.6.35-frank-lab") || strncmp(u.machine, "armv6", 5)) return 2;')
+          # Keep the entire ABI probe; add one native exec/wait only.
+          old = "    return 0;\n}\nint main(void) {"
+          new = "    pid = fork();\n    if (pid < 0) { perror(\"fork receiver\"); return 8; }\n    if (pid == 0) {\n        execl(\"/shairport-sync\", \"shairport-sync\", \"--version\", (char *)NULL);\n        perror(\"exec receiver\");\n        _exit(127);\n    }\n    status = 0;\n    if (waitpid(pid, &status, 0) != pid) { perror(\"waitpid receiver\"); return 9; }\n    printf(\"RECEIVER_VERSION_WAIT_STATUS=%d\\n\", status);\n    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) return 10;\n    puts(\"FRANK_LEGACY_RECEIVER_VERSION_PASS\");\n    return 0;\n}\nint main(void) {"
+          assert s.count(old) == 1
+          s = s.replace(old, new, 1)
+          Path("/tmp/frank-armv6-init.c").write_text(s)
+          PY
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static -pthread diagnostics/offline/legacy_abi_probe.c -o /tmp/frank-armv6-initramfs/legacy_abi_probe
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static /tmp/frank-armv6-init.c -o /tmp/frank-armv6-initramfs/init
+          llvm-readelf -h -A -l -d /tmp/frank-armv6-initramfs/init /tmp/frank-armv6-initramfs/legacy_abi_probe > out/legacy-guest/guest-elf.txt
+          test "$(grep -c 'ARM v6' out/legacy-guest/guest-elf.txt)" -ge 2
+          if grep -Eq 'INTERP|\(NEEDED\)' out/legacy-guest/guest-elf.txt; then exit 1; fi
+          sha256sum /tmp/frank-armv6-initramfs/init /tmp/frank-armv6-initramfs/legacy_abi_probe > out/legacy-guest/guest-binaries.sha256
+          # Copy the very same executable tested by all previous runtime steps.
+          install -m 0755 /tmp/frank-shairport-integrated/shairport-sync /tmp/frank-armv6-initramfs/shairport-sync
+          cmp /tmp/frank-shairport-integrated/shairport-sync /tmp/frank-armv6-initramfs/shairport-sync
+          test "$(sha256sum /tmp/frank-armv6-initramfs/shairport-sync | cut -d' ' -f1)" = "$(cut -d' ' -f1 out/shairport-binary.sha256)"
+          sha256sum /tmp/frank-armv6-initramfs/shairport-sync > out/legacy-guest/receiver.sha256
+          sudo mknod /tmp/frank-armv6-initramfs/dev/console c 5 1
+          sudo mknod /tmp/frank-armv6-initramfs/dev/null c 1 3
+          sudo mknod /tmp/frank-armv6-initramfs/dev/urandom c 1 9
+          (cd /tmp/frank-armv6-initramfs && find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -9 > /tmp/frank-armv6-initramfs.cpio.gz)
+          sha256sum /tmp/frank-armv6-initramfs.cpio.gz > out/legacy-guest/guest-initramfs.sha256
+      - name: Native receiver version-only execution on Linux 2.6.35 (no NIC)
+        run: |
+          set -euxo pipefail
+          # QEMU RealView MPCore private peripherals use revision B at 0x10100000.
+          # Linux 2.6.35 realview_fixup() assumes a full 256 MiB low bank.
+          # Match the emulated physical RAM to that board contract.
+          # Collect bounded CPU state; quit only after validated terminal guest halt.
+          export FRANK_QMP_SOCKET=/tmp/frank-armv6-guest-qmp.sock
+          python3 -u - <<'PY' >out/legacy-guest/guest-qmp-registers.txt 2>&1 &
+          import json
+          import os
+          from pathlib import Path
+          import socket
+          import time
+
+          deadline = time.monotonic() + 15
+          while True:
+              try:
+                  sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  sock.settimeout(3)
+                  sock.connect(os.environ["FRANK_QMP_SOCKET"])
+                  break
+              except OSError:
+                  sock.close()
+                  if time.monotonic() >= deadline:
+                      raise
+                  time.sleep(0.2)
+          with sock, sock.makefile("rwb") as stream:
+              print("QMP greeting:", stream.readline().decode().strip())
+
+              def qmp(command, arguments=None):
+                  payload = {"execute": command}
+                  if arguments is not None:
+                      payload["arguments"] = arguments
+                  stream.write(json.dumps(payload).encode() + b"\n")
+                  stream.flush()
+                  while True:
+                      line = stream.readline()
+                      if not line:
+                          raise EOFError("QMP closed")
+                      reply = json.loads(line)
+                      if "return" in reply:
+                          return reply["return"]
+                      if "error" in reply:
+                          raise RuntimeError(reply["error"])
+
+              qmp("qmp_capabilities")
+              # The reference board cannot complete the guest's reboot.
+              # Accept only its observed terminal halt AFTER every exact
+              # positive probe marker; never convert a timeout into PASS.
+              required = {
+                  "Memory: 256MB = 256MB total",
+                  "GUEST_KERNEL=2.6.35-frank-lab MACHINE=armv6l",
+                  "RAW_CLOCK64 rc=-1 errno=38",
+                  "PASS: representative libc operations on current emulated environment",
+                  "PROBE_WAIT_STATUS=0",
+                  "RECEIVER_VERSION_WAIT_STATUS=0",
+                  "FRANK_LEGACY_RECEIVER_VERSION_PASS",
+                  "FRANK_LEGACY_GUEST_PROBE_PASS",
+                  "Restarting system.",
+                  "Reboot failed -- System halted",
+              }
+              expected_version = Path("out/shairport-version.txt").read_text().strip()
+              assert expected_version.startswith("5.6.3-") and "\n" not in expected_version
+              required.add(expected_version)
+              forbidden = ("FRANK_LEGACY_GUEST_PROBE_FAIL=", "Internal error:",
+                           "Kernel panic", "Unable to handle kernel", "Oops:")
+              console = Path("out/legacy-guest/guest-console.txt")
+              started = time.monotonic()
+              next_sample = started
+              while time.monotonic() - started < 165:
+                  if console.exists():
+                      log = console.read_text(errors="replace")
+                      lines = log.splitlines()
+                      if required.issubset(lines) and not any(x in log for x in forbidden):
+                          assert lines.index(expected_version) < lines.index("RECEIVER_VERSION_WAIT_STATUS=0") < lines.index("FRANK_LEGACY_RECEIVER_VERSION_PASS") < lines.index("FRANK_LEGACY_GUEST_PROBE_PASS") < lines.index("Restarting system.") < lines.index("Reboot failed -- System halted")
+                          print("Validated terminal guest halt after ABI PASS")
+                          qmp("quit")
+                          print("PASS: QMP controlled exit acknowledged")
+                          break
+                  if time.monotonic() >= next_sample:
+                      print("Sample", time.monotonic(), qmp("query-status"))
+                      print(qmp("human-monitor-command", {"command-line": "info registers"}))
+                      next_sample = time.monotonic() + 10
+                  time.sleep(0.2)
+              else:
+                  raise RuntimeError("No validated terminal guest halt within bound")
+          PY
+          sampler=$!
+          rc=0
+          timeout 180 qemu-system-arm -M realview-eb-mpcore -smp 1 -m 256M -display none -serial stdio -monitor none -qmp "unix:$FRANK_QMP_SOCKET,server=on,wait=off" -nic none -no-reboot -kernel /tmp/frank-linux-2635/arch/arm/boot/zImage -initrd /tmp/frank-armv6-initramfs.cpio.gz -append 'console=ttyAMA0 earlyprintk rdinit=/init panic=1' 2>&1 | tee out/legacy-guest/guest-console.txt || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            kill "$sampler" 2>/dev/null || true
+            wait "$sampler" 2>/dev/null || true
+            cat out/legacy-guest/guest-qmp-registers.txt
+            exit "$rc"
+          fi
+          sampler_rc=0
+          wait "$sampler" || sampler_rc=$?
+          cat out/legacy-guest/guest-qmp-registers.txt
+          test "$sampler_rc" -eq 0
+          grep -Fx 'PASS: QMP controlled exit acknowledged' out/legacy-guest/guest-qmp-registers.txt
+          grep -aF 'Memory: 256MB = 256MB total' out/legacy-guest/guest-console.txt
+          grep -aE 'GUEST_KERNEL=2\.6\.35-frank-lab MACHINE=armv6' out/legacy-guest/guest-console.txt
+          if grep -aE 'Internal error:|Kernel panic|Unable to handle kernel|Oops:' out/legacy-guest/guest-console.txt; then exit 1; fi
+          grep -aF 'RAW_CLOCK64 rc=-1 errno=38' out/legacy-guest/guest-console.txt
+          grep -aF 'PASS: representative libc operations on current emulated environment' out/legacy-guest/guest-console.txt
+          grep -aF 'PROBE_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
+          grep -aF 'RECEIVER_VERSION_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
+          grep -aF 'FRANK_LEGACY_RECEIVER_VERSION_PASS' out/legacy-guest/guest-console.txt
+          tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$(cat out/shairport-version.txt)"
+          grep -aF 'FRANK_LEGACY_GUEST_PROBE_PASS' out/legacy-guest/guest-console.txt
+          if grep -aF 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
       - name: Preserve build diagnostics
         if: always()
         run: |
