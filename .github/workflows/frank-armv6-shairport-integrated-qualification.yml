@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
+      - 'diagnostics/offline/legacy_receiver_runtime.c'
       - 'diagnostics/offline/test_receiver_isolated_startup.sh'
       - 'diagnostics/offline/build_receiver_modern_core.sh'
       - 'diagnostics/offline/receiver_core_modern_probe.c'
@@ -207,11 +208,11 @@ jobs:
           export LOCALVERSION=-frank-lab
           export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
-          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --enable NETDEVICES --enable DUMMY --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
           # Defaults for remaining historical config prompts; preserve make's exit status.
           (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-oldconfig.txt" 2>&1
           cp .config "$GITHUB_WORKSPACE/out/legacy-guest/kernel-config.txt"
-          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST NETDEVICES DUMMY SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
             grep -Fx "CONFIG_$opt=y" .config
           done
           grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
@@ -241,6 +242,10 @@ jobs:
           new = "    pid = fork();\n    if (pid < 0) { perror(\"fork receiver\"); return 8; }\n    if (pid == 0) {\n        execl(\"/shairport-sync\", \"shairport-sync\", \"--version\", (char *)NULL);\n        perror(\"exec receiver\");\n        _exit(127);\n    }\n    status = 0;\n    if (waitpid(pid, &status, 0) != pid) { perror(\"waitpid receiver\"); return 9; }\n    printf(\"RECEIVER_VERSION_WAIT_STATUS=%d\\n\", status);\n    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) return 10;\n    puts(\"FRANK_LEGACY_RECEIVER_VERSION_PASS\");\n    return 0;\n}\nint main(void) {"
           assert s.count(old) == 1
           s = s.replace(old, new, 1)
+          old = '    puts("FRANK_LEGACY_RECEIVER_VERSION_PASS");\n    return 0;'
+          new = '    puts("FRANK_LEGACY_RECEIVER_VERSION_PASS");\n    pid = fork();\n    if (pid < 0) return 11;\n    if (pid == 0) { execl("/legacy_receiver_runtime", "legacy_receiver_runtime", (char *)NULL); perror("exec runtime"); _exit(127); }\n    status = 0;\n    if (waitpid(pid, &status, 0) != pid) return 12;\n    printf("LEGACY_RUNTIME_WAIT_STATUS=%d\\n", status);\n    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) return 13;\n    return 0;'
+          assert s.count(old) == 1
+          s = s.replace(old, new, 1)
           Path("/tmp/frank-armv6-init.c").write_text(s)
           PY
           zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static -pthread diagnostics/offline/legacy_abi_probe.c -o /tmp/frank-armv6-initramfs/legacy_abi_probe
@@ -254,12 +259,76 @@ jobs:
           cmp /tmp/frank-shairport-integrated/shairport-sync /tmp/frank-armv6-initramfs/shairport-sync
           test "$(sha256sum /tmp/frank-armv6-initramfs/shairport-sync | cut -d' ' -f1)" = "$(cut -d' ' -f1 out/shairport-binary.sha256)"
           sha256sum /tmp/frank-armv6-initramfs/shairport-sync > out/legacy-guest/receiver.sha256
+          root=/tmp/frank-armv6-initramfs
+          disc=/tmp/frank-discovery-sysroot
+          mkdir -p "$root"/{proc,sys,etc,lab,tmp,run,var/run} "$root$disc"/{bin,sbin,run/avahi-daemon}
+          printf 'root:x:0:0:root:/lab:/bin/false\navahi:x:29999:29999:Avahi lab:/nonexistent:/bin/false\n' >"$root/etc/passwd"
+          printf 'root:x:0:\navahi:x:29999:\n' >"$root/etc/group"
+          printf '127.0.0.1 localhost\n192.0.2.1 frank-lab\n' >"$root/etc/hosts"
+          cat >"$root/lab/bus.conf" <<'EOF'
+          <busconfig>
+            <type>system</type>
+            <listen>unix:path=/lab/bus.sock</listen>
+            <auth>EXTERNAL</auth>
+            <policy user="root">
+              <allow own="*"/>
+              <allow send_destination="*"/>
+              <allow receive_sender="*"/>
+            </policy>
+          </busconfig>
+          EOF
+          cat >"$root/lab/avahi.conf" <<'EOF'
+          [server]
+          host-name=frank-lab
+          use-ipv4=yes
+          use-ipv6=no
+          allow-interfaces=dummy0
+          enable-dbus=yes
+          [wide-area]
+          enable-wide-area=no
+          [publish]
+          publish-hinfo=no
+          publish-workstation=no
+          [reflector]
+          enable-reflector=no
+          EOF
+          cat >"$root/lab/shairport.conf" <<'EOF'
+          general = {
+              name = "Frank-Lab";
+              output_backend = "stdout";
+              mdns_backend = "avahi";
+              interface = "dummy0";
+              address = "192.0.2.1";
+              port = 5000;
+              alac_decoder = "ffmpeg";
+              interpolation = "vernier";
+          };
+          diagnostics = { statistics = "yes"; };
+          metadata = { pipe_name = "${FRANK_LAB_DIR}/metadata"; };
+          sessioncontrol = {
+              allow_session_interruption = "no";
+              session_timeout = 60;
+              active_state_timeout = 10.0;
+          };
+          EOF
+          for rel in bin/dbus-daemon bin/dbus-send sbin/avahi-daemon bin/avahi-browse; do
+            install -m 0755 "$disc/$rel" "$root$disc/$rel"
+            cmp "$disc/$rel" "$root$disc/$rel"
+            sha256sum "$root$disc/$rel" >>out/legacy-guest/service-binaries.sha256
+          done
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -Werror -static diagnostics/offline/legacy_receiver_runtime.c -o "$root/legacy_receiver_runtime"
+          llvm-readelf -h -A -l -d "$root/legacy_receiver_runtime" >out/legacy-guest/runtime-harness-elf.txt
+          grep -F 'Description: ARM v6' out/legacy-guest/runtime-harness-elf.txt
+          if grep -Eq 'INTERP|\(NEEDED\)' out/legacy-guest/runtime-harness-elf.txt; then exit 1; fi
+          sha256sum "$root/legacy_receiver_runtime" >out/legacy-guest/runtime-harness.sha256
+          cp "$root"/lab/*.conf out/legacy-guest/
+          sudo mknod "$root/dev/random" c 1 8
           sudo mknod /tmp/frank-armv6-initramfs/dev/console c 5 1
           sudo mknod /tmp/frank-armv6-initramfs/dev/null c 1 3
           sudo mknod /tmp/frank-armv6-initramfs/dev/urandom c 1 9
           (cd /tmp/frank-armv6-initramfs && find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -9 > /tmp/frank-armv6-initramfs.cpio.gz)
           sha256sum /tmp/frank-armv6-initramfs.cpio.gz > out/legacy-guest/guest-initramfs.sha256
-      - name: Native receiver version-only execution on Linux 2.6.35 (no NIC)
+      - name: Native receiver services and local control on Linux 2.6.35 (no NIC)
         run: |
           set -euxo pipefail
           # QEMU RealView MPCore private peripherals use revision B at 0x10100000.
@@ -317,6 +386,12 @@ jobs:
                   "PROBE_WAIT_STATUS=0",
                   "RECEIVER_VERSION_WAIT_STATUS=0",
                   "FRANK_LEGACY_RECEIVER_VERSION_PASS",
+                  "PASS: legacy native D-Bus and Avahi reply",
+                  "PASS: legacy native RTSP OPTIONS",
+                  "PASS: legacy native local RAOP resolution",
+                  "LEGACY_RUNTIME_PCM_BYTES=0",
+                  "FRANK_LEGACY_RUNTIME_PASS",
+                  "LEGACY_RUNTIME_WAIT_STATUS=0",
                   "FRANK_LEGACY_GUEST_PROBE_PASS",
                   "Restarting system.",
                   "Reboot failed -- System halted",
@@ -324,7 +399,7 @@ jobs:
               expected_version = Path("out/shairport-version.txt").read_text().strip()
               assert expected_version.startswith("5.6.3-") and "\n" not in expected_version
               required.add(expected_version)
-              forbidden = ("FRANK_LEGACY_GUEST_PROBE_FAIL=", "Internal error:",
+              forbidden = ("FRANK_LEGACY_RUNTIME_FAIL=", "FRANK_LEGACY_GUEST_PROBE_FAIL=", "Internal error:",
                            "Kernel panic", "Unable to handle kernel", "Oops:")
               console = Path("out/legacy-guest/guest-console.txt")
               started = time.monotonic()
@@ -334,7 +409,7 @@ jobs:
                       log = console.read_text(errors="replace")
                       lines = log.splitlines()
                       if required.issubset(lines) and not any(x in log for x in forbidden):
-                          assert lines.index(expected_version) < lines.index("RECEIVER_VERSION_WAIT_STATUS=0") < lines.index("FRANK_LEGACY_RECEIVER_VERSION_PASS") < lines.index("FRANK_LEGACY_GUEST_PROBE_PASS") < lines.index("Restarting system.") < lines.index("Reboot failed -- System halted")
+                          assert lines.index(expected_version) < lines.index("RECEIVER_VERSION_WAIT_STATUS=0") < lines.index("FRANK_LEGACY_RECEIVER_VERSION_PASS") < lines.index("FRANK_LEGACY_RUNTIME_PASS") < lines.index("LEGACY_RUNTIME_WAIT_STATUS=0") < lines.index("FRANK_LEGACY_GUEST_PROBE_PASS") < lines.index("Restarting system.") < lines.index("Reboot failed -- System halted")
                           print("Validated terminal guest halt after ABI PASS")
                           qmp("quit")
                           print("PASS: QMP controlled exit acknowledged")
@@ -369,6 +444,10 @@ jobs:
           grep -aF 'PROBE_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
           grep -aF 'RECEIVER_VERSION_WAIT_STATUS=0' out/legacy-guest/guest-console.txt
           grep -aF 'FRANK_LEGACY_RECEIVER_VERSION_PASS' out/legacy-guest/guest-console.txt
+          for marker in 'PASS: legacy native D-Bus and Avahi reply' 'PASS: legacy native RTSP OPTIONS' 'PASS: legacy native local RAOP resolution' 'LEGACY_RUNTIME_PCM_BYTES=0' 'FRANK_LEGACY_RUNTIME_PASS' 'LEGACY_RUNTIME_WAIT_STATUS=0'; do
+            tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$marker"
+          done
+          if grep -aF 'FRANK_LEGACY_RUNTIME_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
           tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$(cat out/shairport-version.txt)"
           grep -aF 'FRANK_LEGACY_GUEST_PROBE_PASS' out/legacy-guest/guest-console.txt
           if grep -aF 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
