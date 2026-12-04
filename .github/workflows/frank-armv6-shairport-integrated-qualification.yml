@@ -7,6 +7,7 @@ on:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
       - 'diagnostics/offline/legacy_receiver_runtime.c'
+      - 'diagnostics/offline/legacy_crypto_reference.py'
       - 'diagnostics/offline/test_receiver_isolated_startup.sh'
       - 'diagnostics/offline/build_receiver_modern_core.sh'
       - 'diagnostics/offline/receiver_core_modern_probe.c'
@@ -331,7 +332,18 @@ jobs:
           grep -F '4.9.4' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-gcc.txt"
           # cc1 requires MPFR SONAME 4; Ubuntu ships a newer incompatible
           # SONAME. Build the genuine historical ABI in a private host prefix.
-          curl -fSL --retry 3 --max-time 180 https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz -o mpfr-3.1.6.tar.xz
+          # Keep the exact historical host ABI; fail closed on every mirror.
+          mpfr_ok=no
+          for url in https://www.mpfr.org/mpfr-3.1.6/mpfr-3.1.6.tar.xz https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz; do
+            rm -f mpfr-3.1.6.tar.xz
+            if curl -fSL --connect-timeout 12 --max-time 60 --retry 1 --retry-max-time 75 "$url" -o mpfr-3.1.6.tar.xz &&
+               echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -; then
+              printf '%s\n' "$url" > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-url.txt"
+              mpfr_ok=yes
+              break
+            fi
+          done
+          test "$mpfr_ok" = yes
           echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -
           sha256sum mpfr-3.1.6.tar.xz > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr.sha256"
           tar -xJf mpfr-3.1.6.tar.xz
@@ -707,6 +719,7 @@ jobs:
           if grep -Eq 'INTERP|\(NEEDED\)' out/legacy-guest/runtime-harness-elf.txt; then exit 1; fi
           sha256sum "$root/legacy_receiver_runtime" >out/legacy-guest/runtime-harness.sha256
           cp "$root"/lab/*.conf out/legacy-guest/
+          python3 diagnostics/offline/legacy_crypto_reference.py prepare | tee out/legacy-guest/crypto-reference.txt
           sudo mknod "$root/dev/random" c 1 8
           sudo mknod /tmp/frank-armv6-initramfs/dev/console c 5 1
           sudo mknod /tmp/frank-armv6-initramfs/dev/null c 1 3
@@ -778,6 +791,9 @@ jobs:
                   "PASS: legacy Avahi owner absent",
                   "PASS: legacy OPTIONS and TXT deferral during Avahi outage",
                   "PASS: legacy native Avahi outage recovery and fresh session",
+                  "PASS: legacy RSA-OAEP wrapped 15-byte AES key rejected with 456",
+                  "PASS: legacy RSA-OAEP wrapped 16-byte AES key accepted",
+                  "PASS: legacy encrypted control teardown and UDP release",
                   "LEGACY_RUNTIME_PCM_BYTES=0",
                   "FRANK_LEGACY_RUNTIME_PASS",
                   "LEGACY_RUNTIME_WAIT_STATUS=0",
@@ -840,6 +856,11 @@ jobs:
           tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$(cat out/shairport-version.txt)"
           grep -aF 'FRANK_LEGACY_GUEST_PROBE_PASS' out/legacy-guest/guest-console.txt
           if grep -aF 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
+      - name: Independently verify native legacy RSA challenge
+        run: |
+          set -euxo pipefail
+          python3 diagnostics/offline/legacy_crypto_reference.py verify out/legacy-guest/guest-console.txt | tee out/legacy-guest/crypto-result.txt
+          grep -Fx 'PASS: independent OpenSSL legacy RSA challenge exact 32-byte payload' out/legacy-guest/crypto-result.txt
       - name: Preserve build diagnostics
         if: always()
         run: |
