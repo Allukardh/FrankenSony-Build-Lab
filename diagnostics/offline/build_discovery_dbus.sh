@@ -53,6 +53,17 @@ done
 printf 'int main(void) { return 0; }\n' >/tmp/frank-discovery-smoke.c
 "$CC" -static /tmp/frank-discovery-smoke.c -o /tmp/frank-discovery-smoke
 timeout 30 qemu-arm -cpu arm1136 /tmp/frank-discovery-smoke
+# Meson 1.12.1 can request thin archives for uninstalled static libraries.
+# Use ordinary self-contained archives for this Zig cross-build.
+cat >/tmp/frank-meson-ar <<EOF
+#!/bin/sh
+case "\$1" in
+    csrDT) shift; set -- csrD "\$@" ;;
+    csrT) shift; set -- csr "\$@" ;;
+esac
+exec "$AR" "\$@"
+EOF
+chmod +x /tmp/frank-meson-ar
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
 unset PKG_CONFIG_PATH
 git init /tmp/frank-expat-src
@@ -78,7 +89,7 @@ cat >/tmp/frank-discovery-cross.ini <<EOF
 [binaries]
 c = '$CC'
 cpp = '$CXX'
-ar = '$AR'
+ar = '/tmp/frank-meson-ar'
 strip = '/usr/bin/llvm-strip'
 pkg-config = '/usr/bin/pkg-config'
 
@@ -96,6 +107,23 @@ pkg_config_libdir = '$PREFIX/lib/pkgconfig'
 c_link_args = ['-static']
 cpp_link_args = ['-static']
 EOF
+# Verify the actual Meson/Zig linker, including an internal static archive,
+# before configuring D-Bus. No synthetic version strings or fake probes.
+mkdir -p /tmp/frank-meson-smoke-src
+cat >/tmp/frank-meson-smoke-src/meson.build <<'EOF'
+project('frank-meson-smoke', 'c')
+lib = static_library('probe', 'probe.c', install: false)
+executable('probe-run', 'main.c', link_with: lib)
+EOF
+printf 'int probe(void) { return 563; }\n' >/tmp/frank-meson-smoke-src/probe.c
+printf 'int probe(void); int main(void) { return probe() != 563; }\n' >/tmp/frank-meson-smoke-src/main.c
+meson setup /tmp/frank-meson-smoke-build /tmp/frank-meson-smoke-src --cross-file /tmp/frank-discovery-cross.ini 2>&1 | tee "$OUT/meson-smoke-configure.txt"
+meson compile -C /tmp/frank-meson-smoke-build -v 2>&1 | tee "$OUT/meson-smoke-build.txt"
+llvm-readelf -h -A -l -d /tmp/frank-meson-smoke-build/probe-run >"$OUT/meson-smoke-elf.txt"
+grep -F 'Description: ARM v6' "$OUT/meson-smoke-elf.txt"
+if grep -Eq 'INTERP|\(NEEDED\)' "$OUT/meson-smoke-elf.txt"; then exit 1; fi
+timeout 30 qemu-arm -cpu arm1136 /tmp/frank-meson-smoke-build/probe-run
+echo 'PASS: Meson static library and executable under ARM1136'
 meson setup /tmp/frank-dbus-build /tmp/dbus-1.16.4 --cross-file /tmp/frank-discovery-cross.ini --prefix="$PREFIX" --libdir=lib --buildtype=release --default-library=static --wrap-mode=nofallback --auto-features=disabled -Dmessage_bus=true -Dtools=true -Dintrusive_tests=false -Dmodular_tests=disabled -Dsystemd=disabled -Dx11_autolaunch=disabled 2>&1 | tee "$OUT/dbus-configure.txt"
 meson compile -C /tmp/frank-dbus-build -j2 -v 2>&1 | tee "$OUT/dbus-build.txt"
 meson install -C /tmp/frank-dbus-build --no-rebuild
