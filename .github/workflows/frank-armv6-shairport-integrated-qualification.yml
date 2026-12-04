@@ -2,11 +2,12 @@ name: Frank ARMv6 Shairport 5.6.3 integrated parallel qualification (not deploya
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, frank/legacy-rsa-qualification]
     paths:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
       - 'diagnostics/offline/legacy_receiver_runtime.c'
+      - 'diagnostics/offline/legacy_crypto_reference.py'
       - 'diagnostics/offline/test_receiver_isolated_startup.sh'
       - 'diagnostics/offline/build_receiver_modern_core.sh'
       - 'diagnostics/offline/receiver_core_modern_probe.c'
@@ -707,6 +708,7 @@ jobs:
           if grep -Eq 'INTERP|\(NEEDED\)' out/legacy-guest/runtime-harness-elf.txt; then exit 1; fi
           sha256sum "$root/legacy_receiver_runtime" >out/legacy-guest/runtime-harness.sha256
           cp "$root"/lab/*.conf out/legacy-guest/
+          python3 diagnostics/offline/legacy_crypto_reference.py prepare | tee out/legacy-guest/crypto-reference.txt
           sudo mknod "$root/dev/random" c 1 8
           sudo mknod /tmp/frank-armv6-initramfs/dev/console c 5 1
           sudo mknod /tmp/frank-armv6-initramfs/dev/null c 1 3
@@ -778,6 +780,9 @@ jobs:
                   "PASS: legacy Avahi owner absent",
                   "PASS: legacy OPTIONS and TXT deferral during Avahi outage",
                   "PASS: legacy native Avahi outage recovery and fresh session",
+                  "PASS: legacy RSA-OAEP wrapped 15-byte AES key rejected with 456",
+                  "PASS: legacy RSA-OAEP wrapped 16-byte AES key accepted",
+                  "PASS: legacy encrypted control teardown and UDP release",
                   "LEGACY_RUNTIME_PCM_BYTES=0",
                   "FRANK_LEGACY_RUNTIME_PASS",
                   "LEGACY_RUNTIME_WAIT_STATUS=0",
@@ -840,6 +845,11 @@ jobs:
           tr -d '\r' <out/legacy-guest/guest-console.txt | grep -aFx -- "$(cat out/shairport-version.txt)"
           grep -aF 'FRANK_LEGACY_GUEST_PROBE_PASS' out/legacy-guest/guest-console.txt
           if grep -aF 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/legacy-guest/guest-console.txt; then exit 1; fi
+      - name: Independently verify native legacy RSA challenge
+        run: |
+          set -euxo pipefail
+          python3 diagnostics/offline/legacy_crypto_reference.py verify out/legacy-guest/guest-console.txt | tee out/legacy-guest/crypto-result.txt
+          grep -Fx 'PASS: independent OpenSSL legacy RSA challenge exact 32-byte payload' out/legacy-guest/crypto-result.txt
       - name: Preserve build diagnostics
         if: always()
         run: |
