@@ -167,6 +167,9 @@ general = {
     alac_decoder = "ffmpeg";
     interpolation = "vernier";
 };
+diagnostics = {
+    statistics = "yes";
+};
 metadata = {
     pipe_name = "${FRANK_LAB_DIR}/metadata";
 };
@@ -464,4 +467,144 @@ for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
 wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-peer-pcm-size.txt"
 test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: independent peer wire discovery and RTSP; zero PCM' | tee "$OUT/runtime-peer-result.txt"
+# Control-plane qualification only: ANNOUNCE, SETUP, TEARDOWN; never
+# issue RECORD or send RTP audio. Two distinct peer IPs share this lab link.
+nsenter -t "$peer_pid" -n -- ip addr add 192.0.2.3/24 dev frankpeer0
+nsenter -t "$peer_pid" -n -- env -u DBUS_SYSTEM_BUS_ADDRESS -u DBUS_SESSION_BUS_ADDRESS \
+    FRANK_RECEIVER_PID="$receiver_pid" python3 - <<'PY' | tee "$OUT/runtime-control-lifecycle.txt"
+import contextlib
+import os
+import socket
+import time
+
+SERVER = ("192.0.2.1", 5000)
+CLIENTS = ("192.0.2.2", "192.0.2.3")
+URI = "rtsp://192.0.2.1/123456"
+SDP = (
+    "v=0\r\n"
+    "o=iTunes 123456 0 IN IP4 192.0.2.2\r\n"
+    "s=Frank-Lab-Control\r\n"
+    "c=IN IP4 192.0.2.1\r\n"
+    "t=0 0\r\n"
+    "m=audio 0 RTP/AVP 96\r\n"
+    "a=rtpmap:96 AppleLossless\r\n"
+    "a=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n"
+).encode("ascii")
+
+def receiver_udp_ports():
+    # /proc/PID/net reflects receiver's network namespace, not the peer's.
+    with open("/proc/" + os.environ["FRANK_RECEIVER_PID"] + "/net/udp") as f:
+        return {int(line.split()[1].split(":")[1], 16)
+                for line in list(f)[1:]}
+
+def open_client(ip):
+    s = socket.create_connection(SERVER, timeout=3, source_address=(ip, 0))
+    s.settimeout(4)
+    return s
+
+def request(s, method, seq, headers=None, body=b""):
+    assert method in {"OPTIONS", "ANNOUNCE", "SETUP", "TEARDOWN"}
+    target = "*" if method == "OPTIONS" else URI
+    lines = [f"{method} {target} RTSP/1.0", f"CSeq: {seq}",
+             "User-Agent: Frank-Lab-Control/1"]
+    lines += [f"{k}: {v}" for k, v in (headers or {}).items()]
+    if body:
+        lines.append(f"Content-Length: {len(body)}")
+    s.sendall(("\r\n".join(lines) + "\r\n\r\n").encode("ascii") + body)
+    data = b""
+    while b"\r\n\r\n" not in data:
+        chunk = s.recv(4096)
+        if not chunk:
+            raise EOFError("RTSP peer closed")
+        data += chunk
+        if len(data) > 65536:
+            raise RuntimeError("oversized RTSP response")
+    head, rest = data.split(b"\r\n\r\n", 1)
+    lines = head.decode("ascii").split("\r\n")
+    fields = dict((k.lower(), v.strip()) for k, v in
+                  (line.split(":", 1) for line in lines[1:]))
+    length = int(fields.get("content-length", "0"))
+    assert 0 <= length <= 65536 and len(rest) <= length
+    while len(rest) < length:
+        chunk = s.recv(length - len(rest))
+        if not chunk:
+            raise EOFError("truncated RTSP response body")
+        rest += chunk
+    assert fields["cseq"] == str(seq), head
+    return int(lines[0].split()[1]), fields
+
+def require_ok(s, method, seq, headers=None, body=b""):
+    status, fields = request(s, method, seq, headers, body)
+    assert status == 200, (method, status, fields)
+    print(f"{s.getsockname()[0]} {method} CSeq={seq}: {status}", flush=True)
+    return fields
+
+def acquire(ip):
+    deadline = time.monotonic() + 12
+    while True:
+        s = open_client(ip)
+        try:
+            require_ok(s, "OPTIONS", 1)
+            return s
+        except (EOFError, ConnectionResetError, BrokenPipeError):
+            s.close()
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+
+def wait_ports_released(ports):
+    deadline = time.monotonic() + 10
+    while ports & receiver_udp_ports():
+        if time.monotonic() >= deadline:
+            raise AssertionError(("UDP ports not released", ports & receiver_udp_ports()))
+        time.sleep(0.1)
+    print("released receiver UDP ports", sorted(ports), flush=True)
+
+def cycle(owner_ip, other_ip):
+    baseline = receiver_udp_ports()
+    with contextlib.ExitStack() as stack:
+        owner = stack.enter_context(acquire(owner_ip))
+        sdp = SDP.replace(b"192.0.2.2", owner_ip.encode("ascii"))
+        require_ok(owner, "ANNOUNCE", 2, {"Content-Type": "application/sdp"}, sdp)
+        control = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
+        timing = stack.enter_context(socket.socket(socket.AF_INET, socket.SOCK_DGRAM))
+        control.bind((owner_ip, 0))
+        timing.bind((owner_ip, 0))
+        transport = ("RTP/AVP/UDP;unicast;mode=record;"
+                     f"control_port={control.getsockname()[1]};"
+                     f"timing_port={timing.getsockname()[1]}")
+        fields = require_ok(owner, "SETUP", 3, {"Transport": transport})
+        session = fields["session"].split(";", 1)[0]
+        assert session
+        values = dict(part.split("=", 1) for part in fields["transport"].split(";")
+                      if "=" in part)
+        ports = {int(values[k]) for k in ("server_port", "control_port", "timing_port")}
+        assert len(ports) == 3 and all(0 < p < 65536 for p in ports)
+        assert not ports & baseline, (ports, baseline)
+        assert ports <= receiver_udp_ports(), (ports, receiver_udp_ports())
+        print("bound receiver UDP ports", sorted(ports), flush=True)
+        with open_client(other_ip) as other:
+            try:
+                status, _ = request(other, "OPTIONS", 1)
+            except (EOFError, ConnectionResetError, BrokenPipeError):
+                print(f"{other_ip}: contender connection refused while owner holds session", flush=True)
+            else:
+                assert status >= 400, ("unexpected contender admission", status)
+                print(f"{other_ip}: contender rejected with {status}", flush=True)
+        require_ok(owner, "OPTIONS", 4, {"Session": session})
+        require_ok(owner, "TEARDOWN", 5, {"Session": session})
+    wait_ports_released(ports)
+    print("PASS: owner preserved, control teardown and UDP release", flush=True)
+
+cycle(CLIENTS[0], CLIENTS[1])
+cycle(CLIENTS[1], CLIENTS[0])
+print("PASS: two independent owners sequentially admitted; no RECORD or RTP audio")
+PY
+grep -F 'session interruption not allowed' "$OUT/runtime-shairport.log" | tail -n 5
+grep -F 'statistics_requester status is 1.' "$OUT/runtime-shairport.log"
+for pid in "${pids[@]}"; do kill -0 "$pid" || exit 1; done
+test "$receiver_pid" = "${pids[2]}"
+wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-control-pcm-size.txt"
+test ! -s "$LAB/runtime-pcm.bin"
+echo 'PASS: zero-PCM Classic control lifecycle, owner exclusion and UDP release' | tee "$OUT/runtime-control-result.txt"
 rm "$LAB/runtime-pcm.bin"
