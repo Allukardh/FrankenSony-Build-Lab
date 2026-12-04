@@ -8,6 +8,8 @@ on:
       - 'diagnostics/offline/build_receiver_integrated.sh'
       - 'diagnostics/offline/legacy_receiver_runtime.c'
       - 'diagnostics/offline/legacy_crypto_reference.py'
+      - 'diagnostics/offline/legacy_wire_peer.py'
+      - 'diagnostics/offline/legacy_wire_guest.py'
       - 'diagnostics/offline/test_receiver_isolated_startup.sh'
       - 'diagnostics/offline/build_receiver_modern_core.sh'
       - 'diagnostics/offline/receiver_core_modern_probe.c'
@@ -401,11 +403,11 @@ jobs:
           export LOCALVERSION=-frank-lab
           export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
-          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --enable NETDEVICES --enable DUMMY --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --enable NETDEVICES --enable NET_ETHERNET --enable SMC91X --enable DUMMY --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
           # Defaults for remaining historical config prompts; preserve make's exit status.
           (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-oldconfig.txt" 2>&1
           cp .config "$GITHUB_WORKSPACE/out/legacy-guest/kernel-config.txt"
-          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST NETDEVICES DUMMY SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST NETDEVICES NET_ETHERNET SMC91X DUMMY SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
             grep -Fx "CONFIG_$opt=y" .config
           done
           grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
@@ -861,6 +863,34 @@ jobs:
           set -euxo pipefail
           python3 diagnostics/offline/legacy_crypto_reference.py verify out/legacy-guest/guest-console.txt | tee out/legacy-guest/crypto-result.txt
           grep -Fx 'PASS: independent OpenSSL legacy RSA challenge exact 32-byte payload' out/legacy-guest/crypto-result.txt
+      - name: Package separate legacy Ethernet reference guest
+        run: |
+          set -euxo pipefail
+          mkdir -p out/legacy-wire
+          root=/tmp/frank-armv6-initramfs
+          # First no-NIC guest and RSA verification have already passed.
+          # Reuse the exact receiver and services, rebuild only the lab harness.
+          test "$(sha256sum "$root/shairport-sync" | cut -d' ' -f1)" = "$(cut -d' ' -f1 out/shairport-binary.sha256)"
+          cmp /tmp/frank-shairport-integrated/shairport-sync "$root/shairport-sync"
+          sed -i 's/^allow-interfaces=dummy0$/allow-interfaces=eth0/' "$root/lab/avahi.conf"
+          sed -i 's/interface = "dummy0";/interface = "eth0";/' "$root/lab/shairport.conf"
+          grep -Fx 'allow-interfaces=eth0' "$root/lab/avahi.conf"
+          grep -F 'interface = "eth0";' "$root/lab/shairport.conf"
+          rm -f "$root/lab/rsa-challenge" "$root/lab/rsa-valid.sdp" "$root/lab/rsa-invalid.sdp"
+          zig cc -DFRANK_WIRE=1 -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -Werror -static diagnostics/offline/legacy_receiver_runtime.c -o "$root/legacy_receiver_runtime"
+          llvm-readelf -h -A -l -d "$root/legacy_receiver_runtime" >out/legacy-wire/runtime-harness-elf.txt
+          grep -F 'Description: ARM v6' out/legacy-wire/runtime-harness-elf.txt
+          if grep -Eq 'INTERP|\(NEEDED\)' out/legacy-wire/runtime-harness-elf.txt; then exit 1; fi
+          sha256sum "$root/legacy_receiver_runtime" "$root/shairport-sync" >out/legacy-wire/binaries.sha256
+          cp "$root"/lab/*.conf out/legacy-wire/
+          (cd "$root" && find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -9 > /tmp/frank-legacy-wire-initramfs.cpio.gz)
+          sha256sum /tmp/frank-legacy-wire-initramfs.cpio.gz >out/legacy-wire/initramfs.sha256
+      - name: Independent legacy Ethernet discovery and RTSP
+        run: |
+          set -euxo pipefail
+          python3 -m py_compile diagnostics/offline/legacy_wire_guest.py diagnostics/offline/legacy_wire_peer.py
+          sudo timeout 150 unshare --net --fork --kill-child -- python3 diagnostics/offline/legacy_wire_guest.py | tee out/legacy-wire/result.txt
+          grep -Fx 'PASS: independent native legacy wire discovery and RTSP; zero PCM; controlled guest exit' out/legacy-wire/result.txt
       - name: Preserve build diagnostics
         if: always()
         run: |
