@@ -578,3 +578,8 @@ Third D-Bus run 47234610223/job 144710283238 FAILURE. C/C++ stdin macro prefligh
 ## 2026-12-04 — RSA control PASS; Linux 2.6.35 ARMv6 guest prepared
 
 [Evidence and limitations](worklog/2026-12-04-runtime-rsa-pass-linux2635-guest-prepared.md): CI #15 47330753243/job 145033462195 SUCCESS at b169109a74ce7159e1f5f8cc2939d4d0aa6721da, artifact 15839832873 SHA256 e77aff6b713df7cb9cd958ae191020e821a5dcc606efb5bce98450f5c4539423 independently verified, ZIP CRC PASS. RSA challenge exact payload, invalid 15-byte key rejected RTSP 456, valid 16-byte key negotiation, UDP release and four zero PCM counters. No encrypted media or sender authentication acceptance. New independent guest workflow 40a9764a5b8a1161f0d9c11de3fd9797d5d73a92 builds upstream 2.6.35 for ARM11 MPCore using archived GCC4.9.4 for kernel only and unchanged modern Zig userspace ABI diagnostic. CI pending; no local boot or full receiver on legacy guest yet, no exact Sony SoC/device proof. B2 open, C blocked.
+
+
+## 2026-12-04 — Linux 2.6.35 guest host compiler ABI correction
+
+[Evidence](worklog/2026-12-04-linux2635-guest-host-mpfr-fix.md): guest #1 47331734753/job 145036816229 FAILED at first target object because cc1 requires missing libmpfr.so.4. Exact kernel source and all config checks passed; no boot attempted. Artifact 15839388855 independently SHA256 1cf2acbb8db93281041d92a5d3c368e1caf3486b8683312ea3300758442b7aaa, ZIP CRC PASS. Scoped fix 511baa07d6961855e2ac2389ba1190af743f5eab adds genuine MPFR 3.1.6 ABI4 in private host prefix, pinned digest, make check, ldd and ARM compile preflight, historical GCC archive hash pinned. No changes to kernel/source/config or receiver dependencies; no local execution. B2 open, C blocked.
