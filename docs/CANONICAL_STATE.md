@@ -677,3 +677,8 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-04 — RealView RAM map discrepancy; correction prepared
 
 [Evidence](worklog/2026-12-04-linux2635-realview-ram-contract-fix.md): guest #4 47334720215/job 145047068812 build PASS, early printk first Oops cache_alloc_refill+0x13c NULL+4, kernel assumes 256MB but QEMU supplies 128MB; subsequent Oops-handler alignment faults, QMP abort mode PC ffff000c. Artifact 15841108108 independent SHA256 5315fb52c9acdb646c38ca8837800d2fbe6dac6a73434d81d64282e2eace0276, CRC PASS. Verified upstream RealView fixed bank and QEMU mapping; candidate c85bd2f357f65bc48b238acbbfc1fb9b82bc1816 aligns RAM 256MiB, labels diagnostic kernel 2.6.35-frank-lab and retains all acceptance assertions plus Oops rejection. Primary cause hypothesis pending CI; secondary fault not suppressed. No Sony or receiver changes, no resource qualification. B2 open C blocked.
+
+
+## 2026-12-04 — RealView RAM correction advances boot; revision B IRQ fix prepared
+
+[Evidence](worklog/2026-12-04-linux2635-realview-revb-irq-fix.md): guest #5 47335971974/job 145051302258 build PASS, 256MiB RAM removes allocator Oops, now stalls calibrate_delay+0x8c, QMP svc32. Artifact 15841123523 independently SHA256 9c971bd9e41c77dc8e58b7d93defeb3076d5ae49a2f802e4728715c0916a3706, CRC PASS. Exact Linux board-eb.h and QEMU 8.2.2 source establish previous non-REVB GIC mapping mismatch; candidate 040af7f7b652aadbcb19050b4add86512185cd6d enables REVB with assertion, no lpj bypass. Actual boot/ABI pending; receiver unchanged, B2 open C blocked.
