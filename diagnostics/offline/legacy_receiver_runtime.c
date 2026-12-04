@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
+#include <dirent.h>
+#include <grp.h>
 #include <fcntl.h>
 #include <net/if.h>
 #include <poll.h>
@@ -44,17 +46,30 @@ static int contains(const char *path,const char *needle) {
     while (fgets(b,sizeof b,f)) if (strstr(b,needle)) {found=1;break;}
     fclose(f); return found;
 }
-static pid_t spawn(char *const argv[],const char *out,const char *err) {
+static pid_t spawn_as(char *const argv[],const char *out,const char *err,int restricted) {
     pid_t p=fork();
     if (p==0) {
         int o=open(out,O_CREAT|O_WRONLY|O_TRUNC,0600);
         int e=open(err,O_CREAT|O_WRONLY|O_APPEND,0600);
         if(o<0||e<0||dup2(o,1)<0||dup2(e,2)<0) _exit(126);
         close(o); close(e);
+        if(restricted){
+            if(chdir(LAB "/receiver-user")||
+               setenv("HOME",LAB "/receiver-user",1)||
+               setenv("XDG_RUNTIME_DIR",LAB "/receiver-user",1)||
+               setenv("FRANK_LAB_DIR",LAB "/receiver-user",1)||
+               setgroups(0,NULL)||setgid(29998)||setuid(29998)||
+               getuid()!=29998||geteuid()!=29998||getgid()!=29998||getegid()!=29998){
+                perror("restricted receiver setup");_exit(125);
+            }
+        }
         execv(argv[0],argv);
         perror("execv"); _exit(127);
     }
     return p;
+}
+static pid_t spawn(char *const argv[],const char *out,const char *err) {
+    return spawn_as(argv,out,err,0);
 }
 static int alive(pid_t *p) {
     if (*p<=0) return 0;
@@ -476,6 +491,119 @@ static void snapshot(pid_t p,const char *label) {
         if(!strncmp(line,"VmRSS:",6)||!strncmp(line,"VmSize:",7)||!strncmp(line,"Threads:",8))fputs(line,stdout);
     fclose(f);
 }
+/* Track settled counts, not a guessed Sony physical memory budget. */
+struct resources { int fds,threads; unsigned long rss,vmsize; };
+static int resources(pid_t p,struct resources *v) {
+    char path[128],line[512]; int seen=0;
+    memset(v,0,sizeof *v);
+    snprintf(path,sizeof path,"/proc/%ld/fd",(long)p);
+    DIR *d=opendir(path);
+    if(!d)return -1;
+    struct dirent *e;
+    errno=0;
+    while((e=readdir(d)))if(strcmp(e->d_name,".")&&strcmp(e->d_name,".."))v->fds++;
+    int err=errno;
+    closedir(d);
+    if(err||v->fds<3)return -1;
+    snprintf(path,sizeof path,"/proc/%ld/status",(long)p);
+    FILE *f=fopen(path,"r");
+    if(!f)return -1;
+    while(fgets(line,sizeof line,f)){
+        if(sscanf(line,"Threads: %d",&v->threads)==1)seen|=1;
+        if(sscanf(line,"VmRSS: %lu",&v->rss)==1)seen|=2;
+        if(sscanf(line,"VmSize: %lu",&v->vmsize)==1)seen|=4;
+    }
+    err=ferror(f);
+    fclose(f);
+    return !err&&seen==7&&v->threads>0&&v->rss>0&&v->vmsize>0?0:-1;
+}
+static void resource_log(const char *label,int iteration,const struct resources *v) {
+    printf("LEGACY_RESOURCE %s iteration=%d fds=%d threads=%d rss_kib=%lu vmsize_kib=%lu\n",
+           label,iteration,v->fds,v->threads,v->rss,v->vmsize);
+}
+static int same_counts(const struct resources *a,const struct resources *b) {
+    return a->fds==b->fds&&a->threads==b->threads;
+}
+static int settled(struct resources *result,const struct resources *baseline) {
+    struct resources last={0},v;
+    int stable=0;
+    for(int i=0;i<60;i++){
+        if(!alive(&receiver)||resources(receiver,&v))return -1;
+        if((!baseline||same_counts(&v,baseline))&&same_counts(&last,&v))stable++;
+        else stable=0;
+        if(stable>=3){*result=v;return 0;}
+        last=v;nap();
+    }
+    resource_log("unsettled",-1,&last);
+    return -1;
+}
+static int repeated_resources(const char *label,int count) {
+    const char *a="127.0.0.2",*b="127.0.0.3";
+    struct resources baseline,v;
+    if(cycle(a,b,0)||cycle(b,a,0)||settled(&baseline,NULL))return -1;
+    resource_log(label,0,&baseline);
+    for(int i=1;i<=count;i++){
+        if(cycle(i%2?a:b,i%2?b:a,i%3)||settled(&v,&baseline))return -1;
+        resource_log(label,i,&v);
+    }
+    return 0;
+}
+static int restricted_identity(pid_t p) {
+    char path[128],line[512];int seen=0;
+    snprintf(path,sizeof path,"/proc/%ld/status",(long)p);
+    FILE *f=fopen(path,"r");
+    if(!f)return -1;
+    while(fgets(line,sizeof line,f)){
+        unsigned a,b,c,d;unsigned long long cap;
+        if(sscanf(line,"Uid: %u %u %u %u",&a,&b,&c,&d)==4){
+            fputs(line,stdout);if(a==29998&&b==29998&&c==29998&&d==29998)seen|=1;
+        }else if(sscanf(line,"Gid: %u %u %u %u",&a,&b,&c,&d)==4){
+            fputs(line,stdout);if(a==29998&&b==29998&&c==29998&&d==29998)seen|=2;
+        }else if(sscanf(line,"CapInh: %llx",&cap)==1){
+            fputs(line,stdout);if(!cap)seen|=4;
+        }else if(sscanf(line,"CapPrm: %llx",&cap)==1){
+            fputs(line,stdout);if(!cap)seen|=8;
+        }else if(sscanf(line,"CapEff: %llx",&cap)==1){
+            fputs(line,stdout);if(!cap)seen|=16;
+        }else if(!strncmp(line,"Groups:",7)){
+            fputs(line,stdout);if(strspn(line+7," \t\r\n")==strlen(line+7))seen|=32;
+        }
+    }
+    int err=ferror(f);
+    fclose(f);return !err&&seen==63?0:-1;
+}
+static int restricted_receiver(char *const br[]) {
+    pid_t original_bus=bus,original_avahi=avahi;
+    struct stat st;
+    if(stop(&receiver)||stat(LAB "/pcm.bin",&st)||st.st_size!=0)return -1;
+    if(mkdir(LAB "/receiver-user",0700)||chown(LAB "/receiver-user",29998,29998))return -1;
+    char *r[]={"/shairport-sync","-c",LAB "/shairport-user.conf","-v",NULL};
+    receiver=spawn_as(r,LAB "/pcm-user.bin",LAB "/receiver-user.err",1);
+    if(receiver<0)return -1;
+    int ready=0;
+    for(int i=0;i<100;i++){
+        if(!alive(&receiver)||!alive(&bus)||!alive(&avahi))return -1;
+        if(!options()){ready=1;break;}
+        nap();
+    }
+    if(!ready||restricted_identity(receiver))return -1;
+    puts("PASS: legacy receiver runs with non-root UID/GID and no effective permitted or inheritable capabilities");
+    ready=0;
+    for(int i=0;i<6;i++){
+        if(!alive(&receiver)||!alive(&bus)||!alive(&avahi))return -1;
+        if(!command(br,LAB "/browse-user",100)&&contains(LAB "/browse-user","=;dummy0;IPv4;")&&
+           contains(LAB "/browse-user","\\064Frank-Lab;_raop._tcp;local;")&&
+           contains(LAB "/browse-user",";192.0.2.1;5000;")){ready=1;break;}
+        nap();
+    }
+    if(!ready)return -1;
+    dump(LAB "/browse-user");
+    if(repeated_resources("restricted",6)||restricted_identity(receiver))return -1;
+    if(original_bus!=bus||original_avahi!=avahi||!alive(&bus)||!alive(&avahi))return -1;
+    if(stop(&receiver)||stat(LAB "/pcm-user.bin",&st)||st.st_size!=0)return -1;
+    puts("PASS: restricted legacy receiver registration and repeated control with settled FD/thread counts; zero PCM");
+    return 0;
+}
 /* Second boot only: acknowledge completion from the actual external
  * laboratory peer, never use this listener in the receiver/product path. */
 static int wire_peer_ack(void) {
@@ -574,6 +702,9 @@ static int run(void) {
     snapshot(receiver,"receiver_after_avahi_recovery");
     if(crypto_lifecycle())return 24;
     snapshot(receiver,"receiver_after_crypto");
+    if(repeated_resources("root",12))return 26;
+    puts("PASS: legacy root receiver repeated control returns FD/thread counts to warmed baseline");
+    if(restricted_receiver(br))return 27;
     if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return 19;
     return 0;
 }
@@ -585,6 +716,7 @@ int main(void) {
     dump(LAB "/dbus.err");dump(LAB "/avahi.err");dump(LAB "/receiver.err");
     dump(LAB "/client.err");dump(LAB "/browse");
     dump(LAB "/avahi-restart.err");dump(LAB "/browse-restart");
+    dump(LAB "/receiver-user.err");dump(LAB "/browse-user");
     struct stat st;
     if(rc){printf("FRANK_LEGACY_RUNTIME_FAIL=%d\n",rc);return rc;}
     if(clean||stat(LAB "/pcm.bin",&st)||st.st_size!=0){puts("FRANK_LEGACY_RUNTIME_FAIL=20");return 20;}
