@@ -17,6 +17,7 @@ class Trace:
     prior_cleanup: bool = False
     definitive_end: bool = False
     cleanup_epoch: int | None = None
+    home_confirmed_epoch: int | None = None
     revoked: bool = False
     home_issued: bool = False
 
@@ -36,6 +37,13 @@ class Trace:
         if event == 'admitted' and not self.definitive_end:
             return replace(self, admitted_epoch=epoch)
         if event == 'source_observed':
+            if not agreement and self.owns_confirmed_source():
+                return self.observe(generation, epoch, 'source_lost')
+            if self.definitive_end:
+                if (agreement and self.owns_confirmed_source()
+                        and self.cleanup_epoch == epoch):
+                    return replace(self, home_confirmed_epoch=epoch)
+                return self
             return replace(self, confirmed_epoch=epoch if agreement and
                            self.admitted_epoch == epoch else None)
         if event == 'ready' and not self.definitive_end:
@@ -43,8 +51,11 @@ class Trace:
         if event == 'prior_cleanup_verified' and not self.definitive_end:
             return replace(self, prior_cleanup=True)
         if event == 'definitive_end':
+            if self.definitive_end:
+                return self
             return replace(self, definitive_end=True, ready=False,
-                           cleanup_epoch=None if not self.definitive_end else self.cleanup_epoch)
+                           revoked=not self.owns_confirmed_source(),
+                           cleanup_epoch=None, home_confirmed_epoch=None)
         if event == 'cleanup_verified' and self.definitive_end:
             return replace(self, cleanup_epoch=epoch)
         if event == 'home_issued' and self.home_allowed():
@@ -63,7 +74,8 @@ class Trace:
 
     def home_allowed(self):
         return (self.owns_confirmed_source() and self.definitive_end
-                and self.cleanup_epoch == self.epoch and not self.home_issued)
+                and self.cleanup_epoch == self.epoch
+                and self.home_confirmed_epoch == self.epoch and not self.home_issued)
 
 
 def step(t, event, **kw):
@@ -87,6 +99,8 @@ class TraceTests(unittest.TestCase):
         self.assertFalse(t.pcm_allowed(b2_closed=True))
         self.assertFalse(t.home_allowed())
         t = step(t, 'cleanup_verified')
+        self.assertFalse(t.home_allowed())
+        t = step(t, 'source_observed', agreement=True)
         self.assertTrue(t.home_allowed())
         t = step(t, 'home_issued')
         self.assertFalse(t.home_allowed())
@@ -126,8 +140,32 @@ class TraceTests(unittest.TestCase):
 
     def test_manual_override_after_end_and_before_home(self):
         t = step(step(acquired(), 'definitive_end'), 'cleanup_verified')
+        t = step(t, 'source_observed', agreement=True)
         self.assertTrue(t.home_allowed())
         self.assertFalse(step(t, 'manual_source_change').home_allowed())
+
+    def test_late_first_confirmation_cannot_authorize_home(self):
+        t = step(step(Trace(1), 'admitted'), 'definitive_end')
+        for event in ('cleanup_verified', 'source_observed', 'admitted'):
+            t = step(t, event, agreement=True)
+            self.assertFalse(t.home_allowed())
+            self.assertFalse(t.pcm_allowed(b2_closed=True))
+
+    def test_disagreement_permanently_revokes_confirmed_owner(self):
+        t = step(acquired(), 'source_observed', agreement=False)
+        for event in ('source_observed', 'ready', 'admitted', 'definitive_end', 'cleanup_verified'):
+            t = step(t, event, agreement=True)
+            self.assertFalse(t.pcm_allowed(b2_closed=True))
+            self.assertFalse(t.home_allowed())
+
+    def test_home_requires_post_cleanup_agreement(self):
+        t = step(acquired(), 'definitive_end')
+        t = step(t, 'source_observed', agreement=True)
+        t = step(t, 'cleanup_verified')
+        self.assertFalse(t.home_allowed())
+        t = step(t, 'source_observed', agreement=True)
+        self.assertTrue(t.home_allowed())
+        self.assertFalse(step(t, 'source_observed', agreement=False).home_allowed())
 
     def test_exhaustive_short_sequences_after_revocation(self):
         events = ('admitted', 'source_observed', 'ready', 'prior_cleanup_verified',
