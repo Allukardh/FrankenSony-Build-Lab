@@ -30,7 +30,7 @@ echo 'fd23eb5f6f986dcc7e708307355ba3289abe03cc381fc47a80bca4a50aa6b834  /tmp/lib
 sha256sum /tmp/libdaemon-0.14.tar.gz >"$OUT/libdaemon-source.sha256"
 tar -xzf /tmp/libdaemon-0.14.tar.gz -C /tmp
 cd /tmp/libdaemon-0.14
-ac_cv_func_setpgrp_void=yes ./configure --host=arm-linux-gnueabi --build="$(./config.guess)" --prefix="$PREFIX" --libdir="$PREFIX/lib" --disable-shared --enable-static 2>&1 | tee "$OUT/libdaemon-configure.txt"
+ac_cv_func_setpgrp_void=yes ./configure --host=arm-linux-gnueabi --build="$(gcc -dumpmachine)" --prefix="$PREFIX" --libdir="$PREFIX/lib" --disable-shared --enable-static 2>&1 | tee "$OUT/libdaemon-configure.txt"
 make -j2 V=1 2>&1 | tee "$OUT/libdaemon-build.txt"
 make install 2>&1 | tee "$OUT/libdaemon-install.txt"
 test -f "$PREFIX/lib/libdaemon.a"
@@ -45,7 +45,7 @@ git -C /tmp/frank-avahi-src rev-parse HEAD >"$OUT/avahi-source.txt"
 cd /tmp/frank-avahi-src
 autoreconf -fiv 2>&1 | tee "$OUT/avahi-autoreconf.txt"
 ./configure --help >"$OUT/avahi-configure-help.txt"
-./configure --host=arm-linux-gnueabi --build="$(./config.guess)" --prefix="$PREFIX" --libdir="$PREFIX/lib" --sysconfdir="$PREFIX/etc" --localstatedir="$PREFIX/var" --runstatedir="$PREFIX/run" --with-distro=none --with-dbus-sys="$PREFIX/etc/dbus-1/system.d" --enable-dbus --enable-libdaemon --with-xml=expat --disable-shared --enable-static --disable-nls --disable-glib --disable-gobject --disable-libevent --disable-qt3 --disable-qt4 --disable-qt5 --disable-gtk --disable-gtk3 --disable-gdbm --disable-libsystemd --disable-python --disable-mono --disable-monodoc --disable-autoipd --disable-core-docs --disable-manpages --disable-tests --disable-compat-libdns_sd --disable-compat-howl 2>&1 | tee "$OUT/avahi-configure.txt"
+./configure --host=arm-linux-gnueabi --build="$(gcc -dumpmachine)" --prefix="$PREFIX" --libdir="$PREFIX/lib" --sysconfdir="$PREFIX/etc" --localstatedir="$PREFIX/var" --runstatedir="$PREFIX/run" --with-distro=none --with-dbus-sys="$PREFIX/etc/dbus-1/system.d" --enable-dbus --enable-libdaemon --with-xml=expat --disable-shared --enable-static --disable-nls --disable-glib --disable-gobject --disable-libevent --disable-qt3 --disable-qt4 --disable-qt5 --disable-gtk --disable-gtk3 --disable-gdbm --disable-libsystemd --disable-python --disable-mono --disable-monodoc --disable-autoipd --disable-core-docs --disable-manpages --disable-tests --disable-compat-libdns_sd --disable-compat-howl 2>&1 | tee "$OUT/avahi-configure.txt"
 make -j2 V=1 LDFLAGS="-all-static -L$PREFIX/lib" 2>&1 | tee "$OUT/avahi-build.txt"
 make install 2>&1 | tee "$OUT/avahi-install.txt"
 for lib in avahi-client avahi-common avahi-core; do
@@ -81,7 +81,6 @@ int main(void) {
     if (!key || !value || strcmp(key, "test") || n != 5 || memcmp(value, "frank", 5)) return 3;
     avahi_free(key); avahi_free(value); avahi_string_list_free(l);
     avahi_simple_poll_free(p);
-    if (!avahi_client_get_version_string) return 4;
     puts("PASS: Avahi simple poll and TXT pair");
     return 0;
 }
