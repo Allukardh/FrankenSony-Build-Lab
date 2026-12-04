@@ -61,7 +61,9 @@ jobs:
           cd /tmp/frank-ci-discovery
           printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "discovery" > identity.txt
           tar -C / -czf input.tar.gz tmp/frank-discovery-sysroot tmp/frank-discovery-cc tmp/frank-discovery-cxx tmp/frank-static-pkg-config
-          sha256sum input.tar.gz identity.txt > SHA256SUMS
+          cp "$GITHUB_WORKSPACE/out/avahi-configure.txt" .
+          grep -Eq 'Enable chroot\(\):[[:space:]]+no' avahi-configure.txt
+          sha256sum input.tar.gz identity.txt avahi-configure.txt > SHA256SUMS
           cp SHA256SUMS "$GITHUB_WORKSPACE/out/discovery-transfer.sha256"
           cp identity.txt "$GITHUB_WORKSPACE/out/discovery-transfer-identity.txt"
       - name: Transfer laboratory input (not receiver or firmware)
@@ -509,6 +511,8 @@ jobs:
           tar -C / --no-same-owner -xzf input.tar.gz
           cp SHA256SUMS "$GITHUB_WORKSPACE/out/discovery-restored.sha256"
           cp identity.txt "$GITHUB_WORKSPACE/out/discovery-restored-identity.txt"
+          test -s avahi-configure.txt
+          cp avahi-configure.txt "$GITHUB_WORKSPACE/out/avahi-configure.txt"
           for tool in /tmp/frank-discovery-cc /tmp/frank-discovery-cxx /tmp/frank-static-pkg-config; do test -x "$tool"; bash -n "$tool"; done
           for bin in bin/dbus-daemon bin/dbus-send sbin/avahi-daemon bin/avahi-browse; do
             llvm-readelf -h -A -l -d "/tmp/frank-discovery-sysroot/$bin" > "$GITHUB_WORKSPACE/out/restored-${bin##*/}-elf.txt"
