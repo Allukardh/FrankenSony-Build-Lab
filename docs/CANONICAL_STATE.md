@@ -672,3 +672,8 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-04 — Linux 2.6.35 build PASS; early boot diagnostic prepared
 
 [Evidence](worklog/2026-12-04-linux2635-build-pass-boot-diagnostic.md): guest #3 47333303195/job 145042200588 completed kernel zImage, static ARMv6 init/probe and initramfs; boot stopped after decompressor, timeout124. Artifact 15840318092 independently SHA256 b2c862d8d3d7dc79261aec9fc1889060159025c697ca76f792b5cc9709b0e8e9, CRC PASS. New diagnostic workflow 1a6c09a2d4bd5250859ca4334333a6bf6635d0cf adds early printk, public symbol map and bounded read-only CPU register samples. Actual boot failure cause and guest ABI remain unproved, no change to receiver or physical device. B2 open C blocked.
+
+
+## 2026-12-04 — RealView RAM map discrepancy; correction prepared
+
+[Evidence](worklog/2026-12-04-linux2635-realview-ram-contract-fix.md): guest #4 47334720215/job 145047068812 build PASS, early printk first Oops cache_alloc_refill+0x13c NULL+4, kernel assumes 256MB but QEMU supplies 128MB; subsequent Oops-handler alignment faults, QMP abort mode PC ffff000c. Artifact 15841108108 independent SHA256 5315fb52c9acdb646c38ca8837800d2fbe6dac6a73434d81d64282e2eace0276, CRC PASS. Verified upstream RealView fixed bank and QEMU mapping; candidate c85bd2f357f65bc48b238acbbfc1fb9b82bc1816 aligns RAM 256MiB, labels diagnostic kernel 2.6.35-frank-lab and retains all acceptance assertions plus Oops rejection. Primary cause hypothesis pending CI; secondary fault not suppressed. No Sony or receiver changes, no resource qualification. B2 open C blocked.
