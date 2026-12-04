@@ -332,7 +332,18 @@ jobs:
           grep -F '4.9.4' "$GITHUB_WORKSPACE/out/legacy-guest/kernel-cross-gcc.txt"
           # cc1 requires MPFR SONAME 4; Ubuntu ships a newer incompatible
           # SONAME. Build the genuine historical ABI in a private host prefix.
-          curl -fSL --retry 3 --max-time 180 https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz -o mpfr-3.1.6.tar.xz
+          # Keep the exact historical host ABI; fail closed on every mirror.
+          mpfr_ok=no
+          for url in https://www.mpfr.org/mpfr-3.1.6/mpfr-3.1.6.tar.xz https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz; do
+            rm -f mpfr-3.1.6.tar.xz
+            if curl -fSL --connect-timeout 12 --max-time 60 --retry 1 --retry-max-time 75 "$url" -o mpfr-3.1.6.tar.xz &&
+               echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -; then
+              printf '%s\n' "$url" > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr-url.txt"
+              mpfr_ok=yes
+              break
+            fi
+          done
+          test "$mpfr_ok" = yes
           echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -
           sha256sum mpfr-3.1.6.tar.xz > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-host-mpfr.sha256"
           tar -xJf mpfr-3.1.6.tar.xz
