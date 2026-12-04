@@ -475,6 +475,7 @@ nsenter -t "$peer_pid" -n -- env -u DBUS_SYSTEM_BUS_ADDRESS -u DBUS_SESSION_BUS_
 import contextlib
 import os
 import socket
+import struct
 import time
 
 SERVER = ("192.0.2.1", 5000)
@@ -560,7 +561,8 @@ def wait_ports_released(ports):
         time.sleep(0.1)
     print("released receiver UDP ports", sorted(ports), flush=True)
 
-def cycle(owner_ip, other_ip):
+def cycle(owner_ip, other_ip, ending="teardown"):
+    assert ending in {"teardown", "fin", "rst"}
     baseline = receiver_udp_ports()
     with contextlib.ExitStack() as stack:
         owner = stack.enter_context(acquire(owner_ip))
@@ -592,13 +594,30 @@ def cycle(owner_ip, other_ip):
                 assert status >= 400, ("unexpected contender admission", status)
                 print(f"{other_ip}: contender rejected with {status}", flush=True)
         require_ok(owner, "OPTIONS", 4, {"Session": session})
-        require_ok(owner, "TEARDOWN", 5, {"Session": session})
+        if ending == "teardown":
+            require_ok(owner, "TEARDOWN", 5, {"Session": session})
+        elif ending == "fin":
+            owner.shutdown(socket.SHUT_WR)
+            assert owner.recv(1) == b"", "receiver did not close after peer FIN"
+            print("peer FIN without TEARDOWN", flush=True)
+        else:
+            owner.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            owner.close()
+            print("peer abortive TCP RST without TEARDOWN", flush=True)
     wait_ports_released(ports)
-    print("PASS: owner preserved, control teardown and UDP release", flush=True)
+    if ending == "teardown":
+        print("PASS: owner preserved, control teardown and UDP release", flush=True)
+    else:
+        print(f"PASS: {ending.upper()} without TEARDOWN releases receiver UDP ports", flush=True)
 
 cycle(CLIENTS[0], CLIENTS[1])
 cycle(CLIENTS[1], CLIENTS[0])
 print("PASS: two independent owners sequentially admitted; no RECORD or RTP audio")
+cycle(CLIENTS[0], CLIENTS[1], "fin")
+cycle(CLIENTS[1], CLIENTS[0], "rst")
+# A fresh fully negotiated session after both abnormal disconnect paths.
+cycle(CLIENTS[0], CLIENTS[1])
+print("PASS: FIN/RST control disconnect recovery and subsequent session admission")
 PY
 grep -F 'session interruption not allowed' "$OUT/runtime-shairport.log" | tail -n 5
 grep -F 'statistics_requester status is 1.' "$OUT/runtime-shairport.log"
@@ -607,4 +626,6 @@ test "$receiver_pid" = "${pids[2]}"
 wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-control-pcm-size.txt"
 test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: zero-PCM Classic control lifecycle, owner exclusion and UDP release' | tee "$OUT/runtime-control-result.txt"
+grep -F 'PASS: FIN/RST control disconnect recovery and subsequent session admission' "$OUT/runtime-control-lifecycle.txt"
+echo 'PASS: abrupt control disconnect recovery; zero PCM' | tee "$OUT/runtime-disconnect-result.txt"
 rm "$LAB/runtime-pcm.bin"
