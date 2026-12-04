@@ -1420,3 +1420,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — Info server and readback domains distinguished
 
 [Static evidence](worklog/2026-12-04-b2-info-server-readback-domains.md). Recovered and rehashed stock 0257 bdpprog; exact accepted ZIP search no match this round. Prior accepted audit corroborates setter nonpropagation. Reverified Info/CInfo server wrapper, lower status/registry write, SYS getter registry/cache fallback, IFCON event-cache getter, and separate direct RM current-function GET candidate with distinct return contract. New observations stock-only pending exact accepted comparison. Next direct-get callers/provider/freshness, authorized requester and rollback/manual override. No physical discriminator selected, no new CI, firmware changes or PCM. B2-A/B2-B open C blocked.
+
+## 2026-12-04 — Native IFCON direct read kernel boundary mapped
+
+[Static evidence](worklog/2026-12-04-b2-ifcon-rm-kernel-readback.md). Recovered private stock rm.ko, locally rehashed; actual bdpprog rm_usr_get -> /dev/rm ioctl -> kernel _i4RmGet -> provider callback and distinct transport/provider result mapped. No direct aligned ARM B/BL caller of d_ifcon_get_current_function found; indirect/Thumb/external not excluded. No exact response-length or freshness proof; provider identity/registration pending. New server/driver observations stock-only pending accepted comparison. No diagnostic seam authorized, B2-A/B2-B open C blocked. No CI, hardware, firmware or PCM.
