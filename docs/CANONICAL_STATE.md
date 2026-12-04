@@ -702,3 +702,8 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-04 — native Linux 2.6.35 service startup/control prepared
 
 [Evidence and scope](worklog/2026-12-04-linux2635-native-service-runtime-prepared.md): candidate cadef6d8f99812506f4e64955fcd4c2de97b7fdf adds guest native C harness (9938fe5fbe7e86e1d6074b6554f84f70fbbc5090), local dummy0 with no NIC, exact service binary copies/hash, D-Bus/Avahi reply, local RAOP resolution, RTSP OPTIONS, process observations/cleanup and zero PCM requirements. Existing green regressions preserved, standalone guest unchanged. Root-only lab, not independent wire or physical resource/privilege qualification; no local execution, CI pending. B2 open C blocked.
+
+
+## 2026-12-04 — Native legacy services PASS; session lifecycle prepared
+
+[Evidence](worklog/2026-12-04-linux2635-native-services-pass-session-prepared.md): integrated #17 47345096658/job 145082586872 SUCCESS; artifact 15845804182 SHA256 c86738ec3aad871b3001b244e4b28315fedcf57d89dea1003232352c62fcdefa independently verified, CRC PASS. Native 2.6.35 ARMv6 D-Bus/Avahi/Shairport startup, local RAOP, OPTIONS200, three service exit statuses zero, PCM0 and QMP exit PASS. Idle RSS observations 680/648/1028 KiB, threads 1/1/6, not peak/physical resource proof. SO_REUSEPORT unavailable but local startup succeeds. Candidate 8fb8156c91a9a73f8aeee13518f56272894a7f6d adds five native local zero-PCM ownership/control cycles and UDP release including FIN/RST; CI #18 47370526392 pending. No independent legacy wire/crypto or privilege acceptance. B2 open C blocked.
