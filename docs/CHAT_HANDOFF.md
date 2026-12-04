@@ -26,3 +26,8 @@
 ## 2026-12-04 — Linux 2.6.35 guest host compiler ABI correction
 
 [Evidence](worklog/2026-12-04-linux2635-guest-host-mpfr-fix.md): guest #1 47331734753/job 145036816229 FAILED at first target object because cc1 requires missing libmpfr.so.4. Exact kernel source and all config checks passed; no boot attempted. Artifact 15839388855 independently SHA256 1cf2acbb8db93281041d92a5d3c368e1caf3486b8683312ea3300758442b7aaa, ZIP CRC PASS. Scoped fix 511baa07d6961855e2ac2389ba1190af743f5eab adds genuine MPFR 3.1.6 ABI4 in private host prefix, pinned digest, make check, ldd and ARM compile preflight, historical GCC archive hash pinned. No changes to kernel/source/config or receiver dependencies; no local execution. B2 open, C blocked.
+
+
+## PREPARED — 2026-12-04 — historical timeconst generator compatibility
+
+Base a3f9d8d8d862090d77afad46cfa29c828495faa3. Guest #2 run 47332673255/job 145040024471 FAILED at kernel/timeconst.pl:373 (modern Perl rejects defined(@array)). Host toolchain step passed, including genuine MPFR ABI4 and ARM object preflight; exact kernel configured and target compilation advanced. Verified upstream Linux commit 63a3f603413ffe82ad775f2d62a5afff87fd94a0 changes only generator's canned-value selection; apply exact matching preimage at build time, record diff and verify both canned/noncanned paths, ensure no other tracked changes. No downgrade or kernel runtime modification. Boot and ABI pending.
