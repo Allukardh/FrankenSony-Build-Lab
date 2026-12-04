@@ -1,8 +1,8 @@
-name: Frank ARMv6 Shairport 5.6.3 integrated qualification (not deployable)
+name: Frank ARMv6 Shairport 5.6.3 parallel qualification candidate (not deployable)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [ci/parallel-integrated-qualification]
     paths:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
 jobs:
-  shairport-integrated-qualification:
+  discovery:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     defaults:
@@ -53,12 +53,150 @@ jobs:
           set -euxo pipefail
           bash -n diagnostics/offline/build_discovery_avahi.sh
           bash diagnostics/offline/build_discovery_avahi.sh
+      - name: Seal public-source laboratory input: discovery
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p /tmp/frank-ci-discovery
+          cd /tmp/frank-ci-discovery
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "discovery" > identity.txt
+          tar -C / -czf input.tar.gz tmp/frank-discovery-sysroot tmp/frank-discovery-cc tmp/frank-discovery-cxx tmp/frank-static-pkg-config
+          sha256sum input.tar.gz identity.txt > SHA256SUMS
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/discovery-transfer.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/discovery-transfer-identity.txt"
+      - name: Transfer laboratory input (not receiver or firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-ci-input-discovery-${{ github.run_id }}
+          path: /tmp/frank-ci-discovery/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+      - name: Preserve build diagnostics
+        if: always()
+        run: |
+          if test -f /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt; then cp /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt out/meson-smoke-log.txt; fi
+          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
+          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
+          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
+          if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
+          if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
+          for component in popt config; do
+            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
+          done
+          if test -d /tmp/frank-tls-build; then
+            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
+          fi
+          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-parallel-discovery-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREFIX: /tmp/frank-discovery-sysroot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake python3-venv ninja-build pkg-config llvm qemu-user gcc g++ make autoconf automake libtool gettext autopoint ffmpeg file iproute2 util-linux gdb-multiarch 2>&1 | tee out/apt-install.txt
+          python3 -m venv /tmp/frank-meson-venv
+          /tmp/frank-meson-venv/bin/python -m pip install --no-deps meson==1.12.1
+          echo /tmp/frank-meson-venv/bin >> "$GITHUB_PATH"
+          /tmp/frank-meson-venv/bin/meson --version | tee out/meson-version.txt
+          grep -Fx 1.12.1 out/meson-version.txt
+          qemu-arm --version > out/qemu-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
       - name: Build and test modern core
         run: |
           set -euxo pipefail
           export PREFIX=/tmp/frank-core-sysroot
           bash -n diagnostics/offline/build_receiver_modern_core.sh
           bash diagnostics/offline/build_receiver_modern_core.sh
+      - name: Seal public-source laboratory input: core
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p /tmp/frank-ci-core
+          cd /tmp/frank-ci-core
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "core" > identity.txt
+          tar -C / -czf input.tar.gz tmp/frank-core-sysroot
+          sha256sum input.tar.gz identity.txt > SHA256SUMS
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/core-transfer.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/core-transfer-identity.txt"
+      - name: Transfer laboratory input (not receiver or firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-ci-input-core-${{ github.run_id }}
+          path: /tmp/frank-ci-core/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+      - name: Preserve build diagnostics
+        if: always()
+        run: |
+          if test -f /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt; then cp /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt out/meson-smoke-log.txt; fi
+          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
+          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
+          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
+          if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
+          if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
+          for component in popt config; do
+            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
+          done
+          if test -d /tmp/frank-tls-build; then
+            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
+          fi
+          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-parallel-core-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  ffmpeg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREFIX: /tmp/frank-discovery-sysroot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake python3-venv ninja-build pkg-config llvm qemu-user gcc g++ make autoconf automake libtool gettext autopoint ffmpeg file iproute2 util-linux gdb-multiarch 2>&1 | tee out/apt-install.txt
+          python3 -m venv /tmp/frank-meson-venv
+          /tmp/frank-meson-venv/bin/python -m pip install --no-deps meson==1.12.1
+          echo /tmp/frank-meson-venv/bin >> "$GITHUB_PATH"
+          /tmp/frank-meson-venv/bin/meson --version | tee out/meson-version.txt
+          grep -Fx 1.12.1 out/meson-version.txt
+          qemu-arm --version > out/qemu-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
       - name: Compile minimal pinned FFmpeg libraries for ARMv6 soft-float
         run: |
           set -euxo pipefail
@@ -111,19 +249,60 @@ jobs:
           test "$(wc -c </tmp/decoded.pcm)" = 1058400
           sha256sum /tmp/reference.pcm /tmp/decoded.pcm | tee out/pcm-sha256.txt
           grep -F 'ce0aef2b91ad8d5dd97daeeef5ec30f71903213cf1ad38bdc2ddde2eab911afc' out/pcm-sha256.txt
-      - name: Integrated Classic receiver build and version probe
+      - name: Seal public-source laboratory input: ffmpeg
         run: |
           set -euxo pipefail
-          bash -n diagnostics/offline/build_receiver_integrated.sh
-          bash diagnostics/offline/build_receiver_integrated.sh
-      # Requeue the isolated startup qualification after the repository lock interrupted its initial push trigger.
-      - name: Isolated Classic discovery and RTSP startup (zero PCM)
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p /tmp/frank-ci-ffmpeg
+          cd /tmp/frank-ci-ffmpeg
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "ffmpeg" > identity.txt
+          tar -C / -czf input.tar.gz tmp/frank-ffmpeg-armv6
+          sha256sum input.tar.gz identity.txt > SHA256SUMS
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/ffmpeg-transfer.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/ffmpeg-transfer-identity.txt"
+      - name: Transfer laboratory input (not receiver or firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-ci-input-ffmpeg-${{ github.run_id }}
+          path: /tmp/frank-ci-ffmpeg/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+      - name: Preserve build diagnostics
+        if: always()
         run: |
-          set -euxo pipefail
-          bash -n diagnostics/offline/test_receiver_isolated_startup.sh
-          sudo timeout 240 unshare --net --mount --propagation private --fork --kill-child -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash diagnostics/offline/test_receiver_isolated_startup.sh
-      # Reference guest steps derived from standalone guest #7, exact kernel pin and acceptance retained.
-      # Do not transfer deployable binaries as CI artifacts. Evidence is namespaced below out/legacy-guest.
+          if test -f /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt; then cp /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt out/meson-smoke-log.txt; fi
+          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
+          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
+          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
+          if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
+          if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
+          for component in popt config; do
+            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
+          done
+          if test -d /tmp/frank-tls-build; then
+            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
+          fi
+          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-parallel-ffmpeg-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREFIX: /tmp/frank-discovery-sysroot
+    steps:
+      - uses: actions/checkout@v4
       - name: Host tools and historical kernel-only compiler
         run: |
           set -euxo pipefail
@@ -225,6 +404,208 @@ jobs:
           sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-image.sha256"
           cp System.map "$GITHUB_WORKSPACE/out/legacy-guest/kernel-System.map.txt"
           llvm-readelf -h -l vmlinux > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-vmlinux-elf.txt"
+      - name: Seal public-source laboratory input: kernel
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p /tmp/frank-ci-kernel
+          cd /tmp/frank-ci-kernel
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "kernel" > identity.txt
+          tar -C / -czf input.tar.gz tmp/frank-linux-2635/arch/arm/boot/zImage
+          cp "$GITHUB_WORKSPACE/out/legacy-guest/kernel-image.sha256" .
+          cp "$GITHUB_WORKSPACE/out/legacy-guest/kernel-source-commit.txt" .
+          cp "$GITHUB_WORKSPACE/out/legacy-guest/kernel-release.txt" .
+          sha256sum input.tar.gz identity.txt kernel-image.sha256 kernel-source-commit.txt kernel-release.txt > SHA256SUMS
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/kernel-transfer.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/kernel-transfer-identity.txt"
+      - name: Transfer laboratory input (not receiver or firmware)
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-ci-input-kernel-${{ github.run_id }}
+          path: /tmp/frank-ci-kernel/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+          compression-level: 0
+      - name: Preserve build diagnostics
+        if: always()
+        run: |
+          if test -f /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt; then cp /tmp/frank-meson-smoke-build/meson-logs/meson-log.txt out/meson-smoke-log.txt; fi
+          if test -f /tmp/frank-dbus-build/meson-logs/meson-log.txt; then cp /tmp/frank-dbus-build/meson-logs/meson-log.txt out/; fi
+          if test -f /tmp/frank-expat-build/CMakeCache.txt; then cp /tmp/frank-expat-build/CMakeCache.txt out/expat-cache.txt; fi
+          if test -f /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml; then cp /tmp/frank-expat-build/CMakeFiles/CMakeConfigureLog.yaml out/expat-configure-log.yaml; fi
+          if test -f /tmp/libdaemon-0.14/config.log; then cp /tmp/libdaemon-0.14/config.log out/libdaemon-config.log; fi
+          if test -f /tmp/frank-avahi-src/config.log; then cp /tmp/frank-avahi-src/config.log out/avahi-config.log; fi
+          for component in popt config; do
+            if test -f "/tmp/frank-core-$component/config.log"; then cp "/tmp/frank-core-$component/config.log" "out/$component-config.log"; fi
+          done
+          if test -d /tmp/frank-tls-build; then
+            (cd /tmp/frank-tls-build && find . -type f \( -name link.txt -o -name CMakeCache.txt -o -name CMakeConfigureLog.yaml \) -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/out/cmake-diagnostics.tar.gz")
+          fi
+          if test -f /tmp/frank-shairport-integrated/config.log; then cp /tmp/frank-shairport-integrated/config.log out/shairport-config.log; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-parallel-kernel-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  shairport-integrated-qualification:
+    needs: [discovery, core, ffmpeg, kernel]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PREFIX: /tmp/frank-discovery-sysroot
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools
+        run: |
+          set -euxo pipefail
+          mkdir -p out
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake python3-venv ninja-build pkg-config llvm qemu-user gcc g++ make autoconf automake libtool gettext autopoint ffmpeg file iproute2 util-linux gdb-multiarch 2>&1 | tee out/apt-install.txt
+          python3 -m venv /tmp/frank-meson-venv
+          /tmp/frank-meson-venv/bin/python -m pip install --no-deps meson==1.12.1
+          echo /tmp/frank-meson-venv/bin >> "$GITHUB_PATH"
+          /tmp/frank-meson-venv/bin/meson --version | tee out/meson-version.txt
+          grep -Fx 1.12.1 out/meson-version.txt
+          qemu-arm --version > out/qemu-version.txt
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Install reference guest runtime tools
+        run: |
+          set -euxo pipefail
+          mkdir -p out/legacy-guest
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio 2>&1 | tee out/legacy-guest/runtime-apt-install.txt
+          qemu-system-arm --version | tee out/legacy-guest/runtime-qemu-version.txt
+          qemu-system-arm -machine help | tee out/legacy-guest/runtime-qemu-machines.txt
+          grep -w realview-eb-mpcore out/legacy-guest/runtime-qemu-machines.txt
+      - name: Download exact-run discovery input
+        uses: actions/download-artifact@v4
+        with:
+          name: frank-ci-input-discovery-${{ github.run_id }}
+          path: /tmp/frank-ci-discovery
+      - name: Verify and restore discovery
+        run: |
+          set -euxo pipefail
+          cd /tmp/frank-ci-discovery
+          sha256sum -c SHA256SUMS
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "discovery" | cmp - identity.txt
+          tar -tzf input.tar.gz > "$GITHUB_WORKSPACE/out/discovery-transfer-members.txt"
+          python3 - "$GITHUB_WORKSPACE/out/discovery-transfer-members.txt" tmp/frank-discovery-sysroot tmp/frank-discovery-cc tmp/frank-discovery-cxx tmp/frank-static-pkg-config <<'PY'
+          from pathlib import Path, PurePosixPath
+          import sys
+          names = Path(sys.argv[1]).read_text().splitlines()
+          roots = sys.argv[2:]
+          assert names and all(not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and any(n.rstrip("/") == r or n.startswith(r + "/") for r in roots) for n in names)
+          assert all(any(n.rstrip("/") == r for n in names) for r in roots)
+          PY
+          for root in tmp/frank-discovery-sysroot tmp/frank-discovery-cc tmp/frank-discovery-cxx tmp/frank-static-pkg-config; do test ! -e "/$root"; done
+          tar -C / --no-same-owner -xzf input.tar.gz
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/discovery-restored.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/discovery-restored-identity.txt"
+          for tool in /tmp/frank-discovery-cc /tmp/frank-discovery-cxx /tmp/frank-static-pkg-config; do test -x "$tool"; bash -n "$tool"; done
+          for bin in bin/dbus-daemon bin/dbus-send sbin/avahi-daemon bin/avahi-browse; do
+            llvm-readelf -h -A -l -d "/tmp/frank-discovery-sysroot/$bin" > "$GITHUB_WORKSPACE/out/restored-${bin##*/}-elf.txt"
+            grep -Eq 'Machine:[[:space:]]+ARM' "$GITHUB_WORKSPACE/out/restored-${bin##*/}-elf.txt"
+            if grep -Eq 'INTERP|\(NEEDED\)' "$GITHUB_WORKSPACE/out/restored-${bin##*/}-elf.txt"; then exit 1; fi
+          done
+      - name: Download exact-run core input
+        uses: actions/download-artifact@v4
+        with:
+          name: frank-ci-input-core-${{ github.run_id }}
+          path: /tmp/frank-ci-core
+      - name: Verify and restore core
+        run: |
+          set -euxo pipefail
+          cd /tmp/frank-ci-core
+          sha256sum -c SHA256SUMS
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "core" | cmp - identity.txt
+          tar -tzf input.tar.gz > "$GITHUB_WORKSPACE/out/core-transfer-members.txt"
+          python3 - "$GITHUB_WORKSPACE/out/core-transfer-members.txt" tmp/frank-core-sysroot <<'PY'
+          from pathlib import Path, PurePosixPath
+          import sys
+          names = Path(sys.argv[1]).read_text().splitlines()
+          roots = sys.argv[2:]
+          assert names and all(not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and any(n.rstrip("/") == r or n.startswith(r + "/") for r in roots) for n in names)
+          assert all(any(n.rstrip("/") == r for n in names) for r in roots)
+          PY
+          for root in tmp/frank-core-sysroot; do test ! -e "/$root"; done
+          tar -C / --no-same-owner -xzf input.tar.gz
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/core-restored.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/core-restored-identity.txt"
+          llvm-readelf -h /tmp/frank-core-sysroot/lib/libpopt.a > "$GITHUB_WORKSPACE/out/restored-core-elf.txt"
+          grep -Eq 'Machine:[[:space:]]+ARM' "$GITHUB_WORKSPACE/out/restored-core-elf.txt"
+      - name: Download exact-run ffmpeg input
+        uses: actions/download-artifact@v4
+        with:
+          name: frank-ci-input-ffmpeg-${{ github.run_id }}
+          path: /tmp/frank-ci-ffmpeg
+      - name: Verify and restore ffmpeg
+        run: |
+          set -euxo pipefail
+          cd /tmp/frank-ci-ffmpeg
+          sha256sum -c SHA256SUMS
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "ffmpeg" | cmp - identity.txt
+          tar -tzf input.tar.gz > "$GITHUB_WORKSPACE/out/ffmpeg-transfer-members.txt"
+          python3 - "$GITHUB_WORKSPACE/out/ffmpeg-transfer-members.txt" tmp/frank-ffmpeg-armv6 <<'PY'
+          from pathlib import Path, PurePosixPath
+          import sys
+          names = Path(sys.argv[1]).read_text().splitlines()
+          roots = sys.argv[2:]
+          assert names and all(not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and any(n.rstrip("/") == r or n.startswith(r + "/") for r in roots) for n in names)
+          assert all(any(n.rstrip("/") == r for n in names) for r in roots)
+          PY
+          for root in tmp/frank-ffmpeg-armv6; do test ! -e "/$root"; done
+          tar -C / --no-same-owner -xzf input.tar.gz
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/ffmpeg-restored.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/ffmpeg-restored-identity.txt"
+          llvm-readelf -h /tmp/frank-ffmpeg-armv6/lib/libavcodec.a > "$GITHUB_WORKSPACE/out/restored-ffmpeg-elf.txt"
+          grep -Eq 'Machine:[[:space:]]+ARM' "$GITHUB_WORKSPACE/out/restored-ffmpeg-elf.txt"
+      - name: Download exact-run kernel input
+        uses: actions/download-artifact@v4
+        with:
+          name: frank-ci-input-kernel-${{ github.run_id }}
+          path: /tmp/frank-ci-kernel
+      - name: Verify and restore kernel
+        run: |
+          set -euxo pipefail
+          cd /tmp/frank-ci-kernel
+          sha256sum -c SHA256SUMS
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "kernel" | cmp - identity.txt
+          tar -tzf input.tar.gz > "$GITHUB_WORKSPACE/out/kernel-transfer-members.txt"
+          python3 - "$GITHUB_WORKSPACE/out/kernel-transfer-members.txt" tmp/frank-linux-2635/arch/arm/boot/zImage <<'PY'
+          from pathlib import Path, PurePosixPath
+          import sys
+          names = Path(sys.argv[1]).read_text().splitlines()
+          roots = sys.argv[2:]
+          assert names and all(not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and any(n.rstrip("/") == r or n.startswith(r + "/") for r in roots) for n in names)
+          assert all(any(n.rstrip("/") == r for n in names) for r in roots)
+          PY
+          for root in tmp/frank-linux-2635/arch/arm/boot/zImage; do test ! -e "/$root"; done
+          tar -C / --no-same-owner -xzf input.tar.gz
+          cp SHA256SUMS "$GITHUB_WORKSPACE/out/kernel-restored.sha256"
+          cp identity.txt "$GITHUB_WORKSPACE/out/kernel-restored-identity.txt"
+          mkdir -p "$GITHUB_WORKSPACE/out/legacy-guest"
+          sha256sum -c kernel-image.sha256
+          grep -Fx 9fe6206f400646a2322096b56c59891d530e8d51 kernel-source-commit.txt
+          grep -Fx 2.6.35-frank-lab kernel-release.txt
+          cp kernel-image.sha256 kernel-source-commit.txt kernel-release.txt "$GITHUB_WORKSPACE/out/legacy-guest/"
+      - name: Integrated Classic receiver build and version probe
+        run: |
+          set -euxo pipefail
+          bash -n diagnostics/offline/build_receiver_integrated.sh
+          bash diagnostics/offline/build_receiver_integrated.sh
+      - name: Isolated Classic discovery and RTSP startup (zero PCM)
+        run: |
+          set -euxo pipefail
+          bash -n diagnostics/offline/test_receiver_isolated_startup.sh
+          sudo timeout 240 unshare --net --mount --propagation private --fork --kill-child -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash diagnostics/offline/test_receiver_isolated_startup.sh
       - name: Package identical static receiver with unchanged ABI probe
         run: |
           set -euxo pipefail
