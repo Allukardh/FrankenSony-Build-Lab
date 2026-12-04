@@ -23,7 +23,7 @@ jobs:
           set -euxo pipefail
           mkdir -p out /tmp/frank-kernel-toolchain
           sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio curl llvm gcc make git xz-utils 2>&1 | tee out/apt-install.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio curl llvm gcc make git xz-utils libgmp-dev libmpc3 2>&1 | tee out/apt-install.txt
           qemu-system-arm --version | tee out/qemu-system-version.txt
           qemu-system-arm -machine help | tee out/qemu-machines.txt
           grep -w realview-eb-mpcore out/qemu-machines.txt
@@ -36,12 +36,37 @@ jobs:
           awk -v f="$archive" '$2==f || $2=="*"f {print $1 "  " f}' sha256sums.asc > "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256"
           test "$(wc -l < "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256")" = 1
           sha256sum -c "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256"
+          echo "df4bbafb808f6d55dbcb983904193a54a90825153a355e74717fff9a30161630  $archive" | sha256sum -c -
           tar -xJf "$archive"
           cc="$(find "$PWD" -type f -path '*/bin/arm-linux-gnueabi-gcc' -print -quit)"
           test -x "$cc"
           "$cc" --version | tee "$GITHUB_WORKSPACE/out/kernel-cross-gcc.txt"
           grep -F '4.9.4' "$GITHUB_WORKSPACE/out/kernel-cross-gcc.txt"
+          # cc1 requires MPFR SONAME 4; Ubuntu ships a newer incompatible
+          # SONAME. Build the genuine historical ABI in a private host prefix.
+          curl -fSL --retry 3 --max-time 180 https://ftp.gnu.org/gnu/mpfr/mpfr-3.1.6.tar.xz -o mpfr-3.1.6.tar.xz
+          echo '7a62ac1a04408614fccdc506e4844b10cf0ad2c2b1677097f8f35d3a1344a950  mpfr-3.1.6.tar.xz' | sha256sum -c -
+          sha256sum mpfr-3.1.6.tar.xz > "$GITHUB_WORKSPACE/out/kernel-host-mpfr.sha256"
+          tar -xJf mpfr-3.1.6.tar.xz
+          cd mpfr-3.1.6
+          ./configure --prefix=/tmp/frank-kernel-host-abi --enable-shared --disable-static 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel-host-mpfr-configure.txt"
+          make -j2 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel-host-mpfr-build.txt"
+          make -j2 check 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel-host-mpfr-check.txt"
+          make install
+          test -f /tmp/frank-kernel-host-abi/lib/libmpfr.so.4
+          llvm-readelf -d /tmp/frank-kernel-host-abi/lib/libmpfr.so.4 | tee "$GITHUB_WORKSPACE/out/kernel-host-mpfr-soname.txt"
+          grep -F 'libmpfr.so.4' "$GITHUB_WORKSPACE/out/kernel-host-mpfr-soname.txt"
+          export LD_LIBRARY_PATH="/tmp/frank-kernel-host-abi/lib"
+          cc1="$("$cc" -print-prog-name=cc1)"
+          ldd "$cc1" | tee "$GITHUB_WORKSPACE/out/kernel-cross-cc1-ldd.txt"
+          grep -F 'libmpfr.so.4 => /tmp/frank-kernel-host-abi/lib/libmpfr.so.4' "$GITHUB_WORKSPACE/out/kernel-cross-cc1-ldd.txt"
+          if grep -F 'not found' "$GITHUB_WORKSPACE/out/kernel-cross-cc1-ldd.txt"; then exit 1; fi
+          printf 'int frank_probe(void) { return 42; }\n' > /tmp/frank-kernel-cc-probe.c
+          "$cc" -march=armv6 -marm -c /tmp/frank-kernel-cc-probe.c -o /tmp/frank-kernel-cc-probe.o
+          llvm-readelf -h -A /tmp/frank-kernel-cc-probe.o | tee "$GITHUB_WORKSPACE/out/kernel-cross-cc-probe.txt"
+          grep -Eq 'Machine:[[:space:]]+ARM' "$GITHUB_WORKSPACE/out/kernel-cross-cc-probe.txt"
           echo "CROSS_COMPILE=${cc%gcc}" >> "$GITHUB_ENV"
+          echo "FRANK_KERNEL_HOST_LIB=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
       - name: Build exact upstream 2.6.35 for RealView ARM11 MPCore
         run: |
           set -euxo pipefail
@@ -53,6 +78,7 @@ jobs:
           test "$(git rev-parse HEAD)" = 9fe6206f400646a2322096b56c59891d530e8d51
           git rev-parse HEAD > "$GITHUB_WORKSPACE/out/kernel-source-commit.txt"
           export ARCH=arm
+          export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
           bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --disable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB
           # Defaults for remaining historical config prompts; preserve make's exit status.
