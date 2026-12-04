@@ -1,8 +1,8 @@
-name: Frank ARMv6 Shairport 5.6.3 parallel qualification candidate (not deployable)
+name: Frank ARMv6 Shairport 5.6.3 integrated parallel qualification (not deployable)
 on:
   workflow_dispatch:
   push:
-    branches: [ci/parallel-integrated-qualification]
+    branches: [main]
     paths:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
