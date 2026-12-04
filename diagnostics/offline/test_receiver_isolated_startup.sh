@@ -93,7 +93,7 @@ sessioncontrol = {
     active_state_timeout = 10.0;
 };
 EOF
-qemu-arm -cpu arm1136 "$RECEIVER" -c "$LAB/shairport.conf" -v >"$OUT/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
+qemu-arm -cpu arm1136 "$RECEIVER" -c "$LAB/shairport.conf" -v >"$LAB/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
 pids+=("$!")
 # Observe the actual RTSP endpoint, not just a process existence check.
 python3 - <<'PY' | tee "$OUT/runtime-rtsp.txt"
@@ -132,12 +132,13 @@ PY
 for i in $(seq 1 12); do
     kill -0 "${pids[@]}"
     timeout 10 qemu-arm -cpu arm1136 "$DISC/bin/avahi-browse" -r -t -p _raop._tcp >"$OUT/runtime-browse.txt" 2>"$OUT/runtime-browse-errors.txt"
-    if grep -Eq '^=;franklab0;IPv4;[^;]*@Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"; then break; fi
+    if grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"; then break; fi
     sleep 1
 done
 cat "$OUT/runtime-browse.txt"
-grep -Eq '^=;franklab0;IPv4;[^;]*@Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"
+grep -Eq '^=;franklab0;IPv4;[^;]*\\064Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"
 kill -0 "${pids[@]}"
-test ! -s "$OUT/runtime-pcm.bin"
+wc -c <"$LAB/runtime-pcm.bin" | tee "$OUT/runtime-pcm-size.txt"
+test ! -s "$LAB/runtime-pcm.bin"
 echo 'PASS: isolated ARMv6 Classic registration and RTSP OPTIONS; zero PCM' | tee "$OUT/runtime-result.txt"
-rm "$OUT/runtime-pcm.bin"
+rm "$LAB/runtime-pcm.bin"
