@@ -37,6 +37,8 @@ echo 'd08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac  /tmp/dbu
 sha256sum /tmp/dbus-1.16.4.tar.xz >"$OUT/dbus-source.sha256"
 tar -xJf /tmp/dbus-1.16.4.tar.xz -C /tmp
 cp /tmp/dbus-1.16.4/meson_options.txt "$OUT/dbus-meson-options.txt"
+# Record actual pinned-release options in CI log before configuration.
+cat "$OUT/dbus-meson-options.txt"
 cat >/tmp/frank-discovery-cross.ini <<EOF
 [binaries]
 c = '$CC'
@@ -59,7 +61,7 @@ pkg_config_libdir = '$PREFIX/lib/pkgconfig'
 c_link_args = ['-static']
 cpp_link_args = ['-static']
 EOF
-meson setup /tmp/frank-dbus-build /tmp/dbus-1.16.4 --cross-file /tmp/frank-discovery-cross.ini --prefix="$PREFIX" --libdir=lib --buildtype=release --default-library=static --wrap-mode=nofallback --auto-features=disabled -Dmessage_bus=true -Dtools=true -Dembedded_tests=false -Dmodular_tests=disabled -Dsystemd=disabled -Dx11_autolaunch=disabled 2>&1 | tee "$OUT/dbus-configure.txt"
+meson setup /tmp/frank-dbus-build /tmp/dbus-1.16.4 --cross-file /tmp/frank-discovery-cross.ini --prefix="$PREFIX" --libdir=lib --buildtype=release --default-library=static --wrap-mode=nofallback --auto-features=disabled -Dmessage_bus=true -Dtools=true -Dintrusive_tests=false -Dmodular_tests=disabled -Dsystemd=disabled -Dx11_autolaunch=disabled 2>&1 | tee "$OUT/dbus-configure.txt"
 meson compile -C /tmp/frank-dbus-build -j2 -v 2>&1 | tee "$OUT/dbus-build.txt"
 meson install -C /tmp/frank-dbus-build --no-rebuild
 test -f "$PREFIX/lib/libdbus-1.a"
