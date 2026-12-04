@@ -1412,3 +1412,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — Native function-message consumer and already-active player resolved
 
 [Static evidence](worklog/2026-12-04-b2-native-function-message-and-same-player.md). Rehashed two local Sony modules. Matching SystemManager post and FunctionService registration/handler -> mapped XIF status -> native setter; actual input-player already-active branch calls SYSCON setter then playback input switch, with HOME/EXCEPTION on switch failure. Distinct enums mapped, no guessed commands. Native FunctionService legitimate existing software origin identified, not AirPlay identity. Next trace stub +0x11c downstream and descriptor provenance, effective IFCON/VFD completion and failure/manual override. B2-A/B2-B open C blocked. No CI, hardware, PCM or firmware changes.
+
+## 2026-12-04 — Concrete XIF Info client and result boundary resolved
+
+[Static evidence](worklog/2026-12-04-b2-xif-stub-result-boundary.md). Locally rehashed Sony modules; constructor Info stub +0x2c -> vtable +0x11c -> concrete synchronous XIF setter, independent IFCON and SYSCON getter functions, transport return versus output result distinguished. IFCON-changed observer in FunctionServiceRel is log-only; not a completion barrier. Next actual service-side Info dispatch, hardware commitment, authorized origin and rollback/manual override. No new CI, physical operation, firmware change or PCM. B2-A/B2-B open, C blocked.
