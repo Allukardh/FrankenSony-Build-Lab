@@ -53,7 +53,7 @@ jobs:
           set -euxo pipefail
           bash -n diagnostics/offline/build_discovery_avahi.sh
           bash diagnostics/offline/build_discovery_avahi.sh
-      - name: Seal public-source laboratory input: discovery
+      - name: Seal public-source laboratory input - discovery
         run: |
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -128,7 +128,7 @@ jobs:
           export PREFIX=/tmp/frank-core-sysroot
           bash -n diagnostics/offline/build_receiver_modern_core.sh
           bash diagnostics/offline/build_receiver_modern_core.sh
-      - name: Seal public-source laboratory input: core
+      - name: Seal public-source laboratory input - core
         run: |
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -249,7 +249,7 @@ jobs:
           test "$(wc -c </tmp/decoded.pcm)" = 1058400
           sha256sum /tmp/reference.pcm /tmp/decoded.pcm | tee out/pcm-sha256.txt
           grep -F 'ce0aef2b91ad8d5dd97daeeef5ec30f71903213cf1ad38bdc2ddde2eab911afc' out/pcm-sha256.txt
-      - name: Seal public-source laboratory input: ffmpeg
+      - name: Seal public-source laboratory input - ffmpeg
         run: |
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -404,7 +404,7 @@ jobs:
           sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-image.sha256"
           cp System.map "$GITHUB_WORKSPACE/out/legacy-guest/kernel-System.map.txt"
           llvm-readelf -h -l vmlinux > "$GITHUB_WORKSPACE/out/legacy-guest/kernel-vmlinux-elf.txt"
-      - name: Seal public-source laboratory input: kernel
+      - name: Seal public-source laboratory input - kernel
         run: |
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -592,7 +592,7 @@ jobs:
           cp SHA256SUMS "$GITHUB_WORKSPACE/out/kernel-restored.sha256"
           cp identity.txt "$GITHUB_WORKSPACE/out/kernel-restored-identity.txt"
           mkdir -p "$GITHUB_WORKSPACE/out/legacy-guest"
-          sha256sum -c kernel-image.sha256
+          (cd /tmp/frank-linux-2635 && sha256sum -c /tmp/frank-ci-kernel/kernel-image.sha256)
           grep -Fx 9fe6206f400646a2322096b56c59891d530e8d51 kernel-source-commit.txt
           grep -Fx 2.6.35-frank-lab kernel-release.txt
           cp kernel-image.sha256 kernel-source-commit.txt kernel-release.txt "$GITHUB_WORKSPACE/out/legacy-guest/"
