@@ -30,6 +30,18 @@ echo 'fd23eb5f6f986dcc7e708307355ba3289abe03cc381fc47a80bca4a50aa6b834  /tmp/lib
 sha256sum /tmp/libdaemon-0.14.tar.gz >"$OUT/libdaemon-source.sha256"
 tar -xzf /tmp/libdaemon-0.14.tar.gz -C /tmp
 cd /tmp/libdaemon-0.14
+# musl provides POSIX unistd.h, not the nonportable sys/unistd.h
+# used by this upstream example. Keep the example in the full build.
+test "$(grep -Fxc '#include <sys/unistd.h>' examples/testd.c)" = 1
+cp examples/testd.c "$OUT/libdaemon-testd-before.c"
+sed -i 's@^#include <sys/unistd.h>$@#include <unistd.h>@' examples/testd.c
+grep -Fx '#include <unistd.h>' examples/testd.c
+# diff status 1 is expected for the one-line portability patch.
+rc=0
+diff -u --label upstream/examples/testd.c --label patched/examples/testd.c "$OUT/libdaemon-testd-before.c" examples/testd.c >"$OUT/libdaemon-testd-portability.diff" || rc=$?
+test "$rc" = 1
+cat "$OUT/libdaemon-testd-portability.diff"
+rm "$OUT/libdaemon-testd-before.c"
 ac_cv_func_setpgrp_void=yes ./configure --host=arm-linux-gnueabi --build="$(gcc -dumpmachine)" --prefix="$PREFIX" --libdir="$PREFIX/lib" --disable-shared --enable-static 2>&1 | tee "$OUT/libdaemon-configure.txt"
 make -j2 V=1 2>&1 | tee "$OUT/libdaemon-build.txt"
 make install 2>&1 | tee "$OUT/libdaemon-install.txt"
