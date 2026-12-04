@@ -94,6 +94,10 @@ Important scope correction: CLI `party_stop` is **not** the product-level discon
 
 `PB_MEDIA_AUDIO_PARTY=29` is the primary AirPlay presentation architecture. Physical testing proved the real Frank shows and clears Sony PARTY UI without PCM. Native metadata/state widgets remain the preferred presentation surface; custom FrankenSony UI is fallback only.
 
+### Parallel offline receiver qualification — ACTIVE
+
+D-026/027/029, introduced by the completed retrospective audit: Shairport Sync 5.6.3 Classic with pinned modern dependencies is the preferred candidate. Integrated static ARMv6 build/version probe and separate FFmpeg 9.1 byte-exact reference decode passed (run 47238240957); full receiver session and actual old Sony Linux 2.6.35 compatibility remain unproved. Representative libc fallback on generic Linux 2.6.32 passed only within its separate probe scope. Next: isolated D-Bus/Avahi/receiver startup, local RAOP resolution and RTSP OPTIONS without PCM; then independent peer discovery, session and effective policy checks, old-kernel/runtime/resource qualification. The native B2-A/B2-B work remains the independent product-integration critical path. No PCM on Frank until B2 and required ownership/cleanup readiness. No deployment approval follows from CI alone. See [integrated qualification evidence](worklog/2026-12-03-integrated-shairport-pass-isolated-startup-prepared.md) and the [audit closure ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md).
+
 ### Gate B2-A — automatic real AUDIO source activation — OPEN / ACTIVE OFFLINE
 
 Two partial routes have been physically closed:
