@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/frank-armv6-shairport-integrated-qualification.yml'
       - 'diagnostics/offline/build_receiver_integrated.sh'
+      - 'diagnostics/offline/test_receiver_isolated_startup.sh'
       - 'diagnostics/offline/build_receiver_modern_core.sh'
       - 'diagnostics/offline/receiver_core_modern_probe.c'
       - 'diagnostics/offline/alac_probe.c'
@@ -30,7 +31,7 @@ jobs:
           set -euxo pipefail
           mkdir -p out
           sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
-          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake python3-venv ninja-build pkg-config llvm qemu-user gcc g++ make autoconf automake libtool gettext autopoint ffmpeg file 2>&1 | tee out/apt-install.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends git curl cmake python3-venv ninja-build pkg-config llvm qemu-user gcc g++ make autoconf automake libtool gettext autopoint ffmpeg file iproute2 util-linux 2>&1 | tee out/apt-install.txt
           python3 -m venv /tmp/frank-meson-venv
           /tmp/frank-meson-venv/bin/python -m pip install --no-deps meson==1.12.1
           echo /tmp/frank-meson-venv/bin >> "$GITHUB_PATH"
@@ -114,6 +115,11 @@ jobs:
           set -euxo pipefail
           bash -n diagnostics/offline/build_receiver_integrated.sh
           bash diagnostics/offline/build_receiver_integrated.sh
+      - name: Isolated Classic discovery and RTSP startup (zero PCM)
+        run: |
+          set -euxo pipefail
+          bash -n diagnostics/offline/test_receiver_isolated_startup.sh
+          sudo timeout 240 unshare --net --mount --propagation private --fork --kill-child -- env GITHUB_WORKSPACE="$GITHUB_WORKSPACE" bash diagnostics/offline/test_receiver_isolated_startup.sh
       - name: Preserve build diagnostics
         if: always()
         run: |
