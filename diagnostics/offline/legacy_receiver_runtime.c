@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/socket.h>
@@ -132,6 +133,198 @@ static int options(void) {
        &&strstr(b,"ANNOUNCE")&&strstr(b,"SETUP")&&strstr(b,"RECORD"))rc=0;
 done: close(fd); return rc;
 }
+/* Both clients are local to the no-NIC guest. This is ownership/control
+ * coverage, not independent network or encrypted-media qualification. */
+static int client(const char *ip,int type) {
+    int fd=socket(AF_INET,type,0);
+    if(fd<0)return -1;
+    struct sockaddr_in src={.sin_family=AF_INET};
+    struct timeval tv={4,0};
+    if(inet_pton(AF_INET,ip,&src.sin_addr)!=1 ||
+       setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&tv,sizeof tv) ||
+       setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&tv,sizeof tv) ||
+       bind(fd,(struct sockaddr*)&src,sizeof src)) {close(fd);return -1;}
+    if(type==SOCK_STREAM) {
+        struct sockaddr_in dst={.sin_family=AF_INET,.sin_port=htons(5000)};
+        inet_pton(AF_INET,"192.0.2.1",&dst.sin_addr);
+        if(connect(fd,(struct sockaddr*)&dst,sizeof dst)){close(fd);return -1;}
+    }
+    return fd;
+}
+struct reply { int status; char session[128],transport[512]; };
+/* -2 means explicit TCP close/reset, -1 means failed or malformed exchange. */
+static int exchange(int fd,const char *method,int seq,const char *extra,
+                    const char *body,struct reply *r) {
+    char req[4096],head[8192],length[64]="";
+    memset(r,0,sizeof *r);
+    if(body)snprintf(length,sizeof length,"Content-Length: %zu\r\n",strlen(body));
+    int n=snprintf(req,sizeof req,"%s %s RTSP/1.0\r\nCSeq: %d\r\nUser-Agent: Frank-Lab-Control/1\r\n%s%s\r\n%s",
+        method,!strcmp(method,"OPTIONS")?"*":"rtsp://192.0.2.1/123456",seq,
+        extra?extra:"",length,body?body:"");
+    if(n<0||(size_t)n>=sizeof req)return -1;
+    for(size_t off=0;off<(size_t)n;){
+        ssize_t z=send(fd,req+off,(size_t)n-off,MSG_NOSIGNAL);
+        if(z<=0)return z==0||errno==EPIPE||errno==ECONNRESET?-2:-1;
+        off+=(size_t)z;
+    }
+    size_t used=0;head[0]=0;
+    while(!strstr(head,"\r\n\r\n")&&used<sizeof head-1){
+        ssize_t z=recv(fd,head+used,1,0);
+        if(z<=0)return z==0||errno==ECONNRESET?-2:-1;
+        head[++used]=0;
+    }
+    if(!strstr(head,"\r\n\r\n")||sscanf(head,"RTSP/1.0 %d",&r->status)!=1)return -1;
+    int cseq=-1;unsigned long bytes=0;
+    char *line=strstr(head,"\r\n");
+    if(!line)return -1;
+    line+=2;
+    while(*line && strncmp(line,"\r\n",2)){
+        char *end=strstr(line,"\r\n");
+        if(!end)return -1;
+        *end=0;
+        char *value=strchr(line,':');
+        if(!value)return -1;
+        *value++=0;while(*value==' '||*value=='\t')value++;
+        if(!strcasecmp(line,"CSeq")) {
+            char *tail;long v=strtol(value,&tail,10);
+            if(*tail||v!=seq)return -1;
+            cseq=(int)v;
+        } else if(!strcasecmp(line,"Content-Length")){
+            char *tail;bytes=strtoul(value,&tail,10);
+            if(*tail||bytes>65536)return -1;
+        } else if(!strcasecmp(line,"Session")){
+            size_t len=strcspn(value,";");
+            if(!len||len>=sizeof r->session)return -1;
+            memcpy(r->session,value,len);r->session[len]=0;
+        } else if(!strcasecmp(line,"Transport")){
+            if(strlen(value)>=sizeof r->transport)return -1;
+            strcpy(r->transport,value);
+        }
+        line=end+2;
+    }
+    if(cseq!=seq)return -1;
+    while(bytes){
+        char buf[512];ssize_t z=recv(fd,buf,bytes<sizeof buf?bytes:sizeof buf,0);
+        if(z<=0)return -1;
+        bytes-=(unsigned long)z;
+    }
+    printf("LEGACY_RTSP %s CSeq=%d status=%d\n",method,seq,r->status);
+    return 0;
+}
+static int ok_request(int fd,const char *method,int seq,const char *extra,const char *body,struct reply *r) {
+    return !exchange(fd,method,seq,extra,body,r)&&r->status==200?0:-1;
+}
+static int udp_port(int fd) {
+    struct sockaddr_in a;socklen_t len=sizeof a;
+    return getsockname(fd,(struct sockaddr*)&a,&len)?-1:ntohs(a.sin_port);
+}
+static int transport_port(const char *s,const char *name) {
+    size_t len=strlen(name);
+    for(const char *p=s; p&&*p; p=strchr(p,';')){
+        if(*p==';')p++;
+        while(*p==' ')p++;
+        if(!strncmp(p,name,len)&&p[len]=='='){
+            char *end;long v=strtol(p+len+1,&end,10);
+            return v>0&&v<65536&&(!*end||*end==';')?(int)v:-1;
+        }
+    }
+    return -1;
+}
+static int udp_present(int port) {
+    FILE *f=fopen("/proc/net/udp","r");
+    char b[512];int found=0;
+    if(!f)return -1;
+    if(!fgets(b,sizeof b,f)){fclose(f);return -1;}
+    while(fgets(b,sizeof b,f)){
+        unsigned p;
+        if(sscanf(b," %*u: %*8[0-9A-Fa-f]:%x",&p)==1&&p==(unsigned)port){found=1;break;}
+    }
+    if(ferror(f))found=-1;
+    fclose(f);return found;
+}
+static int acquire(const char *ip) {
+    for(int i=0;i<100;i++){
+        int fd=client(ip,SOCK_STREAM);struct reply r;
+        if(fd>=0){
+            int v=exchange(fd,"OPTIONS",1,NULL,NULL,&r);
+            if(!v&&r.status==200)return fd;
+            close(fd);
+            if(v!=-2&&(v!=0||r.status<400))return -1;
+        }
+        if(!alive(&receiver))return -1;
+        nap();
+    }
+    return -1;
+}
+static int cycle(const char *ip,const char *other_ip,int ending) {
+    int own=-1,other=-1,ctl=-1,timing=-1,rc=-1,ports[3];
+    struct reply r;
+    char sdp[512],transport[256],session[192];
+    printf("LEGACY_CYCLE owner=%s contender=%s ending=%d\n",ip,other_ip,ending);
+    for(int p=6001;p<6011;p++)if(udp_present(p)!=0)goto done;
+    own=acquire(ip);
+    if(own<0)goto done;
+    snprintf(sdp,sizeof sdp,
+        "v=0\r\no=iTunes 123456 0 IN IP4 %s\r\ns=Frank-Lab-Control\r\n"
+        "c=IN IP4 192.0.2.1\r\nt=0 0\r\nm=audio 0 RTP/AVP 96\r\n"
+        "a=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n",ip);
+    if(ok_request(own,"ANNOUNCE",2,"Content-Type: application/sdp\r\n",sdp,&r))goto done;
+    ctl=client(ip,SOCK_DGRAM);timing=client(ip,SOCK_DGRAM);
+    if(ctl<0||timing<0)goto done;
+    int c=udp_port(ctl),t=udp_port(timing);
+    if(c<=0||t<=0)goto done;
+    snprintf(transport,sizeof transport,"Transport: RTP/AVP/UDP;unicast;mode=record;control_port=%d;timing_port=%d\r\n",c,t);
+    if(ok_request(own,"SETUP",3,transport,NULL,&r)||!r.session[0])goto done;
+    snprintf(session,sizeof session,"Session: %s\r\n",r.session);
+    ports[0]=transport_port(r.transport,"server_port");
+    ports[1]=transport_port(r.transport,"control_port");
+    ports[2]=transport_port(r.transport,"timing_port");
+    for(int i=0;i<3;i++)
+        if(ports[i]<6001||ports[i]>=6011||udp_present(ports[i])!=1)goto done;
+    if(ports[0]==ports[1]||ports[1]==ports[2]||ports[0]==ports[2])goto done;
+    printf("LEGACY_UDP_ALLOCATED %d %d %d\n",ports[0],ports[1],ports[2]);
+    other=client(other_ip,SOCK_STREAM);
+    if(other<0)goto done;
+    int v=exchange(other,"OPTIONS",1,NULL,NULL,&r);
+    if(v!=-2&&(v!=0||r.status<400))goto done;
+    puts("LEGACY_CONTENDER_REFUSED");
+    close(other);other=-1;
+    if(ok_request(own,"OPTIONS",4,session,NULL,&r))goto done;
+    if(ending==0){
+        if(ok_request(own,"TEARDOWN",5,session,NULL,&r))goto done;
+    }else if(ending==1){
+        char x;
+        if(shutdown(own,SHUT_WR)||recv(own,&x,1,0)!=0)goto done;
+    }else{
+        struct linger l={.l_onoff=1,.l_linger=0};
+        if(setsockopt(own,SOL_SOCKET,SO_LINGER,&l,sizeof l))goto done;
+    }
+    close(own);own=-1;
+    close(ctl);ctl=-1;close(timing);timing=-1;
+    for(int i=0;i<100;i++){
+        int count=0;
+        for(int j=0;j<3;j++){
+            int p=udp_present(ports[j]);
+            if(p<0)goto done;
+            count+=p;
+        }
+        if(!alive(&receiver))goto done;
+        if(!count){printf("LEGACY_UDP_RELEASED %d %d %d ending=%d\n",ports[0],ports[1],ports[2],ending);rc=0;break;}
+        nap();
+    }
+done:
+    if(own>=0)close(own);
+    if(other>=0)close(other);
+    if(ctl>=0)close(ctl);
+    if(timing>=0)close(timing);
+    return rc;
+}
+static int lifecycle(void) {
+    const char *a="127.0.0.2",*b="127.0.0.3";
+    if(cycle(a,b,0)||cycle(b,a,0)||cycle(a,b,1)||cycle(b,a,2)||cycle(a,b,0))return -1;
+    puts("PASS: legacy native session ownership and FIN/RST recovery");
+    return 0;
+}
 static int route_isolated(void) {
     char b[512],iface[32]; unsigned long dest;
     FILE *f=fopen("/proc/net/route","r");
@@ -211,6 +404,9 @@ static int run(void) {
     dump(LAB "/browse"); puts("PASS: legacy native local RAOP resolution");
     if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return 18;
     snapshot(bus,"dbus");snapshot(avahi,"avahi");snapshot(receiver,"receiver");
+    if(lifecycle())return 21;
+    if(!alive(&bus)||!alive(&avahi)||!alive(&receiver))return 22;
+    snapshot(receiver,"receiver_after_sessions");
     if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return 19;
     return 0;
 }
