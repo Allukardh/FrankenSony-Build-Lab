@@ -1408,3 +1408,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — B2-A native queue pump caller resolved
 
 [Static evidence](worklog/2026-12-04-b2-framework-message-pump.md). xFw initializes actual xMessage dependency, registers slot-0 callback 0x23bb4c, dispatches interface +4 at 0x23bcac after framework mutex release. ASM independently registers its update in slot 0. Both connected to X2_main native loop; no inferred ordering from registration third argument. Next legitimate application requester, current-player branch and completion/rollback. No physical discriminator selected; B2-A/B2-B open C blocked. No new CI, PCM, hardware or firmware change.
+
+## 2026-12-04 — Native function-message consumer and already-active player resolved
+
+[Static evidence](worklog/2026-12-04-b2-native-function-message-and-same-player.md). Rehashed two local Sony modules. Matching SystemManager post and FunctionService registration/handler -> mapped XIF status -> native setter; actual input-player already-active branch calls SYSCON setter then playback input switch, with HOME/EXCEPTION on switch failure. Distinct enums mapped, no guessed commands. Native FunctionService legitimate existing software origin identified, not AirPlay identity. Next trace stub +0x11c downstream and descriptor provenance, effective IFCON/VFD completion and failure/manual override. B2-A/B2-B open C blocked. No CI, hardware, PCM or firmware changes.
