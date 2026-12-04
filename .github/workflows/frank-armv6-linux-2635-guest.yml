@@ -102,11 +102,11 @@ jobs:
           export LOCALVERSION=-frank-lab
           export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
-          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --disable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --enable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB --enable DEBUG_KERNEL --enable DEBUG_LL --enable EARLY_PRINTK --disable DEBUG_ICEDCC
           # Defaults for remaining historical config prompts; preserve make's exit status.
           (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/kernel-oldconfig.txt" 2>&1
           cp .config "$GITHUB_WORKSPACE/out/kernel-config.txt"
-          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP REALVIEW_EB_ARM11MP_REVB CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE DEBUG_KERNEL DEBUG_LL EARLY_PRINTK; do
             grep -Fx "CONFIG_$opt=y" .config
           done
           grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
@@ -150,6 +150,7 @@ jobs:
       - name: Boot real 2.6.35 ARMv6 reference kernel with no NIC
         run: |
           set -euxo pipefail
+          # QEMU RealView MPCore private peripherals use revision B at 0x10100000.
           # Linux 2.6.35 realview_fixup() assumes a full 256 MiB low bank.
           # Match the emulated physical RAM to that board contract.
           # Collect bounded live CPU state, without changing guest execution.
