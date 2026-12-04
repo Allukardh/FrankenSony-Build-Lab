@@ -588,3 +588,8 @@ Third D-Bus run 47234610223/job 144710283238 FAILURE. C/C++ stdin macro prefligh
 ## 2026-12-04 — historical compiler ABI PASS; timeconst compatibility correction
 
 [Evidence](worklog/2026-12-04-linux2635-timeconst-host-fix.md): guest #2 47332673255/job 145040024471 failed at timeconst.pl:373 after host MPFR tests (159 PASS, 1 SKIP, 0 FAIL/ERROR), cc1 dependency and actual ARM compile preflight PASS. Artifact 15840306224 independently SHA256 84deab28f35e65257cc19badfefd9a96ac6992ec27d7fba8eac0afe6a15f16b0, CRC PASS. Exact upstream 63a3f603413ffe82ad775f2d62a5afff87fd94a0 host generator fix applied by workflow 65afd6f09f9c37f0dda8642efa64cd27670d2fba with preimage/diff checks and canned/noncanned generation preflight. No kernel runtime changes, no local boot, no receiver or physical qualification. CI pending; B2 open, C blocked.
+
+
+## 2026-12-04 — Linux 2.6.35 build PASS; early boot diagnostic prepared
+
+[Evidence](worklog/2026-12-04-linux2635-build-pass-boot-diagnostic.md): guest #3 47333303195/job 145042200588 completed kernel zImage, static ARMv6 init/probe and initramfs; boot stopped after decompressor, timeout124. Artifact 15840318092 independently SHA256 b2c862d8d3d7dc79261aec9fc1889060159025c697ca76f792b5cc9709b0e8e9, CRC PASS. New diagnostic workflow 1a6c09a2d4bd5250859ca4334333a6bf6635d0cf adds early printk, public symbol map and bounded read-only CPU register samples. Actual boot failure cause and guest ABI remain unproved, no change to receiver or physical device. B2 open C blocked.
