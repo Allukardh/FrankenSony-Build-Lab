@@ -603,3 +603,8 @@ Third D-Bus run 47234610223/job 144710283238 FAILURE. C/C++ stdin macro prefligh
 ## 2026-12-04 — RealView RAM correction advances boot; revision B IRQ fix prepared
 
 [Evidence](worklog/2026-12-04-linux2635-realview-revb-irq-fix.md): guest #5 47335971974/job 145051302258 build PASS, 256MiB RAM removes allocator Oops, now stalls calibrate_delay+0x8c, QMP svc32. Artifact 15841123523 independently SHA256 9c971bd9e41c77dc8e58b7d93defeb3076d5ae49a2f802e4728715c0916a3706, CRC PASS. Exact Linux board-eb.h and QEMU 8.2.2 source establish previous non-REVB GIC mapping mismatch; candidate 040af7f7b652aadbcb19050b4add86512185cd6d enables REVB with assertion, no lpj bypass. Actual boot/ABI pending; receiver unchanged, B2 open C blocked.
+
+
+## 2026-12-04 — real Linux 2.6.35 ARMv6 ABI PASS; controlled exit prepared
+
+[Evidence](worklog/2026-12-04-linux2635-armv6-abi-pass-controlled-exit.md): guest #6 47338708467/job 145060642016 completed boot, ARMv6 uname, raw clock64 ENOSYS, representative libc checks and child status zero/PASS; overall CI failed only after RealView restart failed and halted (timeout124). Artifact 15842596760 independently SHA256 4d150c8361c2b465cec30431dee134312978cd2235e3f38e78d966ceb3848f83 CRC PASS. Host-only correction 5f4402def71ace0c65cf433c67e8976e19d16ed8 requires positive terminal markers, no errors, acknowledged QMP quit and clean host exit. Local archived-console predicate positive/negative tests PASS; QMP runtime CI pending. Not integrated receiver or Sony device qualification. B2 open, C blocked.
