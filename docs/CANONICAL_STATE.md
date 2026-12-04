@@ -100,7 +100,7 @@ Gate A is PHYSICAL PASS / CLOSED.
 
 ## 4. Accepted AirPlay product architecture
 
-Shairport Sync 5.5.1 Classic TEST5 is the historical session-control reference. Operator-approved preferred migration target: 5.6.3 (not built or target-qualified). See D-026/027.
+Shairport Sync 5.5.1 Classic TEST5 is the historical session-control reference. Operator-approved preferred migration target: 5.6.3 (integrated static ARMv6 build, isolated control tests and native legacy-guest version probe PASS; full legacy daemon and physical Sony qualification pending). See D-026/027.
 
 Native audio target:
 
@@ -692,3 +692,8 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-04 — Linux 2.6.35 ARMv6 guest CI SUCCESS; receiver native version qualification prepared
 
 [Evidence](worklog/2026-12-04-linux2635-guest-pass-receiver-version-prepared.md): guest #7 47341369364/job 145069783456 SUCCESS at 5f4402def71ace0c65cf433c67e8976e19d16ed8, actual boot/ARMv6 ABI/ENOSYS/child-zero and acknowledged QMP exit. Artifact 15847010182 SHA256 f6305d7c4551c87a9d5f9337ab6b727b2883d00a302f7702888ec7ed35d39b72 independently verified, CRC PASS. Candidate d40232bdba801509eb336b0c5905fea133829b42 extends integrated workflow after original runtime checks with proven reference kernel build, identical binary copy/hash, native --version fork/exec/exit and exact host-version match. No NIC/daemon/PCM in legacy guest, CI pending. Standalone workflow unchanged. Not Sony device proof or full receiver startup on legacy kernel. B2 open C blocked.
+
+
+## 2026-12-04 — Integrated receiver native Linux 2.6.35 ARMv6 version PASS
+
+[Verified evidence](worklog/2026-12-04-linux2635-native-receiver-version-pass.md): integrated #16 47342230728/job 145072720937 SUCCESS, seven consecutive greens #10–16. Artifact 15845742629 SHA256 b100f2366a7d46d438b27850633f1270f37bbad379bd533299559eeb198dcc5f independently verified, CRC PASS. Actual armv6l 2.6.35-frank-lab guest, ENOSYS fallback, ABI probe PASS, exact Shairport 5.6.3 version and child exit 0, QMP controlled exit PASS. Integrated/copy SHA256 644de9dad99b2eae2000147c3fd9c429fdc276365f55e18c1b1e72ba5f6791a5, binary not independently rehashed. All prior isolated control regressions PASS, four zero PCM counters. Version-only on legacy kernel, not daemon startup or Sony deployment. Next actual legacy daemon/control and resource/privilege qualification. B2 open, C blocked. No further CI or physical action in this status batch.
