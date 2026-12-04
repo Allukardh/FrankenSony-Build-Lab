@@ -151,7 +151,7 @@ static int client(const char *ip,int type) {
     }
     return fd;
 }
-struct reply { int status; char session[128],transport[512]; };
+struct reply { int status; char session[128],transport[512],apple_response[512]; };
 /* -2 means explicit TCP close/reset, -1 means failed or malformed exchange. */
 static int exchange(int fd,const char *method,int seq,const char *extra,
                     const char *body,struct reply *r) {
@@ -196,6 +196,9 @@ static int exchange(int fd,const char *method,int seq,const char *extra,
             size_t len=strcspn(value,";");
             if(!len||len>=sizeof r->session)return -1;
             memcpy(r->session,value,len);r->session[len]=0;
+        } else if(!strcasecmp(line,"Apple-Response")){
+            if(r->apple_response[0]||!value[0]||strlen(value)>=sizeof r->apple_response)return -1;
+            strcpy(r->apple_response,value);
         } else if(!strcasecmp(line,"Transport")){
             if(strlen(value)>=sizeof r->transport)return -1;
             strcpy(r->transport,value);
@@ -256,10 +259,39 @@ static int acquire(const char *ip) {
     }
     return -1;
 }
-static int cycle(const char *ip,const char *other_ip,int ending) {
+/* Bounded, host-generated laboratory fixtures; never send media. */
+static int fixture(const char *path,char *buf,size_t cap) {
+    FILE *f=fopen(path,"rb");
+    if(!f)return -1;
+    size_t n=fread(buf,1,cap-1,f);
+    int ok=n>0&&!ferror(f)&&fgetc(f)==EOF;
+    fclose(f);
+    if(!ok||memchr(buf,0,n))return -1;
+    buf[n]=0;return 0;
+}
+static int append_crypto(char *sdp,size_t cap,int keylen) {
+    char attrs[512];
+    if(fixture(keylen==16?LAB "/rsa-valid.sdp":LAB "/rsa-invalid.sdp",attrs,sizeof attrs))return -1;
+    size_t n=strlen(sdp),m=strlen(attrs);
+    if(n+m>=cap)return -1;
+    memcpy(sdp+n,attrs,m+1);return 0;
+}
+static int challenge(int fd,int seq) {
+    char value[64],header[128];struct reply r;
+    if(fixture(LAB "/rsa-challenge",value,sizeof value))return -1;
+    if(strlen(value)!=22||strspn(value,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")!=22)return -1;
+    snprintf(header,sizeof header,"Apple-Challenge: %s\r\n",value);
+    if(ok_request(fd,"OPTIONS",seq,header,NULL,&r))return -1;
+    size_t n=strlen(r.apple_response);
+    if((n!=342&&n!=344)||strspn(r.apple_response,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")!=n)return -1;
+    printf("LEGACY_RSA_RESPONSE=%s\n",r.apple_response);
+    return 0; /* Host independently verifies exact recovered payload. */
+}
+static int cycle_impl(const char *ip,const char *other_ip,int ending,int crypto) {
     int own=-1,other=-1,ctl=-1,timing=-1,rc=-1,ports[3];
     struct reply r;
-    char sdp[512],transport[256],session[192];
+    char sdp[1024],transport[256],session[192];
+    int seq=2;
     printf("LEGACY_CYCLE owner=%s contender=%s ending=%d\n",ip,other_ip,ending);
     for(int p=6001;p<6011;p++)if(udp_present(p)!=0)goto done;
     own=acquire(ip);
@@ -268,13 +300,17 @@ static int cycle(const char *ip,const char *other_ip,int ending) {
         "v=0\r\no=iTunes 123456 0 IN IP4 %s\r\ns=Frank-Lab-Control\r\n"
         "c=IN IP4 192.0.2.1\r\nt=0 0\r\nm=audio 0 RTP/AVP 96\r\n"
         "a=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n",ip);
-    if(ok_request(own,"ANNOUNCE",2,"Content-Type: application/sdp\r\n",sdp,&r))goto done;
+    if(crypto){
+        if(challenge(own,seq++)||append_crypto(sdp,sizeof sdp,16))goto done;
+    }
+    if(ok_request(own,"ANNOUNCE",seq++,"Content-Type: application/sdp\r\n",sdp,&r))goto done;
+    if(crypto)puts("PASS: legacy RSA-OAEP wrapped 16-byte AES key accepted");
     ctl=client(ip,SOCK_DGRAM);timing=client(ip,SOCK_DGRAM);
     if(ctl<0||timing<0)goto done;
     int c=udp_port(ctl),t=udp_port(timing);
     if(c<=0||t<=0)goto done;
     snprintf(transport,sizeof transport,"Transport: RTP/AVP/UDP;unicast;mode=record;control_port=%d;timing_port=%d\r\n",c,t);
-    if(ok_request(own,"SETUP",3,transport,NULL,&r)||!r.session[0])goto done;
+    if(ok_request(own,"SETUP",seq++,transport,NULL,&r)||!r.session[0])goto done;
     snprintf(session,sizeof session,"Session: %s\r\n",r.session);
     ports[0]=transport_port(r.transport,"server_port");
     ports[1]=transport_port(r.transport,"control_port");
@@ -289,9 +325,9 @@ static int cycle(const char *ip,const char *other_ip,int ending) {
     if(v!=-2&&(v!=0||r.status<400))goto done;
     puts("LEGACY_CONTENDER_REFUSED");
     close(other);other=-1;
-    if(ok_request(own,"OPTIONS",4,session,NULL,&r))goto done;
+    if(ok_request(own,"OPTIONS",seq++,session,NULL,&r))goto done;
     if(ending==0){
-        if(ok_request(own,"TEARDOWN",5,session,NULL,&r))goto done;
+        if(ok_request(own,"TEARDOWN",seq++,session,NULL,&r))goto done;
     }else if(ending==1){
         char x;
         if(shutdown(own,SHUT_WR)||recv(own,&x,1,0)!=0)goto done;
@@ -318,6 +354,29 @@ done:
     if(ctl>=0)close(ctl);
     if(timing>=0)close(timing);
     return rc;
+}
+static int cycle(const char *ip,const char *other_ip,int ending) {
+    return cycle_impl(ip,other_ip,ending,0);
+}
+static int crypto_lifecycle(void) {
+    const char *a="127.0.0.2",*b="127.0.0.3";
+    struct reply r;
+    char sdp[1024]="v=0\r\no=iTunes 123456 0 IN IP4 127.0.0.2\r\ns=Frank-Lab-Control\r\nc=IN IP4 192.0.2.1\r\nt=0 0\r\nm=audio 0 RTP/AVP 96\r\na=rtpmap:96 AppleLossless\r\na=fmtp:96 352 0 16 40 10 14 2 255 0 0 44100\r\n";
+    if(append_crypto(sdp,sizeof sdp,15))return -1;
+    for(int p=6001;p<6011;p++)if(udp_present(p)!=0)return -1;
+    int fd=acquire(a);
+    if(fd<0)return -1;
+    int rc=exchange(fd,"ANNOUNCE",2,"Content-Type: application/sdp\r\n",sdp,&r);
+    close(fd);
+    if(rc||r.status!=456)return -1;
+    for(int p=6001;p<6011;p++)if(udp_present(p)!=0)return -1;
+    puts("PASS: legacy RSA-OAEP wrapped 15-byte AES key rejected with 456");
+    if(cycle_impl(b,a,0,1))return -1;
+    if(!alive(&receiver)||!alive(&bus)||!alive(&avahi))return -1;
+    struct stat st;
+    if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return -1;
+    puts("PASS: legacy encrypted control teardown and UDP release");
+    return 0;
 }
 static int lifecycle(void) {
     const char *a="127.0.0.2",*b="127.0.0.3";
@@ -474,6 +533,8 @@ static int run(void) {
     snapshot(receiver,"receiver_after_sessions");
     if(discovery_recovery(a,q,br))return 23;
     snapshot(receiver,"receiver_after_avahi_recovery");
+    if(crypto_lifecycle())return 24;
+    snapshot(receiver,"receiver_after_crypto");
     if(stat(LAB "/pcm.bin",&st)||st.st_size!=0)return 19;
     return 0;
 }
