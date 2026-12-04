@@ -12,9 +12,55 @@ test -x "$RECEIVER"
 LAB="$(mktemp -d /tmp/frank-runtime.XXXXXX)"
 pids=()
 mounts=()
+capture_receiver_crash() {
+    local core replay_pid
+    local -a cores
+    shopt -s nullglob
+    cores=("$LAB"/qemu_*.core)
+    shopt -u nullglob
+    if (( ${#cores[@]} > 0 )); then
+        for core in "${cores[@]}"; do
+            timeout 20 gdb-multiarch -nx -batch -iex 'set auto-load off' \
+                -ex 'set pagination off' -ex 'info threads' \
+                -ex 'thread apply all bt' -ex 'info registers' \
+                -ex 'x/12i $pc-16' -ex 'info symbol $pc' \
+                "$RECEIVER" "$core" >>"$OUT/runtime-crash-backtrace.txt" 2>&1
+        done
+    else
+        # If qemu did not leave a guest core, make a bounded diagnostic
+        # replay of the same executable/config with its private GDB stub.
+        # This is not a replacement acceptance test.
+        if (( ${#pids[@]} == 3 )) && ! kill -0 "${pids[2]}" 2>/dev/null &&
+            kill -0 "${pids[0]}" && kill -0 "${pids[1]}"; then
+            (
+                cd "$LAB"
+                ulimit -c 0
+                exec qemu-arm -cpu arm1136 -g 23456 "$RECEIVER" -c "$LAB/shairport.conf" -v
+            ) >"$LAB/replay-pcm.bin" 2>"$OUT/runtime-crash-replay.log" &
+            replay_pid=$!
+            pids+=("$replay_pid")
+            sleep 0.3
+            timeout 20 gdb-multiarch -nx -batch -iex 'set auto-load off' \
+                -ex 'set pagination off' -ex 'set architecture arm' \
+                -ex 'target remote 127.0.0.1:23456' \
+                -ex 'handle SIGPIPE nostop noprint pass' -ex 'continue' \
+                -ex 'info threads' -ex 'thread apply all bt' \
+                -ex 'info registers' -ex 'x/12i $pc-16' -ex 'info symbol $pc' \
+                "$RECEIVER" >"$OUT/runtime-crash-backtrace.txt" 2>&1
+            kill "$replay_pid" 2>/dev/null || true
+            wait "$replay_pid" 2>/dev/null || true
+        fi
+    fi
+    if test -f "$OUT/runtime-crash-backtrace.txt"; then
+        tail -n 120 "$OUT/runtime-crash-backtrace.txt"
+    fi
+}
 cleanup() {
     local rc=$? i
     if (( rc != 0 )); then
+        # Diagnostics cannot mask the original failing acceptance result.
+        set +e
+        capture_receiver_crash
         for log in runtime-dbus.log runtime-avahi.log runtime-avahi-dbus.txt runtime-shairport.log runtime-browse-errors.txt; do
             if test -f "$OUT/$log"; then echo "=== $log ==="; tail -n 80 "$OUT/$log"; fi
         done
@@ -26,7 +72,7 @@ cleanup() {
     return "$rc"
 }
 trap cleanup EXIT
-export HOME="$LAB" XDG_RUNTIME_DIR="$LAB"
+export HOME="$LAB" XDG_RUNTIME_DIR="$LAB" FRANK_LAB_DIR="$LAB"
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$LAB/bus.sock"
 unset DBUS_SESSION_BUS_ADDRESS
 # Avahi make_runtime_dir() resolves AVAHI_USER/GROUP even with
@@ -121,13 +167,21 @@ general = {
     alac_decoder = "ffmpeg";
     interpolation = "vernier";
 };
+metadata = {
+    pipe_name = "${FRANK_LAB_DIR}/metadata";
+};
 sessioncontrol = {
     allow_session_interruption = "no";
     session_timeout = 60;
     active_state_timeout = 10.0;
 };
 EOF
-qemu-arm -cpu arm1136 "$RECEIVER" -c "$LAB/shairport.conf" -v >"$LAB/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
+# Retain guest cores only inside LAB; publish text diagnostics, not memory dumps.
+(
+    cd "$LAB"
+    ulimit -c unlimited
+    exec qemu-arm -cpu arm1136 -strace "$RECEIVER" -c "$LAB/shairport.conf" -v
+) >"$LAB/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
 pids+=("$!")
 # Observe the actual RTSP endpoint, not just a process existence check.
 python3 - <<'PY' | tee "$OUT/runtime-rtsp.txt"
