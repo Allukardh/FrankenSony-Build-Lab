@@ -712,3 +712,7 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-04 — Native legacy session lifecycle PASS; Avahi recovery prepared
 
 [Evidence](worklog/2026-12-04-linux2635-native-sessions-pass-avahi-recovery-prepared.md): integrated #18 47370526392/job 145171866444 SUCCESS; artifact 15860061805 independently SHA256 e28ecaf8eec1c958832ea5f8b7142380cecf39575579e98e157b6ec05887af07, ZIP CRC PASS. Five native local cycles, contender exclusion, UDP 6001–6003 release and subsequent admission including FIN/RST, PCM0, service stop status0, QMP PASS. Receiver RSS 1028->1040 KiB, VmSize and threads unchanged (not peak/leak/physical proof). Candidate 30a2b0c52f80953e1ac3d34b1521ecfd2c1b232f (source 0e0544242661260ebacc3a0a8677fd49f0d4e622) adds native Avahi recovery, same receiver and bus, OPTIONS/TXT deferral during outage, local RAOP and fresh session after restart. Staged two commits then verified non-force fast-forward to main; CI pending. No local execution or device action. B2 open C blocked.
+
+## 2026-12-04 — Parallel CI #23 PASS
+
+[Qualification and promotion evidence](worklog/2026-12-04-parallel-ci-promotion.md). Four independent prerequisite jobs plus final integrated job approved, no change in product gates. Native legacy Avahi recovery reconfirmed; next native legacy crypto, independent wire/resource/privilege qualification and independent B2-A trace. Main-trigger promotion prepared; exact main CI required. No physical action or firmware change.
