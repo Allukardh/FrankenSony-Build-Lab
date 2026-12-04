@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+: "${GITHUB_WORKSPACE:?}"
+OUT="$GITHUB_WORKSPACE/out"
+DISC=/tmp/frank-discovery-sysroot
+RECEIVER=/tmp/frank-shairport-integrated/shairport-sync
+# Fail closed: never run against the host network or host D-Bus.
+test "$(id -u)" = 0
+test "$(readlink /proc/self/ns/net)" != "$(readlink /proc/1/ns/net)"
+test "$(readlink /proc/self/ns/mnt)" != "$(readlink /proc/1/ns/mnt)"
+test -x "$RECEIVER"
+LAB="$(mktemp -d /tmp/frank-runtime.XXXXXX)"
+pids=()
+cleanup() {
+    local i
+    for ((i=${#pids[@]}-1; i>=0; i--)); do kill "${pids[i]}" 2>/dev/null || true; done
+    for ((i=${#pids[@]}-1; i>=0; i--)); do wait "${pids[i]}" 2>/dev/null || true; done
+    rm -rf "$LAB"
+}
+trap cleanup EXIT
+export HOME="$LAB" XDG_RUNTIME_DIR="$LAB"
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$LAB/bus.sock"
+unset DBUS_SESSION_BUS_ADDRESS
+# Both ends of the veth are inside this private namespace. No uplink.
+ip link set lo up
+ip link add franklab0 type veth peer name frankpeer0
+ip addr add 192.0.2.1/24 dev franklab0
+ip link set frankpeer0 up
+ip link set franklab0 up
+ip -br addr | tee "$OUT/runtime-interfaces.txt"
+ip route | tee "$OUT/runtime-routes.txt"
+if ip route show default | grep -q .; then exit 1; fi
+cat >"$LAB/bus.conf" <<EOF
+<busconfig>
+  <type>system</type>
+  <listen>$DBUS_SYSTEM_BUS_ADDRESS</listen>
+  <auth>EXTERNAL</auth>
+  <policy user="root">
+    <allow own="*"/>
+    <allow send_destination="*"/>
+    <allow receive_sender="*"/>
+  </policy>
+</busconfig>
+EOF
+qemu-arm -cpu arm1136 "$DISC/bin/dbus-daemon" --nofork --config-file="$LAB/bus.conf" >"$OUT/runtime-dbus.log" 2>&1 &
+pids+=("$!")
+for i in $(seq 1 100); do
+    kill -0 "${pids[0]}"
+    if test -S "$LAB/bus.sock"; then break; fi
+    sleep 0.1
+done
+test -S "$LAB/bus.sock"
+cat >"$LAB/avahi.conf" <<'EOF'
+[server]
+host-name=frank-lab
+use-ipv4=yes
+use-ipv6=no
+allow-interfaces=franklab0
+enable-dbus=yes
+[wide-area]
+enable-wide-area=no
+[publish]
+publish-hinfo=no
+publish-workstation=no
+[reflector]
+enable-reflector=no
+EOF
+# Explicitly laboratory-only policy: private namespace, no external LAN,
+# no privilege drop/chroot/resource-limit qualification in this test.
+mkdir -p "$DISC/run/avahi-daemon"
+qemu-arm -cpu arm1136 "$DISC/sbin/avahi-daemon" --no-drop-root --no-chroot --no-rlimits -f "$LAB/avahi.conf" >"$OUT/runtime-avahi.log" 2>&1 &
+pids+=("$!")
+for i in $(seq 1 100); do
+    kill -0 "${pids[0]}" "${pids[1]}"
+    if timeout 2 qemu-arm -cpu arm1136 "$DISC/bin/dbus-send" --system --print-reply --dest=org.freedesktop.Avahi / org.freedesktop.Avahi.Server.GetVersionString >"$OUT/runtime-avahi-dbus.txt" 2>&1; then break; fi
+    sleep 0.1
+done
+grep -F 'avahi 0.9-rc5' "$OUT/runtime-avahi-dbus.txt"
+cat >"$LAB/shairport.conf" <<'EOF'
+general = {
+    name = "Frank-Lab";
+    output_backend = "stdout";
+    mdns_backend = "avahi";
+    interface = "franklab0";
+    address = "192.0.2.1";
+    port = 5000;
+    alac_decoder = "ffmpeg";
+    interpolation = "vernier";
+};
+sessioncontrol = {
+    allow_session_interruption = "no";
+    session_timeout = 60;
+    active_state_timeout = 10.0;
+};
+EOF
+qemu-arm -cpu arm1136 "$RECEIVER" -c "$LAB/shairport.conf" -v >"$OUT/runtime-pcm.bin" 2>"$OUT/runtime-shairport.log" &
+pids+=("$!")
+# Observe the actual RTSP endpoint, not just a process existence check.
+python3 - <<'PY' | tee "$OUT/runtime-rtsp.txt"
+import socket, time
+deadline = time.monotonic() + 30
+while True:
+    try:
+        s = socket.create_connection(("192.0.2.1", 5000), timeout=2)
+        break
+    except OSError:
+        if time.monotonic() >= deadline:
+            raise
+        time.sleep(0.2)
+with s:
+    s.settimeout(5)
+    s.sendall(b"OPTIONS * RTSP/1.0\r\nCSeq: 1\r\n\r\n")
+    data = b""
+    while b"\r\n\r\n" not in data:
+        chunk = s.recv(4096)
+        if not chunk:
+            raise RuntimeError("incomplete RTSP response")
+        data += chunk
+        if len(data) > 65536:
+            raise RuntimeError("oversized response")
+    header = data.split(b"\r\n\r\n", 1)[0].decode("ascii")
+    print(header)
+    lines = header.split("\r\n")
+    assert lines[0] == "RTSP/1.0 200 OK", lines[0]
+    fields = dict((k.lower(), v.strip()) for k, v in (line.split(":", 1) for line in lines[1:]))
+    assert fields["cseq"] == "1"
+    assert {"ANNOUNCE", "SETUP", "RECORD"} <= set(x.strip() for x in fields["public"].split(","))
+print("PASS: Classic RTSP OPTIONS")
+PY
+# Browse and resolve via the private Avahi client/daemon. This proves
+# local registration, not discovery by an independent peer over the wire.
+for i in $(seq 1 12); do
+    kill -0 "${pids[@]}"
+    timeout 10 qemu-arm -cpu arm1136 "$DISC/bin/avahi-browse" -r -t -p _raop._tcp >"$OUT/runtime-browse.txt" 2>"$OUT/runtime-browse-errors.txt"
+    if grep -Eq '^=;franklab0;IPv4;[^;]*@Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"; then break; fi
+    sleep 1
+done
+cat "$OUT/runtime-browse.txt"
+grep -Eq '^=;franklab0;IPv4;[^;]*@Frank-Lab;_raop\._tcp;local;[^;]+;192\.0\.2\.1;5000;' "$OUT/runtime-browse.txt"
+kill -0 "${pids[@]}"
+test ! -s "$OUT/runtime-pcm.bin"
+echo 'PASS: isolated ARMv6 Classic registration and RTSP OPTIONS; zero PCM' | tee "$OUT/runtime-result.txt"
+rm "$OUT/runtime-pcm.bin"
