@@ -80,3 +80,7 @@ CI #29 47399113832 exact main a7a551b5960f334c9721cc7553ebfc8233b3b4c2 all five 
 ## 2026-12-04 — Native main loop and transition admission traced
 
 [Static evidence](worklog/2026-12-04-b2-main-loop-transition-admission.md). CI #31 exact f8e002333b3d92c3fa274363e4dc2024e8ab9f3b SUCCESS all five jobs. X2_main actual loop invocation, recorded native main-thread identity, SystemManager conditional forwarding, controller request bookkeeping/current-player checks and native PostFunctionChangeRequest identified. Queue pump caller and legitimate AirPlay demander, already-active branch semantics and rollback still pending. No new physical discriminator; B2-A/B2-B open C blocked. No PCM, firmware changes or new CI.
+
+## 2026-12-04 — B2-A native queue pump caller resolved
+
+[Static evidence](worklog/2026-12-04-b2-framework-message-pump.md). xFw initializes actual xMessage dependency, registers slot-0 callback 0x23bb4c, dispatches interface +4 at 0x23bcac after framework mutex release. ASM independently registers its update in slot 0. Both connected to X2_main native loop; no inferred ordering from registration third argument. Next legitimate application requester, current-player branch and completion/rollback. No physical discriminator selected; B2-A/B2-B open C blocked. No new CI, PCM, hardware or firmware change.
