@@ -661,8 +661,8 @@ jobs:
           root=/tmp/frank-armv6-initramfs
           disc=/tmp/frank-discovery-sysroot
           mkdir -p "$root"/{proc,sys,etc,lab,tmp,run,var/run} "$root$disc"/{bin,sbin,run/avahi-daemon}
-          printf 'root:x:0:0:root:/lab:/bin/false\navahi:x:29999:29999:Avahi lab:/nonexistent:/bin/false\n' >"$root/etc/passwd"
-          printf 'root:x:0:\navahi:x:29999:\n' >"$root/etc/group"
+          printf 'root:x:0:0:root:/lab:/bin/false\navahi:x:29999:29999:Avahi lab:/nonexistent:/bin/false\nfrankrx:x:29998:29998:Frank receiver lab:/lab/receiver-user:/bin/false\n' >"$root/etc/passwd"
+          printf 'root:x:0:\navahi:x:29999:\nfrankrx:x:29998:\n' >"$root/etc/group"
           printf '127.0.0.1 localhost\n192.0.2.1 frank-lab\n' >"$root/etc/hosts"
           cat >"$root/lab/bus.conf" <<'EOF'
           <busconfig>
@@ -673,6 +673,15 @@ jobs:
               <allow own="*"/>
               <allow send_destination="*"/>
               <allow receive_sender="*"/>
+            </policy>
+            <policy context="default">
+              <allow user="frankrx"/>
+            </policy>
+            <policy user="frankrx">
+              <allow send_destination="org.freedesktop.DBus"/>
+              <allow send_destination="org.freedesktop.Avahi"/>
+              <allow receive_sender="org.freedesktop.DBus"/>
+              <allow receive_sender="org.freedesktop.Avahi"/>
             </policy>
           </busconfig>
           EOF
@@ -710,6 +719,8 @@ jobs:
               active_state_timeout = 10.0;
           };
           EOF
+          sed 's@pipe_name = "[^"]*"@pipe_name = "/lab/receiver-user/metadata"@' "$root/lab/shairport.conf" > "$root/lab/shairport-user.conf"
+          grep -F 'pipe_name = "/lab/receiver-user/metadata"' "$root/lab/shairport-user.conf"
           for rel in bin/dbus-daemon bin/dbus-send sbin/avahi-daemon bin/avahi-browse; do
             install -m 0755 "$disc/$rel" "$root$disc/$rel"
             cmp "$disc/$rel" "$root$disc/$rel"
@@ -796,6 +807,9 @@ jobs:
                   "PASS: legacy RSA-OAEP wrapped 15-byte AES key rejected with 456",
                   "PASS: legacy RSA-OAEP wrapped 16-byte AES key accepted",
                   "PASS: legacy encrypted control teardown and UDP release",
+                  "PASS: legacy root receiver repeated control returns FD/thread counts to warmed baseline",
+                  "PASS: legacy receiver runs with non-root UID/GID and no effective permitted or inheritable capabilities",
+                  "PASS: restricted legacy receiver registration and repeated control with settled FD/thread counts; zero PCM",
                   "LEGACY_RUNTIME_PCM_BYTES=0",
                   "FRANK_LEGACY_RUNTIME_PASS",
                   "LEGACY_RUNTIME_WAIT_STATUS=0",
