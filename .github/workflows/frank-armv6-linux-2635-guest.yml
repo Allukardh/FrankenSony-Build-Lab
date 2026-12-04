@@ -1,0 +1,113 @@
+name: Frank Linux 2.6.35 ARMv6 reference guest (not deployable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/frank-armv6-linux-2635-guest.yml'
+      - 'diagnostics/offline/legacy_guest_init.c'
+      - 'diagnostics/offline/legacy_abi_probe.c'
+permissions:
+  contents: read
+jobs:
+  armv6-guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tools and historical kernel-only compiler
+        run: |
+          set -euxo pipefail
+          mkdir -p out /tmp/frank-kernel-toolchain
+          sudo apt-get -o Acquire::Retries=3 update 2>&1 | tee out/apt-update.txt
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends qemu-system-arm cpio curl llvm gcc make git xz-utils 2>&1 | tee out/apt-install.txt
+          qemu-system-arm --version | tee out/qemu-system-version.txt
+          qemu-system-arm -machine help | tee out/qemu-machines.txt
+          grep -w realview-eb-mpcore out/qemu-machines.txt
+          # GCC4 is for the historical kernel only, not modern receiver userspace.
+          cd /tmp/frank-kernel-toolchain
+          base=https://cdn.kernel.org/pub/tools/crosstool/files/bin/x86_64/4.9.4
+          archive=x86_64-gcc-4.9.4-nolibc-arm-linux-gnueabi.tar.xz
+          curl -fSL --retry 3 --max-time 180 "$base/$archive" -o "$archive"
+          curl -fSL --retry 3 --max-time 180 "$base/sha256sums.asc" -o sha256sums.asc
+          awk -v f="$archive" '$2==f || $2=="*"f {print $1 "  " f}' sha256sums.asc > "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256"
+          test "$(wc -l < "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256")" = 1
+          sha256sum -c "$GITHUB_WORKSPACE/out/kernel-toolchain.sha256"
+          tar -xJf "$archive"
+          cc="$(find "$PWD" -type f -path '*/bin/arm-linux-gnueabi-gcc' -print -quit)"
+          test -x "$cc"
+          "$cc" --version | tee "$GITHUB_WORKSPACE/out/kernel-cross-gcc.txt"
+          grep -F '4.9.4' "$GITHUB_WORKSPACE/out/kernel-cross-gcc.txt"
+          echo "CROSS_COMPILE=${cc%gcc}" >> "$GITHUB_ENV"
+      - name: Build exact upstream 2.6.35 for RealView ARM11 MPCore
+        run: |
+          set -euxo pipefail
+          git init /tmp/frank-linux-2635
+          cd /tmp/frank-linux-2635
+          git remote add origin https://github.com/torvalds/linux.git
+          git fetch --depth 1 origin refs/tags/v2.6.35:refs/tags/v2.6.35
+          git checkout --detach refs/tags/v2.6.35
+          test "$(git rev-parse HEAD)" = 9fe6206f400646a2322096b56c59891d530e8d51
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/kernel-source-commit.txt"
+          export ARCH=arm
+          make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
+          bash scripts/config --enable MACH_REALVIEW_EB --enable REALVIEW_EB_ARM11MP --disable REALVIEW_EB_ARM11MP_REVB --disable REALVIEW_EB_A9MP --disable MACH_REALVIEW_PB11MP --disable MACH_REALVIEW_PB1176 --disable MACH_REALVIEW_PBA8 --disable MACH_REALVIEW_PBX --disable REALVIEW_HIGH_PHYS_OFFSET --disable SMP --enable AEABI --enable BLK_DEV_INITRD --enable RD_GZIP --enable PROC_FS --enable SYSFS --enable TMPFS --enable NET --enable UNIX --enable INET --enable IP_MULTICAST --disable MODULES --disable LOCALVERSION_AUTO --set-str LOCALVERSION "" --disable SOUND --disable FB
+          # Defaults for remaining historical config prompts; preserve make's exit status.
+          (set +o pipefail; yes "" | make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' oldconfig) > "$GITHUB_WORKSPACE/out/kernel-oldconfig.txt" 2>&1
+          cp .config "$GITHUB_WORKSPACE/out/kernel-config.txt"
+          for opt in MACH_REALVIEW_EB REALVIEW_EB_ARM11MP CPU_V6 AEABI BLK_DEV_INITRD RD_GZIP PROC_FS SYSFS TMPFS NET UNIX INET IP_MULTICAST SERIAL_AMBA_PL011_CONSOLE; do
+            grep -Fx "CONFIG_$opt=y" .config
+          done
+          grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
+          make -j2 HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' zImage 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel-build.txt"
+          git diff --exit-code
+          sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/kernel-image.sha256"
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.16.0
+      - name: Build unchanged ABI probe and version-specific diagnostic init
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/frank-armv6-initramfs/dev
+          zig version > out/zig-version.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("diagnostics/offline/legacy_guest_init.c")
+          s = p.read_text()
+          old = 'if (strncmp(u.release, "2.6.32", 6)) return 2;'
+          assert s.count(old) == 1
+          s = s.replace(old, 'if (strcmp(u.release, "2.6.35") || strncmp(u.machine, "armv6", 5)) return 2;')
+          Path("/tmp/frank-armv6-init.c").write_text(s)
+          PY
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static -pthread diagnostics/offline/legacy_abi_probe.c -o /tmp/frank-armv6-initramfs/legacy_abi_probe
+          zig cc -target arm-linux-musleabi -mcpu=arm1136jf_s -marm -mfloat-abi=soft -O2 -Wall -Wextra -static /tmp/frank-armv6-init.c -o /tmp/frank-armv6-initramfs/init
+          llvm-readelf -h -A -l -d /tmp/frank-armv6-initramfs/init /tmp/frank-armv6-initramfs/legacy_abi_probe > out/guest-elf.txt
+          test "$(grep -c 'ARM v6' out/guest-elf.txt)" -ge 2
+          if grep -Eq 'INTERP|\(NEEDED\)' out/guest-elf.txt; then exit 1; fi
+          sha256sum /tmp/frank-armv6-initramfs/init /tmp/frank-armv6-initramfs/legacy_abi_probe > out/guest-binaries.sha256
+          sudo mknod /tmp/frank-armv6-initramfs/dev/console c 5 1
+          sudo mknod /tmp/frank-armv6-initramfs/dev/null c 1 3
+          sudo mknod /tmp/frank-armv6-initramfs/dev/urandom c 1 9
+          (cd /tmp/frank-armv6-initramfs && find . -print0 | cpio --null -o -H newc --owner=0:0 | gzip -9 > /tmp/frank-armv6-initramfs.cpio.gz)
+          sha256sum /tmp/frank-armv6-initramfs.cpio.gz > out/guest-initramfs.sha256
+      - name: Boot real 2.6.35 ARMv6 reference kernel with no NIC
+        run: |
+          set -euxo pipefail
+          timeout 180 qemu-system-arm -M realview-eb-mpcore -smp 1 -m 128M -display none -serial stdio -monitor none -nic none -no-reboot -kernel /tmp/frank-linux-2635/arch/arm/boot/zImage -initrd /tmp/frank-armv6-initramfs.cpio.gz -append 'console=ttyAMA0 rdinit=/init panic=1' 2>&1 | tee out/guest-console.txt
+          grep -aE 'GUEST_KERNEL=2\.6\.35 MACHINE=armv6' out/guest-console.txt
+          grep -aF 'RAW_CLOCK64 rc=-1 errno=38' out/guest-console.txt
+          grep -aF 'PASS: representative libc operations on current emulated environment' out/guest-console.txt
+          grep -aF 'PROBE_WAIT_STATUS=0' out/guest-console.txt
+          grep -aF 'FRANK_LEGACY_GUEST_PROBE_PASS' out/guest-console.txt
+          if grep -aF 'FRANK_LEGACY_GUEST_PROBE_FAIL=' out/guest-console.txt; then exit 1; fi
+      - name: Preserve evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frank-armv6-linux-2635-guest-evidence
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
