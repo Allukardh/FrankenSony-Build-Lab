@@ -77,6 +77,27 @@ jobs:
           git checkout --detach refs/tags/v2.6.35
           test "$(git rev-parse HEAD)" = 9fe6206f400646a2322096b56c59891d530e8d51
           git rev-parse HEAD > "$GITHUB_WORKSPACE/out/kernel-source-commit.txt"
+          # Backport upstream 63a3f603413ffe82ad775f2d62a5afff87fd94a0:
+          # host Perl generator only; preserve all conversion arithmetic.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("kernel/timeconst.pl")
+          s = p.read_text()
+          old = "\t@val = @{$canned_values{$hz}};\n\tif (!defined(@val)) {\n\t\t@val = compute_values($hz);\n\t}\n"
+          new = "\t$cv = $canned_values{$hz};\n\t@val = defined($cv) ? @$cv : compute_values($hz);\n"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, new, 1))
+          PY
+          git diff --check
+          test "$(git diff --name-only)" = kernel/timeconst.pl
+          git diff -- kernel/timeconst.pl > "$GITHUB_WORKSPACE/out/kernel-timeconst-host.patch"
+          perl -c kernel/timeconst.pl
+          for hz in 100 137 250 1000; do
+            perl kernel/timeconst.pl "$hz" > "$GITHUB_WORKSPACE/out/kernel-timeconst-$hz.txt"
+            grep -Fx "#if HZ != $hz" "$GITHUB_WORKSPACE/out/kernel-timeconst-$hz.txt"
+            grep -q '^#define HZ_TO_MSEC_MUL32 ' "$GITHUB_WORKSPACE/out/kernel-timeconst-$hz.txt"
+            grep -q '^#define USEC_TO_HZ_DEN ' "$GITHUB_WORKSPACE/out/kernel-timeconst-$hz.txt"
+          done
           export ARCH=arm
           export LD_LIBRARY_PATH="$FRANK_KERNEL_HOST_LIB"
           make HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' realview_defconfig
@@ -89,7 +110,9 @@ jobs:
           done
           grep -Fx '# CONFIG_REALVIEW_HIGH_PHYS_OFFSET is not set' .config
           make -j2 HOSTCC=gcc HOSTCFLAGS='-O2 -fcommon -std=gnu89' zImage 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel-build.txt"
-          git diff --exit-code
+          git diff --check
+          test "$(git diff --name-only)" = kernel/timeconst.pl
+          git diff -- kernel/timeconst.pl | cmp - "$GITHUB_WORKSPACE/out/kernel-timeconst-host.patch"
           sha256sum arch/arm/boot/zImage > "$GITHUB_WORKSPACE/out/kernel-image.sha256"
       - uses: mlugg/setup-zig@v2
         with:
