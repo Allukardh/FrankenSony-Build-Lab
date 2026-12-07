@@ -26,6 +26,8 @@
 
 [Callback lifetime/pending work](../worklog/2026-12-07-b2a-native-callback-lifetime-and-pending-request-boundary.md): A02/A03 native registration/exit verified; suppressing notification is not cancellation or source completion. Reconcile in-flight work before new acquisition/fallback. No new route.
 
+[Emulated result/cross-generation acceptance](../worklog/2026-12-07-b2a-emulated-result-lifetime-and-cross-generation-oracle.md): separate native xASM result message path, unregister is not drain; host-only barrier tests PASS. No source seam or cancellation proof.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
