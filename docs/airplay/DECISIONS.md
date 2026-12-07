@@ -487,3 +487,7 @@ Representative static ARMv5TE libc probe passed on real Debian 2.6.32 in system 
 ### D-029 qualification checkpoint — modern core PASS
 
 libconfig 1.8.3 and Mbed TLS 4.3.0/TF-PSA-Crypto preferred after ARMv6 diagnostic pass; historical versions retained only as regression references. No full authentication, entropy readiness or receiver acceptance. See [evidence](../worklog/2026-12-03-modern-core-pass-dbus-qualification-prepared.md).
+
+## D-030 — Preserve and compare native route alternatives
+
+**Status:** ACCEPTED by operator, 2026-12-07. Maintain a [living native route registry](NATIVE_ROUTES.md) across B2-A/B2-B and subsequent native integration as appropriate. Preserve both viable alternatives and failed-scope evidence, with stable identity, status, rationale and next discriminator. Select the most suitable route based on actual evidence and native policy, not convenience or return code; selection does not discard alternatives. Supporting primitives and architecture references are not standalone complete routes. No automatic runtime fallback on ambiguous/partial transition, no reopening physically closed scopes without materially new evidence and justified test, no borrowed identities or permission bypass. Keep one native ownership path, user precedence, physical gates and D-023/024 continuity unchanged. A01 investigation priority with A02/A03 complementary is provisional engineering triage, not production acceptance.
