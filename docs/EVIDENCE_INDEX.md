@@ -749,3 +749,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — AIH component53 lifecycle producer
 
 [Detailed evidence](worklog/2026-12-07-b2b-aih-component53-init-uninit-and-close.md). Retained accepted liblp/bdpprog/bdpdrv rehashed. Native AIH worker identified via log and queue dispatch: component53 opens into connection+0x3c, resource0x104 initializes, disconnect requests0x103 then closes same handle; matching driver endpoints return zero without driver task-exit proof. AIH disconnect tail may notify CM event4 after logged close errors. Distinct splitter360. Upper CM indirect handler and actual media29 binding, event4 consumer and driver exit remain unresolved. B03 refined, all 16 routes retained, B2-A/B2-B OPEN, C BLOCKED. No code/tests/CI/firmware/device changes.
+
+## 2026-12-07 — AIH CM disconnect event binding
+
+[Detailed evidence](worklog/2026-12-07-b2b-aih-cm-disconnect-event-binding.md). Retained accepted modules rehashed. Actual AIH handler table/name, queued disconnect returning condition7, CM event4 callback before optional pipe close and handle free. MPC content14 normal branch passes vMPCConnNfyFct; event4 sets mask4 on tag event group. Separate local teardown routine waits mask4 but may continue after wait error; actual caller/tag identity pending. Media29 maps AIH type3, intermediate parameter binding to component53 pending. Not driver-exit proof. B03 refined, all routes retained; no code/tests/CI/device changes. B2-A/B2-B OPEN, C BLOCKED.
