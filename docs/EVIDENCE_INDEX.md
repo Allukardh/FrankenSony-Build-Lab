@@ -753,3 +753,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — AIH CM disconnect event binding
 
 [Detailed evidence](worklog/2026-12-07-b2b-aih-cm-disconnect-event-binding.md). Retained accepted modules rehashed. Actual AIH handler table/name, queued disconnect returning condition7, CM event4 callback before optional pipe close and handle free. MPC content14 normal branch passes vMPCConnNfyFct; event4 sets mask4 on tag event group. Separate local teardown routine waits mask4 but may continue after wait error; actual caller/tag identity pending. Media29 maps AIH type3, intermediate parameter binding to component53 pending. Not driver-exit proof. B03 refined, all routes retained; no code/tests/CI/device changes. B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-07 — PARTY media parameter and MPC unset dispatch
+
+[Detailed evidence](worklog/2026-12-07-b2b-party-media-parameter-and-unset-dispatch.md). Retained accepted liblp/bdpprog/bdpdrv rehashed. Wrapper media29 maps word3 at parameter+0x290; content14 handler passes it to AIH SetNotify, message3 stores connection type3. Correction: previous ledger fourth fgMPCAihConnect argument is media type, not CM tag; actual tag instance+384*i+0x40, group tag+0x10 matches disconnect wait. Command58 zero-payload stop-state handler calls fgMPC1UnsetMMedInf -> local disconnect0x44e148; publishes state128 only on success, but wait error may log/continue. Actual state table binding, driver exit/restart, HOME order pending. No gate closure, tests, code, CI, firmware/device changes.
