@@ -761,3 +761,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — MPC58 playback class and RM serialization
 
 [Detailed evidence](worklog/2026-12-07-b2b-mpc58-playback-class-and-rm-serialization.md). Fresh accepted ZIP/4.bin/BIT17 extraction, three binaries match. Command58 jump table -> actual class dispatcher: class0 only nonnull stop-state handler, selector eMPC1MapPbMdToPbClass reads distinct playback fields, not instance state128/129. RM set serializes ioctl under record semaphore, RM close manages callback/refcount under bookkeeping semaphore; no explicit task join identified. Driver component53 descriptor and set callback relocation bound; kernel dispatch/actual full-stop class0 producer and exit/restart proof pending. B03 refined, no gates closed. No tests, CI, firmware/device changes or PCM.
+
+## 2026-12-07 — AudioIn stop mode18 and playback class0
+
+[Evidence](worklog/2026-12-07-b2b-audioin-stop-mode-and-playback-class0.md). Fresh accepted ZIP/BIT17 extraction, three binaries match. Actual AudioIn proxy/manager -> mrAudInStop(1) -> MPC52 mode18; ten class handlers resolve same stop body. Content14 stop calls AIH disable and publishes playback tuple(1,2,18), class0; message2 bound to base wrapper slot+0x20, distinct from instance/CM events. Wrapper wait exhaustion does not change send result; full-stop error may be logged and ignored upstream. Upper PBMG UOP binding, AIH mask16 producer, kernel RM and actual driver exit/HOME order pending. No gates, code, tests, CI, device or PCM changes.
