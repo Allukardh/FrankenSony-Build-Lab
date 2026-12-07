@@ -777,3 +777,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — RM registration and disconnect boundary
 
 [Evidence](worklog/2026-12-07-b2b-rm-registration-set-and-disconnect-boundary.md). Five retained accepted binaries rehashed. RM early/late registration receiver and normal registered component53 set callback provenance mapped from driver table through record+0x10 and kernel resource dispatch. Late callback-agent transport not fully qualified. _AudInDisconnect only validates arguments; ordinary RM close is bookkeeping, not a driver task join. AIH supplies condition callback but inspected ordinary open outputs3/24 while callback install requires4; no inferred live installation. Upper restart serialization/HOME order pending. No code/tests/CI/device/PCM changes. B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-07 — PBMG engine end and AMB HOME admission
+
+[Evidence](worklog/2026-12-07-b2b-pbmg-engine-end-and-amb-home-admission.md). Fresh accepted extraction, six module hashes match. UOP56 synchronous direct PBMG dispatch -> CPBEntry::mrEnd -> actual AudioIn proxy full uninit; result signaled before command deletion; engine index reset only after zero result. HOME wrapper masks result, stop22 queued separately; AMB resume message2 explicitly uses no-wait branch. Neither certifies driver task exit. AMB consumer/PSESONY activation ordering and restart evidence pending. No code/tests/CI/firmware/device/PCM changes; all routes retained, B2-A/B2-B OPEN, C BLOCKED.
