@@ -28,6 +28,8 @@
 
 [Emulated result/cross-generation acceptance](../worklog/2026-12-07-b2a-emulated-result-lifetime-and-cross-generation-oracle.md): separate native xASM result message path, unregister is not drain; host-only barrier tests PASS. No source seam or cancellation proof.
 
+[Terminal order and router unregister](../worklog/2026-12-07-b2a-request-count-terminal-order-and-router-unregister.md): A02 result callback precedes active-request cleanup; regular count and aggregate busy flags are not per-request terminal facts. Router conditional wait not full drain. Existing host barrier rerun PASS.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
