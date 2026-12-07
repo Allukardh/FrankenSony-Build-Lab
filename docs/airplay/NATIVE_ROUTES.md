@@ -16,6 +16,8 @@
 | A08 | Isolated SW20 playback switch | PHYSICAL FAIL AS SOURCE SWITCH / CLOSED: AUDIO UI, TV VFD and registry 0x04. Playback-only evidence remains useful. | No retry or promote to source primitive. [Physical results](../worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md). |
 | A09 | DLNA deferred listener startup | Native network lifecycle and deferred callback reference; distinct from local-input A03, not an AUDIO acquisition primitive. | Use ownership/lifecycle pattern only with valid receiver context. [Network startup](../worklog/2026-12-04-b2-native-network-listener-startup-reference.md), [timer](../worklog/2026-12-04-b2-network-plugin-selection-and-deferred-callback.md). |
 
+| A10 | Sony diagnostic AudioIn start/stop | Architecture reference only; excluded from product path (diagnostic ownership, direct lower source/engine operations, not normal SystemManager/Party). Not a tested physical failure. | Preserve evidence; no service-mode invocation or raw setter composition. [Diagnostic context](../worklog/2026-12-07-b2a-diagnostic-audioin-reference-and-native-source-boundaries.md). |
+
 [RequestorEntry policy evidence](../worklog/2026-12-07-b2a-requestor-policy-table-and-active-context.md): unknown categories return null and TransactionCreate lacks a null guard. Preserve native roles, never choose a number to evade transaction policy. Previous application context is active family-tree state, not actual source. No new route or permission grant.
 
 [Native callback pump and activation](../worklog/2026-12-07-b2-xstar-native-callback-pump-and-service-activation.md): A06 uses registered xStarManager update; A01 service dependency is feature-conditioned. No new software command API or product seam.
@@ -29,6 +31,8 @@
 [Emulated result/cross-generation acceptance](../worklog/2026-12-07-b2a-emulated-result-lifetime-and-cross-generation-oracle.md): separate native xASM result message path, unregister is not drain; host-only barrier tests PASS. No source seam or cancellation proof.
 
 [Terminal order and router unregister](../worklog/2026-12-07-b2a-request-count-terminal-order-and-router-unregister.md): A02 result callback precedes active-request cleanup; regular count and aggregate busy flags are not per-request terminal facts. Router conditional wait not full drain. Existing host barrier rerun PASS.
+
+[Diagnostic/source boundaries](../worklog/2026-12-07-b2a-diagnostic-audioin-reference-and-native-source-boundaries.md): A10 diagnostic context separate; accepted A01 status setter masks lower results, input refresh checks stop/init/start but not display return. Focus producer not qualified acquisition. No new production route.
 
 ## B2-B — session end and native resource release
 
