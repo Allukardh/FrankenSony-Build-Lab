@@ -1500,3 +1500,7 @@ Canonical corrected firmware backup: [Drive file](https://drive.google.com/file/
 ## 2026-12-05 — AudioIn resource binding and MPC state acknowledgment
 
 [Detailed evidence](worklog/2026-12-05-b2-audioin-resource-binding-and-mpc-state-ack.md). Exact accepted liblp re-extracted/rehashed. Concrete proxy -> manager+8 -> AudioInRes+4 -> AudioInMpcWrapper construction and release virtual binding confirmed. mrIntUnInit waits event2; actual instance-state callback signals event2 for expected128/current1. Native state publisher and callback dispatcher identified but actual notification registration/command1 consumer/driver task termination correlation unresolved. State acknowledgment is not task-exit proof. B2-A legitimate request remains critical; B2-A/B2-B OPEN, C BLOCKED. No CI, code or device changes.
+
+## 2026-12-07 — Native DLNA local-input requester
+
+[Detailed evidence](worklog/2026-12-07-b2a-native-dlna-local-input-requester.md). Exact accepted image re-extracted; 170 regular REL literal inventory. xMraPlugin local-renderer input path -> DlnaRenderer::OnActivate -> runtime PseudoInputPlayer target -> XAppBase own demander identity. SystemManager constructs startup provenance from actual descriptors, performs eight native permission checks before ExecuteFunctionChangeRequest; PseudoInputPlayer startup parser consumes native request metadata. New software-origin reference only, no AirPlay-owned requester or physical source completion yet. B2-A/B2-B OPEN, C BLOCKED. No code, CI, firmware or device action.
