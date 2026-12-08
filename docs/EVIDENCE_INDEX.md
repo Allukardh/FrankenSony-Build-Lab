@@ -781,3 +781,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — PBMG engine end and AMB HOME admission
 
 [Evidence](worklog/2026-12-07-b2b-pbmg-engine-end-and-amb-home-admission.md). Fresh accepted extraction, six module hashes match. UOP56 synchronous direct PBMG dispatch -> CPBEntry::mrEnd -> actual AudioIn proxy full uninit; result signaled before command deletion; engine index reset only after zero result. HOME wrapper masks result, stop22 queued separately; AMB resume message2 explicitly uses no-wait branch. Neither certifies driver task exit. AMB consumer/PSESONY activation ordering and restart evidence pending. No code/tests/CI/firmware/device/PCM changes; all routes retained, B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-07 — AMB resume callback and AEE FIFO order
+
+[Evidence](worklog/2026-12-07-b2b-amb-resume-callback-and-aee-fifo-order.md). Fresh accepted extraction, six hashes match. AMB msg2 consumer -> native pause wait -> target resume callback -> WGL/active index and app notification; PSESONY registered resume wrapper/view show bound. Playback stop22 and pause use same per-handle FIFO under normal admission, so conditional stop-handler-before-pause ordering identified; failed enqueue, skipped state, ignored stop result and async driver exit remain distinct. a_am_get_active_app readback reference only. B01/B03 refined; all 16 routes retained. No tests/code/CI/device/PCM changes. B2-A/B2-B OPEN, C BLOCKED.
