@@ -2,7 +2,7 @@
 
 > **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED:** Operator explicitly closed retrospective audit on 2026-12-03, accepted missing historical packages as non-blocking and released offline engineering for due corrections followed by continuation. Preserve corrected 0260; no reflash. Earlier audit records are historical, not active holds. Remaining acceptance obligations are prospective gates, not a reopened retrospective audit. See [closure and corrective acceptance ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md).
 
-**Date:** 2026-12-04 (Frank 12 migration checkpoint; accepted physical evidence remains September)  
+**Date:** 2026-12-07 (Frank 13 migration checkpoint; accepted physical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
@@ -10,10 +10,10 @@
 **Gate B1 CLI-tree preflight:** **PHYSICAL PASS / CLOSED**  
 **Gate B1 observable PARTY lifecycle/UI:** **PHYSICAL PASS (scoped) — lower-resource release unproved; CLI stop is NOT full HOME/product teardown**  
 **PARTY UI architecture:** **STATIC PASS + PHYSICAL PASS — native media-29 Sony presentation accepted**  
-**Gate B2:** **OPEN / ACTIVE OFFLINE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native queue/ASM/FunctionService/XIF/IFCON paths mapped; legitimate AirPlay requester and effective source confirmation pending; B2-B native HOME/worker paths mapped, same-app loss and resource release pending**  
+**Gate B2:** **OPEN / ACTIVE OFFLINE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native queue/ASM/FunctionService/XIF/IFCON paths mapped; legitimate AirPlay requester and effective source confirmation pending; B2-B native PBMG/MPC/AIH/CM/RM/OSAI and conditional AMB/AEE HOME ordering mapped; independent resource retirement/restart and runtime acceptance pending**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. Static reverse through 2026-12-04; no new physical test.
+> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. Static reverse through 2026-12-07; no new physical test.
 
 Documentation continuity is a project requirement (D-023): meaningful physical results, static-reverse findings, route closures/supersessions, architecture/gate changes and next-discriminant changes must be promoted to the detailed evidence, canonical state when applicable, and `docs/FRANK_CONTINUITY_LOG.md` rather than remaining only in chat.
 
@@ -860,3 +860,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — AMB resume callback and AEE FIFO order
 
 [Evidence](worklog/2026-12-07-b2b-amb-resume-callback-and-aee-fifo-order.md). Fresh accepted extraction, six hashes match. AMB msg2 consumer -> native pause wait -> target resume callback -> WGL/active index and app notification; PSESONY registered resume wrapper/view show bound. Playback stop22 and pause use same per-handle FIFO under normal admission, so conditional stop-handler-before-pause ordering identified; failed enqueue, skipped state, ignored stop result and async driver exit remain distinct. a_am_get_active_app readback reference only. B01/B03 refined; all 16 routes retained. No tests/code/CI/device/PCM changes. B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-07 — Frank 13 close / Frank 14 resume readiness
+
+[Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).

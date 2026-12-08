@@ -176,7 +176,7 @@ Current exact checkpoint:
 docs/CHAT_HANDOFF.md
 ```
 
-### Gate B2-B — native HOME/product teardown — STATIC REQUEST PATH / COMPLETION PENDING
+### Gate B2-B — native HOME/product teardown — EXTENSIVE STATIC PATH / COMPLETION PENDING
 
 Accepted native route:
 
@@ -190,7 +190,7 @@ pb_party_normal_key_proc
 
 Do not replace this architecture with CLI `party_stop` plus a guessed/synthetic HOME action.
 
-Physical B2-B validation remains pending until B2-A real source activation is understood well enough to begin from a clean, intentional state.
+2026-12-07: normal PBMG UOP8/2/56, MPC52/58/1, AIH/CM, registered RM callback and OSAI exit mapped; AMB pause/resume and conditional same-handle FIFO order established statically. HOME/command acknowledgments not independent driver-exit/restart proof. Physical B2-B validation pending; B2-A legitimate real source acquisition critical. See [migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md) and [native routes](airplay/NATIVE_ROUTES.md).
 
 ### Gate C — first native PCM — BLOCKED
 
@@ -227,3 +227,7 @@ Canonical corrected firmware backup: [Drive file](https://drive.google.com/file/
 ## 2026-12-07 — Native route registry and permission discriminator
 
 Operator directs preservation and comparative selection of native alternatives (D-030). [Living registry](airplay/NATIVE_ROUTES.md) indexes acquisition/observation/teardown with stable IDs, evidence, scope, selection rationale and discriminants; closed failed scopes preserved, not runtime failover. [Static evidence](worklog/2026-12-07-b2-native-route-catalog-and-permission-discriminant.md): accepted libX2 re-extracted; parsed requester +0x64 distinct from previous context +0x68 and target; target14 not specially denied by inspected CheckPrev/Target branches but native player/closed-gate/shutdown checks remain; TransactionCreate uses RequestorEntry and static previous descriptor; transaction reload is deferred replay, not proven fresh init. Investigative priority A01 with A02/A03 complementary; no product seam chosen. B2-A/B2-B OPEN, C BLOCKED. No code, CI, firmware or device changes.
+
+## 2026-12-07 — Frank 13 close / Frank 14 resume readiness
+
+[Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).

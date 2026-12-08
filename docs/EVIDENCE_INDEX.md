@@ -785,3 +785,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — AMB resume callback and AEE FIFO order
 
 [Evidence](worklog/2026-12-07-b2b-amb-resume-callback-and-aee-fifo-order.md). Fresh accepted extraction, six hashes match. AMB msg2 consumer -> native pause wait -> target resume callback -> WGL/active index and app notification; PSESONY registered resume wrapper/view show bound. Playback stop22 and pause use same per-handle FIFO under normal admission, so conditional stop-handler-before-pause ordering identified; failed enqueue, skipped state, ignored stop result and async driver exit remain distinct. a_am_get_active_app readback reference only. B01/B03 refined; all 16 routes retained. No tests/code/CI/device/PCM changes. B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-07 — Frank 13 close / Frank 14 resume readiness
+
+[Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).
