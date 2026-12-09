@@ -46,6 +46,8 @@
 
 [Native AppManager load boundary](../worklog/2026-12-09-b2a-native-appmanager-load-and-registration-boundary.md): distinct ASM descriptor, native object/async load and cached identity; load return not readiness. Pending consumer/module attachment ordering and supported receiver class pending. A02/A05 refined, no new route.
 
+[Pending queue and native lifecycle callbacks](../worklog/2026-12-09-b2a-native-pending-queue-and-app-lifecycle-callbacks.md): xFw slot0 pending consumer, native XML attachment invokes index1 and six own-ID lifecycle registrations before later AppManager object registration. Index0 InitDone order and valid admission pending; A02/A05 refined, no new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

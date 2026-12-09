@@ -801,3 +801,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [Native name resolution/cached identity](worklog/2026-12-09-b2a-native-app-name-resolution-and-cached-identity.md) — actual own-name resolution, lookup precedence, cached-ID boundary; legitimate admission pending.
 
 - 2026-12-09: [Native AppManager load and registration boundary](worklog/2026-12-09-b2a-native-appmanager-load-and-registration-boundary.md) — actual descriptor-driven load, async consumer, object registration distinction.
+
+- 2026-12-09: [Native pending queue and lifecycle callbacks](worklog/2026-12-09-b2a-native-pending-queue-and-app-lifecycle-callbacks.md) — exact xFw consumer and native index1 lifecycle binding; internal InitDone ordering pending.
