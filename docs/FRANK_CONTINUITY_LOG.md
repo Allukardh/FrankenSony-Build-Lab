@@ -1604,3 +1604,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-09 — xMB focus interface slot binding
 
 [Evidence](worklog/2026-12-09-b2a-xmb-focus-interface-slot-binding.md). Exact accepted ZIP/4.bin/BIT17 and modules rehashed. Actual xMB table0x48b4f0 bound by index request3 and relocations; slots0xc8/0xe8 resolve0x24d744/0x24e21c, category and item state/pending index with native broadcasts2/3/5/6/9. Input plugin inherited activation/selection callbacks empty, deactivation not empty. Message IDs distinct from HandleItem action6. Actual broadcast handler inventory/translation remains pending before focus classification; A01/A02 legitimate admission still critical. B03 independent retirement pending. All 16 routes retained. No source/CI/device/firmware/PCM change; B2-A/B2-B OPEN, C BLOCKED.
+
+## 2026-12-09 — xMB navigation notification consumers
+
+[Evidence](worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md). Retained exact ZIP/modules rehashed. Native plugin registrations and dispatch for messages2/6/9, launcher registrations2/6/5, actual xMBar vtable and update type8 item bookkeeping mapped. Separate HandleItem_Internal state/index and actual input vtable action6 -> InputPlay bound. No direct focus-to-play translation found in bounded paths; not exhaustive subscriber/connector proof. De-prioritize focus and return critical path to legitimate A01/A02 software-origin admission. A04 reference retained, 16 routes preserved; B03 retirement pending. No gate closure or code/CI/device/firmware/PCM change.

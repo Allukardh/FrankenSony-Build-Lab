@@ -793,3 +793,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [FunctionService XMB input focus consumer](worklog/2026-12-09-b2a-functionservice-xmb-input-focus-consumer.md) — static matching registration and AUDIO consumer; final indirect targets/admission unproved.
 
 - 2026-12-09: [xMB focus interface slot binding](worklog/2026-12-09-b2a-xmb-focus-interface-slot-binding.md) — exact relocated slots and navigation broadcast boundary, consumer translation pending.
+
+- 2026-12-09: [xMB navigation notification consumers](worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md) — bounded static navigation/play action distinction; A01/A02 critical path.

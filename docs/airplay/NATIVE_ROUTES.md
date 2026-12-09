@@ -38,6 +38,8 @@
 
 [Actual xMB focus slot binding](../worklog/2026-12-09-b2a-xmb-focus-interface-slot-binding.md): category and item-index navigation, pending index for out-of-range item, broadcasts2/3/5/6/9; inherited activation/selection callbacks empty. Broadcast consumer/item-action translation pending, no source seam. A04 refined, no new route.
 
+[Navigation consumers](../worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md): native category/selection and launcher update type8 consumers mapped, distinct from actual HandleItem action6. Focus de-prioritized as acquisition candidate; A04 reference retained, no exhaustive negative claim. Return to A01/A02 legitimate admission.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
