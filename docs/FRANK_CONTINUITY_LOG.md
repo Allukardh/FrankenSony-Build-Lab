@@ -1608,3 +1608,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-09 — xMB navigation notification consumers
 
 [Evidence](worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md). Retained exact ZIP/modules rehashed. Native plugin registrations and dispatch for messages2/6/9, launcher registrations2/6/5, actual xMBar vtable and update type8 item bookkeeping mapped. Separate HandleItem_Internal state/index and actual input vtable action6 -> InputPlay bound. No direct focus-to-play translation found in bounded paths; not exhaustive subscriber/connector proof. De-prioritize focus and return critical path to legitimate A01/A02 software-origin admission. A04 reference retained, 16 routes preserved; B03 retirement pending. No gate closure or code/CI/device/firmware/PCM change.
+
+## 2026-12-09 — FunctionService registration and native loader lifetime
+
+[Evidence](worklog/2026-12-09-b2a-functionservice-registration-loader-lifetime.md). Retained ZIP/modules rehashed, actual generic interface slot bound to four-byte BSS, seven message callbacks and distinct ASM token mapped; resume resets private variables. Module exit delegates to inherited XRelBase dependency unload, reverse 12-byte record walk; no explicit callback drain shown in bounded path. No new software admission; next real A02 requester context and descriptor/policy, A01 full transaction/same-app retained. All 16 routes preserved, B03 retirement pending. No source/CI/device/firmware/PCM change or gate closure.

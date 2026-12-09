@@ -40,6 +40,8 @@
 
 [Navigation consumers](../worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md): native category/selection and launcher update type8 consumers mapped, distinct from actual HandleItem action6. Focus de-prioritized as acquisition candidate; A04 reference retained, no exhaustive negative claim. Return to A01/A02 legitimate admission.
 
+[FunctionService registration/loader boundary](../worklog/2026-12-09-b2a-functionservice-registration-loader-lifetime.md): seven native message registrations and distinct ASM token, inherited dependency unload mapped; no public source command or callback drain proof. Preserve service lifecycle; inspect legitimate A02 requester context next.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
