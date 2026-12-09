@@ -36,6 +36,8 @@
 
 [XMB focus consumer](../worklog/2026-12-09-b2a-functionservice-xmb-input-focus-consumer.md): group5000/sub100 matching registration and AUDIO payload8 consumer mapped in xMB_Plugin_Input. Status9 item lookup and xMB slot calls distinct from direct InputPlay; final indirect target/activation pending. A04 reference refined, no eligible new source seam or route.
 
+[Actual xMB focus slot binding](../worklog/2026-12-09-b2a-xmb-focus-interface-slot-binding.md): category and item-index navigation, pending index for out-of-range item, broadcasts2/3/5/6/9; inherited activation/selection callbacks empty. Broadcast consumer/item-action translation pending, no source seam. A04 refined, no new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

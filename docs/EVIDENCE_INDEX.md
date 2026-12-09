@@ -791,3 +791,5 @@ Operator directs preservation and comparative selection of native alternatives (
 [Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).
 
 - 2026-12-09: [FunctionService XMB input focus consumer](worklog/2026-12-09-b2a-functionservice-xmb-input-focus-consumer.md) — static matching registration and AUDIO consumer; final indirect targets/admission unproved.
+
+- 2026-12-09: [xMB focus interface slot binding](worklog/2026-12-09-b2a-xmb-focus-interface-slot-binding.md) — exact relocated slots and navigation broadcast boundary, consumer translation pending.
