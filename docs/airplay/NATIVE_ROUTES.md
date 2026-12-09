@@ -50,6 +50,8 @@
 
 [Loader InitDone and callback admission](../worklog/2026-12-09-b2a-native-loader-initdone-and-callback-admission.md): normal InitDone precedes Ready14 and attachment index1; all six registrars check existing descriptor, no aggregate callback success proof or source authority. A02/A05 refined; next compare actual supported descriptor classes and legitimate admission.
 
+[Descriptor/Settings correction](../worklog/2026-12-09-b2a-descriptor-profile-and-settings-registration-correction.md): 100 named static records/15 raw profiles; all29 bounded direct Settings calls skip new dynamic creation. Conditional registrar implementation not a demonstrated stock dynamic producer. A02/A05 refined; other modules and legitimate admission pending, no new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
