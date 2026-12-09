@@ -44,6 +44,8 @@
 
 [Native name resolution/cached identity](../worklog/2026-12-09-b2a-native-app-name-resolution-and-cached-identity.md): XAppBase initially invalid ID, InitDone name resolution ASC then system static/dynamic, case-insensitive; cached ID used by requests, init result not identity proof. A02/A05 refined; actual loader/registration ordering and legitimate admission pending.
 
+[Native AppManager load boundary](../worklog/2026-12-09-b2a-native-appmanager-load-and-registration-boundary.md): distinct ASM descriptor, native object/async load and cached identity; load return not readiness. Pending consumer/module attachment ordering and supported receiver class pending. A02/A05 refined, no new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
