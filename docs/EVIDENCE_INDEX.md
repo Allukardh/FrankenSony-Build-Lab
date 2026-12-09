@@ -797,3 +797,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [xMB navigation notification consumers](worklog/2026-12-09-b2a-xmb-navigation-notification-consumers.md) — bounded static navigation/play action distinction; A01/A02 critical path.
 
 - 2026-12-09: [FunctionService registration/loader lifetime](worklog/2026-12-09-b2a-functionservice-registration-loader-lifetime.md) — exact entry and callback inventory, dependency unload boundary; legitimate requester pending.
+
+- 2026-12-09: [Native name resolution/cached identity](worklog/2026-12-09-b2a-native-app-name-resolution-and-cached-identity.md) — actual own-name resolution, lookup precedence, cached-ID boundary; legitimate admission pending.

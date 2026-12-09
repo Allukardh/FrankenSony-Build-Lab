@@ -42,6 +42,8 @@
 
 [FunctionService registration/loader boundary](../worklog/2026-12-09-b2a-functionservice-registration-loader-lifetime.md): seven native message registrations and distinct ASM token, inherited dependency unload mapped; no public source command or callback drain proof. Preserve service lifecycle; inspect legitimate A02 requester context next.
 
+[Native name resolution/cached identity](../worklog/2026-12-09-b2a-native-app-name-resolution-and-cached-identity.md): XAppBase initially invalid ID, InitDone name resolution ASC then system static/dynamic, case-insensitive; cached ID used by requests, init result not identity proof. A02/A05 refined; actual loader/registration ordering and legitimate admission pending.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
