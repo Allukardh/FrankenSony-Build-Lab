@@ -48,6 +48,8 @@
 
 [Pending queue and native lifecycle callbacks](../worklog/2026-12-09-b2a-native-pending-queue-and-app-lifecycle-callbacks.md): xFw slot0 pending consumer, native XML attachment invokes index1 and six own-ID lifecycle registrations before later AppManager object registration. Index0 InitDone order and valid admission pending; A02/A05 refined, no new route.
 
+[Loader InitDone and callback admission](../worklog/2026-12-09-b2a-native-loader-initdone-and-callback-admission.md): normal InitDone precedes Ready14 and attachment index1; all six registrars check existing descriptor, no aggregate callback success proof or source authority. A02/A05 refined; next compare actual supported descriptor classes and legitimate admission.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
