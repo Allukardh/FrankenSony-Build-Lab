@@ -809,3 +809,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [Descriptor profiles and Settings registration correction](worklog/2026-12-09-b2a-descriptor-profile-and-settings-registration-correction.md) — exact profile counts, actual branch selection at all29 bounded callsites.
 
 - 2026-12-09: [External REL registration producer screen](worklog/2026-12-09-b2a-external-rel-registration-producer-screen.md) — bounded scan coverage, syntactic candidate limitations and xMRA observer interface collision.
+
+- 2026-12-09: [Integration comparison and native command-reply boundary](worklog/2026-12-09-b2a-integration-design-and-command-reply-boundary.md) — exact terminal reply/menu-factor/failure HOME boundaries; provisional origin-aware design preference.
