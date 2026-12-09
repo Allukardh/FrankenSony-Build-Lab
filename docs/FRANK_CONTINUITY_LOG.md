@@ -1596,3 +1596,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — Frank 13 close / Frank 14 resume readiness
 
 [Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).
+
+## 2026-12-09 — FunctionService XMB input focus consumer
+
+[Detailed evidence](worklog/2026-12-09-b2a-functionservice-xmb-input-focus-consumer.md). Actual main 831b47c, named refs and CI #31 five jobs checked; exact accepted ZIP/BIT17 independently rehashed, ARM XMB input plugin extracted. Static producer group5000/sub100/payload8 matched conditional consumer registration and relocated callback in xMB_Plugin_Input; AUDIO branch finds status9 item and calls xMB slots0xc8/0xe8, separate from HandleItem event6 direct InputPlay. Callback removal mapped, no drain or final indirect activation/source proof. Next bind slots and preserve A01/A02 legitimate admission priority; B03 retirement pending. All 16 routes retained, B2-A/B2-B OPEN, C BLOCKED. No new source, CI dispatch, firmware, physical or PCM changes.

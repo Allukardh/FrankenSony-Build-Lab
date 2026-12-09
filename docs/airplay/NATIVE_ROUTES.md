@@ -34,6 +34,8 @@
 
 [Diagnostic/source boundaries](../worklog/2026-12-07-b2a-diagnostic-audioin-reference-and-native-source-boundaries.md): A10 diagnostic context separate; accepted A01 status setter masks lower results, input refresh checks stop/init/start but not display return. Focus producer not qualified acquisition. No new production route.
 
+[XMB focus consumer](../worklog/2026-12-09-b2a-functionservice-xmb-input-focus-consumer.md): group5000/sub100 matching registration and AUDIO payload8 consumer mapped in xMB_Plugin_Input. Status9 item lookup and xMB slot calls distinct from direct InputPlay; final indirect target/activation pending. A04 reference refined, no eligible new source seam or route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
