@@ -52,6 +52,8 @@
 
 [Descriptor/Settings correction](../worklog/2026-12-09-b2a-descriptor-profile-and-settings-registration-correction.md): 100 named static records/15 raw profiles; all29 bounded direct Settings calls skip new dynamic creation. Conditional registrar implementation not a demonstrated stock dynamic producer. A02/A05 refined; other modules and legitimate admission pending, no new route.
 
+[External REL registration producer screen](../worklog/2026-12-09-b2a-external-rel-registration-producer-screen.md):170 ARM RELs,88 bounded syntactic indirect candidates; no proven external ASM registrar, not exhaustive. xMRA PARTY observer slots overlap offsets but are not ASM registration. A05 conditional preserved; compare explicit native own-context integration and legitimate A01/A02 admission next.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
