@@ -813,3 +813,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [Integration comparison and native command-reply boundary](worklog/2026-12-09-b2a-integration-design-and-command-reply-boundary.md) — exact terminal reply/menu-factor/failure HOME boundaries; provisional origin-aware design preference.
 
 - 2026-12-10: [Native REL ABI fixture and AudioIn task observation](worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md) — original build-only test2/2 PASS; kernel task name and entry provenance, passive observation candidate.
+
+- 2026-12-10: [B03 task evidence oracle and legacy loader identity](worklog/2026-12-10-b2b-task-retirement-oracle-and-legacy-loader-identity.md) — exact static legacy runtime identities, build fixture regression2/2, host task oracle7/7.

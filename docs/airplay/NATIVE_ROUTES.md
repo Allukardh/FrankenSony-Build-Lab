@@ -71,6 +71,8 @@
 
 [B03 kernel task observation](../worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md): exact AUDINTask Thread name/entry through native osai kthread_create; candidate passive kernel PID/start-time identity and retirement/restart observation, not a production barrier or proof of all resources.
 
+[Task evidence oracle and legacy loader identity](../worklog/2026-12-10-b2b-task-retirement-oracle-and-legacy-loader-identity.md): B03 original host-only task identity oracle7/7 PASS, no actual retirement or continuous absence proof; A01 exact loader2.12.2 identities, no ARM execution locally. Preserve all independent source/resource/ownership gates.
+
 ## Selection, fallback and reopening
 
 - Retain route ID, exact evidence, scope, prerequisites, status, failure mode and next discriminant. New findings update this index; historical evidence remains intact. A reference or supporting primitive is not a competing complete route.
