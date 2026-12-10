@@ -60,6 +60,8 @@
 
 [Disc/startup origin boundaries](../worklog/2026-12-10-b2a-native-disc-and-startup-origin-boundaries.md): actual native non-FUNCTION producers share terminal IFCON replies and contextual policy; no generic admission, no synthetic disc/startup events. A01 origin-aware extension remains provisional. Also correct ordinary LoadAsync return to semaphore result, not fixed -2.
 
+[Source/ABI feasibility and restart boundary](../worklog/2026-12-10-b2a-extension-source-feasibility-and-native-restart-boundary.md): bounded available source inventory does not contain FunctionService C++; existing exports do not provide admission. A01 preferred but implementation seam blocked. A02 native One Touch Play force startup and distinct current-SYSCON-to-app14 reconciliation mapped as contextual references, not generic restart or acquisition; no local join or successful source proof. No new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
