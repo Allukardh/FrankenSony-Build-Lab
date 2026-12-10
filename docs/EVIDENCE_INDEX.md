@@ -817,3 +817,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-10: [B03 task evidence oracle and legacy loader identity](worklog/2026-12-10-b2b-task-retirement-oracle-and-legacy-loader-identity.md) — exact static legacy runtime identities, build fixture regression2/2, host task oracle7/7.
 
 - 2026-12-10: [B03 passive proc capture and controlled host lifecycle](worklog/2026-12-10-b2b-passive-proc-capture-host-lifecycle.md) — 16 unit tests, real local child lifecycle, separate visibility and source context; A01 local runtime blocker.
+
+- 2026-12-10: [Native disc/startup origin boundaries](worklog/2026-12-10-b2a-native-disc-and-startup-origin-boundaries.md) — actual contextual non-FUNCTION producers and shared terminal reply; LoadAsync return correction.

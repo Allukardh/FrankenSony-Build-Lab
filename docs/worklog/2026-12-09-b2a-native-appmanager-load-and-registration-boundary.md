@@ -15,3 +15,6 @@
 
 ## Disposition
 A02/A05 refined: separate native descriptor, AppManager object and cached XAppBase identity; asynchronous queue and return boundary mapped. Next bind actual pending consumer and module attachment/InitDone ordering, then evaluate supported receiver-owned class/admission, not arbitrary descriptor or borrowed identity. A01 full transaction/same-app, A06 observation and B03 retirement/restart remain pending. Preserve all16 routes. B2-A/B2-B OPEN, C BLOCKED, 0261 reserved. No code, CI dispatch, physical action, firmware, PCM or proprietary upload.
+
+## Dated correction — 2026-12-10
+The sentence above claiming that the successful queue branch returns -2 is superseded. Exact branch0x2249f0 targets0x224964, skipping0x224960; normal return is the semaphore signal result. Duplicate -2 and null -1 remain correct. Allocation failure can still signal; ASC ignores queue result. See [actual branch and signal chain](2026-12-10-b2a-native-disc-and-startup-origin-boundaries.md#correction-to-prior-appmanager-ledger). No change to readiness conclusions.

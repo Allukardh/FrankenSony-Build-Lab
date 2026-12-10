@@ -58,6 +58,8 @@
 
 [REL ABI fixture](../worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md): loader-owned interface first word, versioned export and terminated index table; inert original ARMv6 build-only 2/2 PASS, no target loader or acquisition proof. A01 explicit service-owned extension remains investigation preference.
 
+[Disc/startup origin boundaries](../worklog/2026-12-10-b2a-native-disc-and-startup-origin-boundaries.md): actual native non-FUNCTION producers share terminal IFCON replies and contextual policy; no generic admission, no synthetic disc/startup events. A01 origin-aware extension remains provisional. Also correct ordinary LoadAsync return to semaphore result, not fixed -2.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
