@@ -56,6 +56,8 @@
 
 [Integration design and command-reply boundary](../worklog/2026-12-09-b2a-integration-design-and-command-reply-boundary.md): exact A01 terminal states send IFCON reply/menu-factor operations; same-target branch is not a no-op and same-app failure requests HOME. Prefer an explicit service-owned software-origin admission design for qualification, preserving native permission, origin-aware completion and manual precedence. No available seam proved; A02 alternative and A05 conditional retained.
 
+[REL ABI fixture](../worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md): loader-owned interface first word, versioned export and terminated index table; inert original ARMv6 build-only 2/2 PASS, no target loader or acquisition proof. A01 explicit service-owned extension remains investigation preference.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
@@ -66,6 +68,8 @@
 | B04 | Native app-change PARTY worker | Complementary ownership-loss reference; app14 same-source-class branch cannot identify TV/AUDIO change. | [Worker](../worklog/2026-12-04-b2-party-native-app-change-worker.md), [same-player cleanup](../worklog/2026-12-04-b2-same-player-cleanup-and-session-oracle.md). Combine with legitimate source observation A06; no app-ID-only ownership claim. |
 | B05 | CLI party_stop alone | B1 internal lifecycle PASS within scope; CLOSED as complete product HOME-return primitive (observed abnormal controls). | [Physical failure distinction](../worklog/2026-09-14-gateB2-audio-target-only-fail-sw20-next.md). Preserve diagnostic evidence; no product fallback. |
 | B06 | Full PXPORT/xParty service destroy | Native service-lifecycle reference only; not routine per-session teardown. | [Transport](../worklog/2026-12-05-b2-native-observer-lifetime-and-party-transport-stop.md). Preserve native service readiness and resource ownership. |
+
+[B03 kernel task observation](../worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md): exact AUDINTask Thread name/entry through native osai kthread_create; candidate passive kernel PID/start-time identity and retirement/restart observation, not a production barrier or proof of all resources.
 
 ## Selection, fallback and reopening
 

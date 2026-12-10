@@ -811,3 +811,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-09: [External REL registration producer screen](worklog/2026-12-09-b2a-external-rel-registration-producer-screen.md) — bounded scan coverage, syntactic candidate limitations and xMRA observer interface collision.
 
 - 2026-12-09: [Integration comparison and native command-reply boundary](worklog/2026-12-09-b2a-integration-design-and-command-reply-boundary.md) — exact terminal reply/menu-factor/failure HOME boundaries; provisional origin-aware design preference.
+
+- 2026-12-10: [Native REL ABI fixture and AudioIn task observation](worklog/2026-12-10-b2-native-rel-abi-fixture-and-audioin-task-observation.md) — original build-only test2/2 PASS; kernel task name and entry provenance, passive observation candidate.
