@@ -73,6 +73,8 @@
 
 [Task evidence oracle and legacy loader identity](../worklog/2026-12-10-b2b-task-retirement-oracle-and-legacy-loader-identity.md): B03 original host-only task identity oracle7/7 PASS, no actual retirement or continuous absence proof; A01 exact loader2.12.2 identities, no ARM execution locally. Preserve all independent source/resource/ownership gates.
 
+[Passive proc capture and host lifecycle](../worklog/2026-12-10-b2b-passive-proc-capture-host-lifecycle.md): B03 two-pass capture consistent only for observed view; 16/16 host tests and five actual lab-child samples PASS, not native task retirement or resource proof. A01 local emulator acquisition DNS-blocked, no runtime incompatibility conclusion.
+
 ## Selection, fallback and reopening
 
 - Retain route ID, exact evidence, scope, prerequisites, status, failure mode and next discriminant. New findings update this index; historical evidence remains intact. A reference or supporting primitive is not a competing complete route.
