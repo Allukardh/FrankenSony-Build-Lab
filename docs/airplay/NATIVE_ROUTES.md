@@ -62,6 +62,8 @@
 
 [Source/ABI feasibility and restart boundary](../worklog/2026-12-10-b2a-extension-source-feasibility-and-native-restart-boundary.md): bounded available source inventory does not contain FunctionService C++; existing exports do not provide admission. A01 preferred but implementation seam blocked. A02 native One Touch Play force startup and distinct current-SYSCON-to-app14 reconciliation mapped as contextual references, not generic restart or acquisition; no local join or successful source proof. No new route.
 
+[PRML inventory and RelSample reference](../worklog/2026-12-10-b2a-prml-application-inventory-and-relsample-reference.md): bounded archive search no qualified source/API; 364 packaged PRML,92 App roots/74 static-name matches/18 unmatched. Stock RelSample ID92 already registered, XWndAppBase/XAppBase lifecycle bound. A02 declaration/module distinct from system-managed identity/permission; no sample reuse or new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

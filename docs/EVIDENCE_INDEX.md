@@ -821,3 +821,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-10: [Native disc/startup origin boundaries](worklog/2026-12-10-b2a-native-disc-and-startup-origin-boundaries.md) — actual contextual non-FUNCTION producers and shared terminal reply; LoadAsync return correction.
 
 - 2026-12-10: [Extension source feasibility and native restart boundary](worklog/2026-12-10-b2a-extension-source-feasibility-and-native-restart-boundary.md) — bounded source inventory, actual One Touch Play force restart and SYSCON reconciliation binding.
+
+- 2026-12-10: [PRML application inventory and RelSample reference](worklog/2026-12-10-b2a-prml-application-inventory-and-relsample-reference.md) — bounded source/API search, packaged declarations versus static identity, concrete sample lifecycle.
