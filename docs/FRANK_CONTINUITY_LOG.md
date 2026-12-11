@@ -1712,3 +1712,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — Frank 15 original REL runtime probe and B03 batch guard
 
 [Evidence](worklog/2026-12-11-frank15-rel-runtime-probe-and-b03-batch-guard.md). Actual remote refs and prior CI #31 reconciled. Exact three prior scripts recovered and rerun 17/17; new REL host dynamic-loading analogue 5/5 and B03 reviewed interval/provenance guard 5/5; combined 27/27 PASS, remote blobs match. No ARM legacy or Sony runtime proof, no admission seam, no raw capture normalization or physical evidence. P1 held; all16 routes, D-031/032/033 preserved. B2 open, C blocked, 0261 reserved. No firmware/CI/device/PCM.
+
+## 2026-12-11 — isolated ARMv6 dynamic REL laboratory candidate
+
+[Evidence](worklog/2026-12-11-frank15-armv6-dynamic-rel-lab.md). Exact existing reference kernel recipe reused, new original PID1 host syntax PASS and blob verified, separate public musl 1.2.6 dynamic loader candidate. CI run 48803386150 exact 8d45e6a6ebd5926f3a61cb6fa003e992292b4b3d in_progress, no ARM runtime result yet. Existing receiver CI/pins unchanged. Even scoped guest PASS would not prove Sony loader or acquisition. No device/PCM/firmware, all16 routes and D-031/032/033 preserved.
