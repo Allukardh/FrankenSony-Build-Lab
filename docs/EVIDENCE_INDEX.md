@@ -833,3 +833,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [Dual native acquisition qualification and B03 exit guard](worklog/2026-12-11-dual-native-acquisition-qualification-and-b03-exit-guard.md) — operator D-030 update, common qualification criteria, historical chronology, revised P1 readiness.
 
 - 2026-12-11: [0261 acceptance and post-release extensibility](worklog/2026-12-11-0261-operator-acceptance-and-post-release-extensibility.md) — D-031/032/033 and [future architecture](architecture/POST_0261_EXTENSIBILITY.md).
+
+- 2026-12-11: [B03 normalized capture ingest host tests](worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md) — exact oracle and new host-only ingest 15/15 PASS.

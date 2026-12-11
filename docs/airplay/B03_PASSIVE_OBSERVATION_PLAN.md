@@ -59,6 +59,10 @@ Finish only via the separately reviewed and authorized native exit plan and rest
 
 Record exact capture order and host monotonic intervals, device boot identifier locally, original raw outputs with status, independently observed media/source and ownership context, and any error or omitted field. Preserve original artifact SHA256 locally and publish only necessary sanitized evidence; no proprietary binaries, credential data, unnecessary full process/network lists or raw private identifiers in Git. Raw captures are evidence, not executable input. No live test of RCA audio or PCM under P0/P1. RCA restoration, native volume/effects and isolation remain final acceptance requirements.
 
+## Host normalized ingest checkpoint (2026-12-11)
+
+[Host ingest evidence](../worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md), original test module in diagnostics/offline: normalized JSON schema1 consistency checker, 8 new tests and 7 prior oracle tests PASS. Not a raw transcript normalizer or target collector. Cannot independently establish visibility, native media context, target identity, timestamp provenance or all-resource release. Capture normalization and cross-record review still pending. P0/P1 readiness unchanged.
+
 ## 5. Remaining gates
 
 This plan can resolve a narrow B03 physical question but does not establish an executable A01/A02 acquisition interface, automatic HOME, current-generation ownership, callback drain, independent all-resource release or PCM safety. A01 preferred design remains blocked on legitimate accessible implementation seam; A02 own-context alternative remains unproved. D-030 all16 routes retained. Do not promote P0 or P1 to gate closure. Gate C remains blocked until B2-A and B2-B actually pass.

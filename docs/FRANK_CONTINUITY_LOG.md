@@ -1684,3 +1684,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — 0261 acceptance and future shared infrastructure
 
 [Operator decision record](worklog/2026-12-11-0261-operator-acceptance-and-post-release-extensibility.md). D-031/032/033 accepted: complete 0261 plus real-use operator acceptance, then shared Core/API and selective runtime qualification before next protocols, deferred offline-first kernel research. Current B2 priority, all16 routes, physical authorization and prior evidence unchanged. No new technical test or gate closure.
+
+## 2026-12-11 — B03 normalized capture ingest
+
+[Evidence](worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md). Exact prior oracle reconstructed/hash matched. New normalized host JSON ingest 8 tests +7 existing oracle =15/15 PASS, local/GitHub blob match. No auto visibility/context or gate result. Raw normalization/provenance and target collector pending, P1 held. A01/A02 admission critical, D-031/032/033 deferred direction unchanged. No firmware/device/CI/PCM.
