@@ -1708,3 +1708,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — Frank 14 close / Frank 15 resume readiness
 
 [Migration receipt](worklog/2026-12-11-frank14-close-frank15-resume.md). Actual pre-migration main a19a8bd3cd02cd147ee3b7236a1fe566c8a1cb7b, historical refs and CI #31 five jobs rechecked, bounded local link check passed. Full cursor preserved immutably, live cursor compacted; no new tests/CI/firmware/physical action. A01/A02 explicit extension feasibility next, B03 P1 held. D-030/031/032/033 preserved, all16 routes, B2 open, C blocked, 0261 reserved. No chat export required.
+
+## 2026-12-11 — Frank 15 original REL runtime probe and B03 batch guard
+
+[Evidence](worklog/2026-12-11-frank15-rel-runtime-probe-and-b03-batch-guard.md). Actual remote refs and prior CI #31 reconciled. Exact three prior scripts recovered and rerun 17/17; new REL host dynamic-loading analogue 5/5 and B03 reviewed interval/provenance guard 5/5; combined 27/27 PASS, remote blobs match. No ARM legacy or Sony runtime proof, no admission seam, no raw capture normalization or physical evidence. P1 held; all16 routes, D-031/032/033 preserved. B2 open, C blocked, 0261 reserved. No firmware/CI/device/PCM.
