@@ -66,6 +66,8 @@
 
 [Packman PRML resolution](../worklog/2026-12-10-b2a-packman-prml-resolution-and-descriptor-mapping.md): native pack filesystem attach and exists/open translation, ordinary XML-to-PRML mapping. 100 static paths/80 physical candidates,76 App roots/74 matching names/2 PARTY settings discrepancies. Not ASM registration or own requester authority; actual mount/runtime unproved. No new route.
 
+[Shared Settings identity and lifecycle dispatch](../worklog/2026-12-11-b2a-shared-settings-identity-and-lifecycle-dispatch-boundary.md): exact static100 descriptors/98 paths, IDs26/70/71 share NetworkSettings declaration/module, no new registration authority. All six native lifecycle dispatchers discard callback return and report1 after invocation; separate completion/resource evidence required. Bounded alias inquiry ends without executable acquisition seam; retain routes, next B03 read-only preflight/acceptance matrix.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

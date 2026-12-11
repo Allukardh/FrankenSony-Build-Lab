@@ -825,3 +825,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-10: [PRML application inventory and RelSample reference](worklog/2026-12-10-b2a-prml-application-inventory-and-relsample-reference.md) — bounded source/API search, packaged declarations versus static identity, concrete sample lifecycle.
 
 - 2026-12-10: [Packman PRML resolution and descriptor mapping](worklog/2026-12-10-b2a-packman-prml-resolution-and-descriptor-mapping.md) — native filesystem resolver and bounded static descriptor/path/name comparison.
+
+- 2026-12-11: [Shared Settings identity and lifecycle dispatch boundary](worklog/2026-12-11-b2a-shared-settings-identity-and-lifecycle-dispatch-boundary.md) — shared static path and callback-return masking; bounded B03 observation preparation.
