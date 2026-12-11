@@ -76,6 +76,8 @@
 
 [Service/app dependency comparison](../worklog/2026-12-11-b2a-service-app-base-dependency-comparison.md): XAppBase -> XNodeBase -> XRelBase, four inherited dependency declarations bound; generic InitDone0 not per-interface readiness, own ASM identity separate from service hosting. No new authorized admission or source commit. Bounded hosting comparison complete; reconsider distinct D-030 alternatives, no generic loader repeat.
 
+[A03 parameter buffer and activation](../worklog/2026-12-11-b2a-dlna-parameter-buffer-and-activation-boundary.md): correct prior +0x32d flag interpretation to first byte of actual parameter buffer; target request return ignored before own wrapper lifecycle completion. A03/A04 remain contextual references, no independent receiver-owned entry. Explicit extension feasibility next.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

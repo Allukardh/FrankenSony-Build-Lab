@@ -1700,3 +1700,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — native service/application dependency comparison
 
 [Evidence](worklog/2026-12-11-b2a-service-app-base-dependency-comparison.md). Actual retained four modules rehashed and disassembly/literals mapped; common XRelBase via XNodeBase and four app base dependencies bound. Generic InitDone0 not per-interface readiness, own ASM identity distinct from hosting. A01/A02 admission still blocked. Bounded hosting comparison complete, next reconsider distinct D-030 alternatives; no generic loader repeat. No new runtime/tests/CI/device/firmware/PCM. All16 preserved.
+
+## 2026-12-11 — A03 parameter-buffer correction
+
+[Evidence](worklog/2026-12-11-b2a-dlna-parameter-buffer-and-activation-boundary.md). Actual retained DlnaRenderer/libX2 hashes and disassembly checked; +0x32d is buffer byte0, not independent flag. Target request result ignored before base wrapper lifecycle completion. A04 prior ledgers reviewed only; no distinct receiver-owned admission. Explicit extension feasibility next, all16 preserved; no new test/CI/device/firmware/PCM.
