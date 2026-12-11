@@ -1720,3 +1720,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — local-first reaffirmation and REL candidate result
 
 [Evidence](worklog/2026-12-11-frank15-armv6-dynamic-rel-lab.md). Operator reaffirmed Frank14 local-first work and selective dependency-parallel CI. Actual prior export and current tools checked; QEMU unavailable, DNS failed, local reverse/build/host test tools available. Isolated CI 48803386150 failed at expected musl-gcc wrapper check after kernel and musl build/install, no dynamic guest boot. No rerun; preserve result, prioritize independent native B2 work and recover accepted inputs locally where possible. Prior five-job CI #31 remains PASS. D-023/024/029/030/031/032/033, all16 routes and physical gate status unchanged.
+
+## 2026-12-11 — local native baseline recovery and actual glibc loader ABI
+
+[Evidence](worklog/2026-12-11-frank15-local-native-baseline-and-loader-binding.md). Exact accepted 0260 ZIP recovered from Drive and independently verified SHA256/MD5; 4.bin/BIT17 and 2725 paths verified; eight focused Sony binaries and three glibc2.12.2 libraries recovered locally. Actual four GLIBC_2.4 and four GLIBC_PRIVATE import/export pairs matched 8/8 statically. Musl guest ancillary only; no execution/CI/firmware/physical change. Local-first native admission work resumes, all16 routes and D-031/032/033 retained, B2 open/C blocked.
