@@ -839,3 +839,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [Native X2 script interface boundary](worklog/2026-12-11-b2a-native-script-interface-boundary.md) — existing script declarations/list versus execution and acquisition, bounded negative evidence.
 
 - 2026-12-11: [Declarative native service-load boundary](worklog/2026-12-11-b2a-declarative-service-load-boundary.md) — actual main PRML module declarations and native loader path, hosting not admission.
+
+- 2026-12-11: [Service/application dependency comparison](worklog/2026-12-11-b2a-service-app-base-dependency-comparison.md) — common native base, inherited dependencies and readiness boundary.

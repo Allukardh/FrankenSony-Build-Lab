@@ -1696,3 +1696,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — native declarative service load
 
 [Evidence](worklog/2026-12-11-b2a-declarative-service-load-boundary.md). Accepted ZIP/4.bin/BIT17 and focused files verified; four stock main configurations declare ServiceActivator, actual framework Dll parser and ready14 loader/retention mapped. Hosting precedent separate from source authority, A01/A02 admission still blocked. No boot change, new route, runtime/test/CI/device/PCM. All16 preserved.
+
+## 2026-12-11 — native service/application dependency comparison
+
+[Evidence](worklog/2026-12-11-b2a-service-app-base-dependency-comparison.md). Actual retained four modules rehashed and disassembly/literals mapped; common XRelBase via XNodeBase and four app base dependencies bound. Generic InitDone0 not per-interface readiness, own ASM identity distinct from hosting. A01/A02 admission still blocked. Bounded hosting comparison complete, next reconsider distinct D-030 alternatives; no generic loader repeat. No new runtime/tests/CI/device/firmware/PCM. All16 preserved.
