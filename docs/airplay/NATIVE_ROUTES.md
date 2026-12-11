@@ -2,6 +2,8 @@
 
 **2026-12-07 — D-030.** Operator requires retaining alternatives and selecting the most appropriate native route without losing the others. This is the living comparative index, not a runtime fallback mechanism or a new source manager. All technical findings remain in linked immutable worklogs; canonical gate status lives in CANONICAL_STATE and next task in CHAT_HANDOFF. No route is yet approved for product B2 execution.
 
+**2026-12-11 operator update (D-030):** independently pursue A01 and A02 qualification where feasible, retaining A01 priority and all 16 routes; compare separately, one production owner, no auto fallback or physical authorization implied. [Qualification and exit guard](../worklog/2026-12-11-dual-native-acquisition-qualification-and-b03-exit-guard.md).
+
 ## B2-A — acquisition
 
 | ID | Native route / role | Status and selection rationale | Next discriminant / evidence |

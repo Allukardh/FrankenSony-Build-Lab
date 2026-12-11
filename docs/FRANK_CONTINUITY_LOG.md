@@ -1676,3 +1676,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — B03 passive observation preflight and target tools
 
 [Evidence](worklog/2026-12-11-b2b-passive-observation-preflight-and-target-tools.md). Actual accepted ZIP/4.bin/BIT17 reverified; packaged BusyBox1.17.2 shell/cat/ls/md5sum and distinct ps extracted, corrected bdpprog MD5 4bfd85b7f649baa80e530af4610bac76 computed. [B03 plan](airplay/B03_PASSIVE_OBSERVATION_PLAN.md) P0 access-only preflight/P1 separate five-sample lifecycle authorization and interpretation matrix, not executed. Target access/visibility and collector behavior unproved; ordinary B1 stop remains AUDIO, shared task persistence inconclusive without corroboration. Next host transcript/ingest preparation. A01/A02 seam blocked; all16 routes retained; no new test/CI/firmware/device/PCM.
+
+## 2026-12-11 — independent A01/A02 qualification and B03 native exit guard
+
+[Evidence and decision](worklog/2026-12-11-dual-native-acquisition-qualification-and-b03-exit-guard.md). Operator directs independent qualification of both A01 and A02 where feasible, retaining A01 primary and all16 routes; compare separately, one product ownership path, unchanged gate criteria, no automatic fallback. Historical NOT.USE predates SW20; incomplete handoff plausible, not demonstrated exact cause. P0 pending; P1 held for qualified native exit/normal controls, no isolated CLI stop or SW20 recovery. Primary admission feasibility, parallel host transcript preparation. No new code/test/CI/firmware/device/PCM.

@@ -100,6 +100,8 @@ D-026/027/029, introduced by the completed retrospective audit: Shairport Sync 5
 
 ### Gate B2-A — automatic real AUDIO source activation — OPEN / ACTIVE OFFLINE
 
+2026-12-11 operator update to D-030: pursue both A01 and A02 as distinct qualification tracks where feasible, A01 primary. Separate offline readiness, physical authorization and comparable observations; select one product ownership route, no automatic fallback. B03 observation preparation in parallel. No change to functional gate criteria. [Qualification and exit guard](worklog/2026-12-11-dual-native-acquisition-qualification-and-b03-exit-guard.md).
+
 Two partial routes have been physically closed:
 
 ```text
