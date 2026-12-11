@@ -849,3 +849,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [Frank 15 REL runtime probe and B03 batch guard](worklog/2026-12-11-frank15-rel-runtime-probe-and-b03-batch-guard.md) — original host dynamic-load analogue and independently reviewed capture interval/provenance guard, combined 27/27 PASS; no ARM/Sony runtime or physical qualification.
 
 - 2026-12-11: [Independent ARMv6 dynamic REL laboratory candidate](worklog/2026-12-11-frank15-armv6-dynamic-rel-lab.md) — original PID1 syntax PASS; exact isolated CI 48803386150 pending runtime result, not Sony qualification.
+
+- 2026-12-11: [Local native baseline recovery and actual loader binding](worklog/2026-12-11-frank15-local-native-baseline-and-loader-binding.md) — exact accepted image recovery and bounded 8/8 static glibc binding checks, not runtime or admission qualification.
