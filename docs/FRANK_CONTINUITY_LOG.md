@@ -1728,3 +1728,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — operator clarification: autonomous local-first, not exclusive
 
 Operator explicitly reaffirmed Frank14's independent productive methodology: local reverse/tests preferred for speed, not prohibition of Actions or necessary physical testing. Updated START_HERE, AGENTS, working agreement, continuity standard and live cursor to survive future chat migration. Use the fastest adequate evidence-producing method; dependency-aware parallel Actions as justified, physical proof when genuinely needed with separate authorization; keep useful independent work moving. No technical engineering, new CI, device/firmware action, new decision number or acceptance changes in this documentation-only batch. A01/A02 and B03 frontier, all16 routes and D-001–033 unchanged.
+
+## 2026-12-11 — A02 static-policy consumer boundary refinement
+
+[Evidence](worklog/2026-12-11-frank15-a02-static-policy-consumer-boundary.md). Exact accepted native files recovered locally again; previous policy mapping rechecked and refined: missing previous descriptor guarded, three target consumers without local null guard, system-manager registration allocation/insertion distinction. Six exact instruction assertions PASS; no execution or new admission route. A01 primary, A02 own identity and native origin pending, B03 unchanged; no CI, device or firmware change. All16 routes, D-001–033 preserved.
