@@ -17,6 +17,10 @@
 
 Documentation continuity is a project requirement (D-023): meaningful physical results, static-reverse findings, route closures/supersessions, architecture/gate changes and next-discriminant changes must be promoted to the detailed evidence, canonical state when applicable, and `docs/FRANK_CONTINUITY_LOG.md` rather than remaining only in chat.
 
+## 2026-12-11 — approved milestone and deferred architecture
+
+D-031/032/033: fully functional 0261 and explicit operator ordinary-use acceptance remain required before post-0261 Core/API and selective runtime qualification. Deeper kernel research deferred, offline-first. No current firmware, accepted evidence or gate status changed. See [decisions](airplay/DECISIONS.md) and [post-0261 architecture](architecture/POST_0261_EXTENSIBILITY.md).
+
 ## 1. Accepted physical baseline — M16.R.0260
 
 ```text

@@ -131,5 +131,7 @@ M16.R.0260 -> accepted physical CLI/FRANK_OMNI baseline
 M16.R.0261 -> reserved for AirPlay integration after B2/C close
 ```
 
+**Next milestone:** fully functional 0261 plus explicit operator everyday-use acceptance (D-031). Only afterward, [shared Core/API and selective extensibility](docs/architecture/POST_0261_EXTENSIBILITY.md) before next protocols; deeper kernel research deferred, offline-first. No additional interpreter dependency in 0261.
+
 **Permanent context history:** `docs/FRANK_CONTINUITY_LOG.md`.  
 **Exact current restart checkpoint:** [docs/CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md).

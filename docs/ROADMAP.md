@@ -208,7 +208,7 @@ Expected version sequence:
 
 ## Later priorities
 
-After AirPlay Classic, independently evaluate remaining legacy features, then AirPlay 2, then other justified modern media/network features. Do not import old Cherry/DeepSeek builds wholesale.
+D-031/032/033 (2026-12-11): finish fully functional AirPlay Classic M16.R.0261 and obtain explicit operator everyday-use acceptance after technical gates. Then consolidate reusable native Core/API and selectively qualify helpful runtimes/toolchains before the next protocol. AirPlay 2 remains next protocol preference; Spotify Connect, legacy and other justified features independently evaluated later. Defer deeper kernel research to a later/end-of-program stage, offline-first with no physical soldering assumed. No new dependencies in 0261; no version assigned to later work. [Post-0261 architecture](architecture/POST_0261_EXTENSIBILITY.md). Do not import old Cherry/DeepSeek builds wholesale.
 
 ## Receiver-policy acceptance retained (Reversa Frank 09 reconciliation)
 
