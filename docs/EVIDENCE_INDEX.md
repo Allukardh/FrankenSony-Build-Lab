@@ -837,3 +837,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [B03 normalized capture ingest host tests](worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md) — exact oracle and new host-only ingest 15/15 PASS.
 
 - 2026-12-11: [Native X2 script interface boundary](worklog/2026-12-11-b2a-native-script-interface-boundary.md) — existing script declarations/list versus execution and acquisition, bounded negative evidence.
+
+- 2026-12-11: [Declarative native service-load boundary](worklog/2026-12-11-b2a-declarative-service-load-boundary.md) — actual main PRML module declarations and native loader path, hosting not admission.

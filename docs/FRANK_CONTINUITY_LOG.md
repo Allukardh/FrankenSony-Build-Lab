@@ -1692,3 +1692,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — native X2 script interface boundary
 
 [Evidence](worklog/2026-12-11-b2a-native-script-interface-boundary.md). Accepted ZIP/4.bin/BIT17 and modules reverified; xApp_InitScript stub, script-list bookkeeping, native attach and parser branch mapped. 92 App roots script0,170 ARM REL exact-name screen zero. No demonstrated scripting execution/receiver admission; JavaScriptCore pathname not a control bridge. A01/A02 still blocked, no new dependencies, all16 routes retained. No new tests/CI/device/firmware/PCM.
+
+## 2026-12-11 — native declarative service load
+
+[Evidence](worklog/2026-12-11-b2a-declarative-service-load-boundary.md). Accepted ZIP/4.bin/BIT17 and focused files verified; four stock main configurations declare ServiceActivator, actual framework Dll parser and ready14 loader/retention mapped. Hosting precedent separate from source authority, A01/A02 admission still blocked. No boot change, new route, runtime/test/CI/device/PCM. All16 preserved.

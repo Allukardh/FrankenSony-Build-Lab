@@ -72,6 +72,8 @@
 
 [Native X2 script boundary](../worklog/2026-12-11-b2a-native-script-interface-boundary.md): script initializer is bx lr; list add/get and native attachment mapped;92 App roots script0,170 ARM REL exact-name screen zero. Existing JavaScriptCore pathname is not an X2 control bridge. No executable admission or new route, no new language dependency.
 
+[Declarative service load](../worklog/2026-12-11-b2a-declarative-service-load-boundary.md): four stock main PRML configs declare ServiceActivator; actual native framework main parser Dll -> xNode_AddDll -> ready14 handle retention mapped. Supports hosting investigation only, not receiver admission or source authority. No boot change/new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
