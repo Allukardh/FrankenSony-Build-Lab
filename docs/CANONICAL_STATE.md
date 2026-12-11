@@ -2,7 +2,7 @@
 
 > **AUDIT CLOSED / OFFLINE ENGINEERING RELEASED:** Operator explicitly closed retrospective audit on 2026-12-03, accepted missing historical packages as non-blocking and released offline engineering for due corrections followed by continuation. Preserve corrected 0260; no reflash. Earlier audit records are historical, not active holds. Remaining acceptance obligations are prospective gates, not a reopened retrospective audit. See [closure and corrective acceptance ledger](worklog/2026-12-03-audit-closure-and-corrective-acceptance.md).
 
-**Date:** 2026-12-07 (Frank 13 migration checkpoint; accepted physical evidence remains September)  
+**Date:** 2026-12-11 (Frank 14 close / Frank 15 resume; accepted physical evidence remains September)  
 **Device:** Sony BDV-E2100 “Frank”  
 **Accepted physical firmware:** **M16.R.0260 corrected replacement — PHYSICAL PASS / CLOSED**  
 **Historical accepted predecessor:** M16.R.0259 reset-proof baseline  
@@ -13,7 +13,7 @@
 **Gate B2:** **OPEN / ACTIVE OFFLINE — `func_switch 9` and `func_sw20_input_switch 5` CLOSED as real source-switch routes; native queue/ASM/FunctionService/XIF/IFCON paths mapped; legitimate AirPlay requester and effective source confirmation pending; B2-B native PBMG/MPC/AIH/CM/RM/OSAI and conditional AMB/AEE HOME ordering mapped; independent resource retirement/restart and runtime acceptance pending**  
 **Gate C:** **BLOCKED until Gate B2/source-policy validation closes**
 
-> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. Static reverse through 2026-12-07; no new physical test.
+> **Exact new-chat restart:** [START_HERE.md](../START_HERE.md) and [CHAT_HANDOFF.md](CHAT_HANDOFF.md). This file records accepted truth, not a second live cursor. September physical evidence remains accepted within its recorded scope. Static reverse through 2026-12-11; no new physical test. [Migration receipt](worklog/2026-12-11-frank14-close-frank15-resume.md).
 
 Documentation continuity is a project requirement (D-023): meaningful physical results, static-reverse findings, route closures/supersessions, architecture/gate changes and next-discriminant changes must be promoted to the detailed evidence, canonical state when applicable, and `docs/FRANK_CONTINUITY_LOG.md` rather than remaining only in chat.
 

@@ -1704,3 +1704,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — A03 parameter-buffer correction
 
 [Evidence](worklog/2026-12-11-b2a-dlna-parameter-buffer-and-activation-boundary.md). Actual retained DlnaRenderer/libX2 hashes and disassembly checked; +0x32d is buffer byte0, not independent flag. Target request result ignored before base wrapper lifecycle completion. A04 prior ledgers reviewed only; no distinct receiver-owned admission. Explicit extension feasibility next, all16 preserved; no new test/CI/device/firmware/PCM.
+
+## 2026-12-11 — Frank 14 close / Frank 15 resume readiness
+
+[Migration receipt](worklog/2026-12-11-frank14-close-frank15-resume.md). Actual pre-migration main a19a8bd3cd02cd147ee3b7236a1fe566c8a1cb7b, historical refs and CI #31 five jobs rechecked, bounded local link check passed. Full cursor preserved immutably, live cursor compacted; no new tests/CI/firmware/physical action. A01/A02 explicit extension feasibility next, B03 P1 held. D-030/031/032/033 preserved, all16 routes, B2 open, C blocked, 0261 reserved. No chat export required.
