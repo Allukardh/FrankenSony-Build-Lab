@@ -845,3 +845,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [A03 parameter buffer and activation boundary](worklog/2026-12-11-b2a-dlna-parameter-buffer-and-activation-boundary.md) — correct earlier flag interpretation, distinguish wrapper lifecycle from target completion.
 
 - 2026-12-11: [Frank 14 close / Frank 15 resume readiness](worklog/2026-12-11-frank14-close-frank15-resume.md) — remote verification, immutable cursor and exact pending dependency, no new qualification.
+
+- 2026-12-11: [Frank 15 REL runtime probe and B03 batch guard](worklog/2026-12-11-frank15-rel-runtime-probe-and-b03-batch-guard.md) — original host dynamic-load analogue and independently reviewed capture interval/provenance guard, combined 27/27 PASS; no ARM/Sony runtime or physical qualification.
