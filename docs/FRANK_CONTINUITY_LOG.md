@@ -1724,3 +1724,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — local native baseline recovery and actual glibc loader ABI
 
 [Evidence](worklog/2026-12-11-frank15-local-native-baseline-and-loader-binding.md). Exact accepted 0260 ZIP recovered from Drive and independently verified SHA256/MD5; 4.bin/BIT17 and 2725 paths verified; eight focused Sony binaries and three glibc2.12.2 libraries recovered locally. Actual four GLIBC_2.4 and four GLIBC_PRIVATE import/export pairs matched 8/8 statically. Musl guest ancillary only; no execution/CI/firmware/physical change. Local-first native admission work resumes, all16 routes and D-031/032/033 retained, B2 open/C blocked.
+
+## 2026-12-11 — operator clarification: autonomous local-first, not exclusive
+
+Operator explicitly reaffirmed Frank14's independent productive methodology: local reverse/tests preferred for speed, not prohibition of Actions or necessary physical testing. Updated START_HERE, AGENTS, working agreement, continuity standard and live cursor to survive future chat migration. Use the fastest adequate evidence-producing method; dependency-aware parallel Actions as justified, physical proof when genuinely needed with separate authorization; keep useful independent work moving. No technical engineering, new CI, device/firmware action, new decision number or acceptance changes in this documentation-only batch. A01/A02 and B03 frontier, all16 routes and D-001–033 unchanged.
