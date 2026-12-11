@@ -1716,3 +1716,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — isolated ARMv6 dynamic REL laboratory candidate
 
 [Evidence](worklog/2026-12-11-frank15-armv6-dynamic-rel-lab.md). Exact existing reference kernel recipe reused, new original PID1 host syntax PASS and blob verified, separate public musl 1.2.6 dynamic loader candidate. CI run 48803386150 exact 8d45e6a6ebd5926f3a61cb6fa003e992292b4b3d in_progress, no ARM runtime result yet. Existing receiver CI/pins unchanged. Even scoped guest PASS would not prove Sony loader or acquisition. No device/PCM/firmware, all16 routes and D-031/032/033 preserved.
+
+## 2026-12-11 — local-first reaffirmation and REL candidate result
+
+[Evidence](worklog/2026-12-11-frank15-armv6-dynamic-rel-lab.md). Operator reaffirmed Frank14 local-first work and selective dependency-parallel CI. Actual prior export and current tools checked; QEMU unavailable, DNS failed, local reverse/build/host test tools available. Isolated CI 48803386150 failed at expected musl-gcc wrapper check after kernel and musl build/install, no dynamic guest boot. No rerun; preserve result, prioritize independent native B2 work and recover accepted inputs locally where possible. Prior five-job CI #31 remains PASS. D-023/024/029/030/031/032/033, all16 routes and physical gate status unchanged.
