@@ -85,6 +85,8 @@
 
 [Passive proc capture and host lifecycle](../worklog/2026-12-10-b2b-passive-proc-capture-host-lifecycle.md): B03 two-pass capture consistent only for observed view; 16/16 host tests and five actual lab-child samples PASS, not native task retirement or resource proof. A01 local emulator acquisition DNS-blocked, no runtime incompatibility conclusion.
 
+[B03 passive observation plan](B03_PASSIVE_OBSERVATION_PLAN.md): P0 read-only preflight and P1 separately authorized five-sample native lifecycle supplement prepared, NOT AUTHORIZED/EXECUTED. [Exact tool inventory](../worklog/2026-12-11-b2b-passive-observation-preflight-and-target-tools.md): packaged tools/identity confirmed; target proc visibility and collector consistency unproved. Ordinary B1 stop leaves AUDIO and task may persist legitimately. No full release or production barrier implied.
+
 ## Selection, fallback and reopening
 
 - Retain route ID, exact evidence, scope, prerequisites, status, failure mode and next discriminant. New findings update this index; historical evidence remains intact. A reference or supporting primitive is not a competing complete route.

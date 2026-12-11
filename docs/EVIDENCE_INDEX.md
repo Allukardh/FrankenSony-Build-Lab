@@ -827,3 +827,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-10: [Packman PRML resolution and descriptor mapping](worklog/2026-12-10-b2a-packman-prml-resolution-and-descriptor-mapping.md) — native filesystem resolver and bounded static descriptor/path/name comparison.
 
 - 2026-12-11: [Shared Settings identity and lifecycle dispatch boundary](worklog/2026-12-11-b2a-shared-settings-identity-and-lifecycle-dispatch-boundary.md) — shared static path and callback-return masking; bounded B03 observation preparation.
+
+- 2026-12-11: [B03 passive observation preflight and exact target tools](worklog/2026-12-11-b2b-passive-observation-preflight-and-target-tools.md) — packaged tool identity and [P0/P1 plan](airplay/B03_PASSIVE_OBSERVATION_PLAN.md), no target execution.
