@@ -70,6 +70,8 @@
 
 [Shared Settings identity and lifecycle dispatch](../worklog/2026-12-11-b2a-shared-settings-identity-and-lifecycle-dispatch-boundary.md): exact static100 descriptors/98 paths, IDs26/70/71 share NetworkSettings declaration/module, no new registration authority. All six native lifecycle dispatchers discard callback return and report1 after invocation; separate completion/resource evidence required. Bounded alias inquiry ends without executable acquisition seam; retain routes, next B03 read-only preflight/acceptance matrix.
 
+[Native X2 script boundary](../worklog/2026-12-11-b2a-native-script-interface-boundary.md): script initializer is bx lr; list add/get and native attachment mapped;92 App roots script0,170 ARM REL exact-name screen zero. Existing JavaScriptCore pathname is not an X2 control bridge. No executable admission or new route, no new language dependency.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

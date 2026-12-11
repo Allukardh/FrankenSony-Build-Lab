@@ -1688,3 +1688,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-11 — B03 normalized capture ingest
 
 [Evidence](worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md). Exact prior oracle reconstructed/hash matched. New normalized host JSON ingest 8 tests +7 existing oracle =15/15 PASS, local/GitHub blob match. No auto visibility/context or gate result. Raw normalization/provenance and target collector pending, P1 held. A01/A02 admission critical, D-031/032/033 deferred direction unchanged. No firmware/device/CI/PCM.
+
+## 2026-12-11 — native X2 script interface boundary
+
+[Evidence](worklog/2026-12-11-b2a-native-script-interface-boundary.md). Accepted ZIP/4.bin/BIT17 and modules reverified; xApp_InitScript stub, script-list bookkeeping, native attach and parser branch mapped. 92 App roots script0,170 ARM REL exact-name screen zero. No demonstrated scripting execution/receiver admission; JavaScriptCore pathname not a control bridge. A01/A02 still blocked, no new dependencies, all16 routes retained. No new tests/CI/device/firmware/PCM.
