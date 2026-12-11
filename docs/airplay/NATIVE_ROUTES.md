@@ -64,6 +64,8 @@
 
 [PRML inventory and RelSample reference](../worklog/2026-12-10-b2a-prml-application-inventory-and-relsample-reference.md): bounded archive search no qualified source/API; 364 packaged PRML,92 App roots/74 static-name matches/18 unmatched. Stock RelSample ID92 already registered, XWndAppBase/XAppBase lifecycle bound. A02 declaration/module distinct from system-managed identity/permission; no sample reuse or new route.
 
+[Packman PRML resolution](../worklog/2026-12-10-b2a-packman-prml-resolution-and-descriptor-mapping.md): native pack filesystem attach and exists/open translation, ordinary XML-to-PRML mapping. 100 static paths/80 physical candidates,76 App roots/74 matching names/2 PARTY settings discrepancies. Not ASM registration or own requester authority; actual mount/runtime unproved. No new route.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

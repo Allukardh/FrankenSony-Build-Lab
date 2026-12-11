@@ -1664,3 +1664,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-10 — A02 PRML application inventory and RelSample reference
 
 [Evidence](worklog/2026-12-10-b2a-prml-application-inventory-and-relsample-reference.md). Exact accepted ZIP/4.bin/BIT17 verified and relevant modules recovered read-only. Bounded Drive source/API search no qualified materials; actual FunctionService folder one binary. 364 PRML,92 App roots with native/name,74 static-name matches/18 unmatched; native RelSample module plus PRML and static ID92, XWndAppBase/XAppBase own lifecycle bound. Not evidence of dynamic registration or receiver authority. A01 source/ABI blocker retained; A02 targeted own-context pack/PRML/registration/admission requirements, separate passive discriminator if needed. All16 routes retained; no new test/CI/device/firmware/PCM.
+
+## 2026-12-10 — A02 Packman PRML resolution and descriptor mapping
+
+[Evidence](worklog/2026-12-10-b2a-packman-prml-resolution-and-descriptor-mapping.md). Exact accepted ZIP/4.bin/BIT17 and relevant modules verified. Actual native package callback, filesystem attach/exists/open and XML-to-PRML translator bound, model-specific load branch identified. Static100 guide paths ->80 physical candidate matches,76 App roots/74 matching names/2 PARTY settings name differences; not live resolution or app authority. A01 source blocker unchanged; targeted A02 identity discriminator only if useful, otherwise passive lifecycle preparation. All16 routes retained, no new test/CI/firmware/device/PCM.
