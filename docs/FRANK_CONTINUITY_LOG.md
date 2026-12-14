@@ -1732,3 +1732,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-11 — A02 static-policy consumer boundary refinement
 
 [Evidence](worklog/2026-12-11-frank15-a02-static-policy-consumer-boundary.md). Exact accepted native files recovered locally again; previous policy mapping rechecked and refined: missing previous descriptor guarded, three target consumers without local null guard, system-manager registration allocation/insertion distinction. Six exact instruction assertions PASS; no execution or new admission route. A01 primary, A02 own identity and native origin pending, B03 unchanged; no CI, device or firmware change. All16 routes, D-001–033 preserved.
+
+## 2026-12-14 — B03 framed raw evidence normalization
+
+[Evidence](worklog/2026-12-14-frank15-b03-framed-raw-normalization.md). Exact accepted image recovered locally; bounded A02 recheck corroborated prior provenance ledger without new admission seam. Original B03RAW1 parser and canonical correspondence helper, 23/23 host tests PASS in 0.046s, exact remote blob matched. Existing batch guard integration and trusted adapter pending; independent context/visibility and physical holds unchanged. No new CI/device/firmware/PCM. All16 routes and decisions preserved.
