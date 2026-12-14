@@ -853,3 +853,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [Local native baseline recovery and actual loader binding](worklog/2026-12-11-frank15-local-native-baseline-and-loader-binding.md) — exact accepted image recovery and bounded 8/8 static glibc binding checks, not runtime or admission qualification.
 
 - 2026-12-11: [A02 static-policy consumers and dynamic identity](worklog/2026-12-11-frank15-a02-static-policy-consumer-boundary.md) — native lookup/registration and previous-versus-target null-handling refinement, six static checks PASS.
+
+- 2026-12-14: [B03 framed raw evidence normalization](worklog/2026-12-14-frank15-b03-framed-raw-normalization.md) — eight new and fifteen prior host tests PASS; deterministic exact correspondence, no target adapter or physical proof.
