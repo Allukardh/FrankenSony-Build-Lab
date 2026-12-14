@@ -1744,3 +1744,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — A01 control-policy provenance
 
 [Evidence](worklog/2026-12-14-frank15-a01-native-control-policy-provenance.md). Exact retained binaries/rootfs rehashed; prior availability getter confirmed and newly bound through native XIF client/server and actual shared-table/global-disable writer. Twelve static assertions PASS; initial file value not live state. Availability is not admission or session ownership. No control mutation, CI, device or firmware changes. Supported A01/A02 implementation seam remains blocker; next compare concrete feasible supported access/materials rather than generic scans. B03 scoped 36/36 retained, all16 routes and decisions unchanged.
+
+## 2026-12-14 — supported extension and network contract screen
+
+[Evidence](worklog/2026-12-14-frank15-supported-extension-and-network-contract-screen.md). Exact retained native files rehashed; public Sony BDV-E2100 family catalog names20 source packages including actual major legacy kernel/libc versions but no named FunctionService/X2 SDK; no archives downloaded or exact source/build claims. Actual32 XML/10 SCPDs/54 actions/37 distinct and five-token binary screen no explicit input API demonstrated. No BRAVIA API assumption, no keys, no borrowed identity. Concrete matrix records supported implementation gap, no new route or runtime proof. B03 scoped host results retained; all16 routes and D-001–033 unchanged. No CI/device/firmware/PCM.
