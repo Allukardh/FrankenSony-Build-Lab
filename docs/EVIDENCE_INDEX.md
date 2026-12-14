@@ -863,3 +863,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-14: [Supported extension materials and shipped network contracts](worklog/2026-12-14-frank15-supported-extension-and-network-contract-screen.md) — official model-specific source catalog, bounded native XML/action and binary literal screen, explicit implementation blocker matrix; no new route or runtime proof.
 
 - 2026-12-14: [FunctionService external lifetime boundary](worklog/2026-12-14-frank15-functionservice-external-lifetime-boundary.md) — five static destructor/cleanup sites and bounded 537-ELF provider screen, no runtime or admission proof.
+
+- 2026-12-14: [Constructive implementation and direct ABI matrix](worklog/2026-12-14-frank15-constructive-implementation-direct-abi-matrix.md) — 49/50 strong imports matched statically in seven candidates, explicit host dependency and remaining destructor gap; architecture feasibility only.
