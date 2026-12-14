@@ -67,6 +67,10 @@ Record exact capture order and host monotonic intervals, device boot identifier 
 
 [Evidence](../worklog/2026-12-14-frank15-b03-framed-raw-normalization.md): B03RAW1 proposed host adapter framing, deterministic canonical schema1 conversion and exact correspondence helper; 8 new and 15 previous tests PASS. One real local stat payload embedded in synthetic frames, not actual two-pass collection. No arbitrary shell transcript parsing, target adapter or physical evidence; actual directory absence and adapter status must be independently established, not inferred from stat failure. Existing batch guard not yet wired to helper. Raw transport, media phase, visibility and clock/target provenance review remain required. P0/P1 readiness unchanged.
 
+## Host integration and local adapter checkpoint (2026-12-14)
+
+[Evidence](../worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md): existing batch guard now enforces canonical correspondence. Original local Linux adapter distinguishes directory ENOENT from missing stat/permission failures and preserves exact output bytes on success; one real local two-pass observation and controlled child test PASS. Combined 36/36 host tests PASS. Full five-phase batch synthetic. Not a Sony collector: target transport, precise errno, preservation of partial failed transcripts, visibility and independent context still unqualified; local reference raises on error. No automatic retries or physical authorization. P0/P1 unchanged.
+
 ## 5. Remaining gates
 
 This plan can resolve a narrow B03 physical question but does not establish an executable A01/A02 acquisition interface, automatic HOME, current-generation ownership, callback drain, independent all-resource release or PCM safety. A01 preferred design remains blocked on legitimate accessible implementation seam; A02 own-context alternative remains unproved. D-030 all16 routes retained. Do not promote P0 or P1 to gate closure. Gate C remains blocked until B2-A and B2-B actually pass.
