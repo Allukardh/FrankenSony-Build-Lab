@@ -63,6 +63,10 @@ Record exact capture order and host monotonic intervals, device boot identifier 
 
 [Host ingest evidence](../worklog/2026-12-11-b03-normalized-capture-ingest-host-tests.md), original test module in diagnostics/offline: normalized JSON schema1 consistency checker, 8 new tests and 7 prior oracle tests PASS. Not a raw transcript normalizer or target collector. Cannot independently establish visibility, native media context, target identity, timestamp provenance or all-resource release. Capture normalization and cross-record review still pending. P0/P1 readiness unchanged.
 
+## Host framed raw normalization checkpoint (2026-12-14)
+
+[Evidence](../worklog/2026-12-14-frank15-b03-framed-raw-normalization.md): B03RAW1 proposed host adapter framing, deterministic canonical schema1 conversion and exact correspondence helper; 8 new and 15 previous tests PASS. One real local stat payload embedded in synthetic frames, not actual two-pass collection. No arbitrary shell transcript parsing, target adapter or physical evidence; actual directory absence and adapter status must be independently established, not inferred from stat failure. Existing batch guard not yet wired to helper. Raw transport, media phase, visibility and clock/target provenance review remain required. P0/P1 readiness unchanged.
+
 ## 5. Remaining gates
 
 This plan can resolve a narrow B03 physical question but does not establish an executable A01/A02 acquisition interface, automatic HOME, current-generation ownership, callback drain, independent all-resource release or PCM safety. A01 preferred design remains blocked on legitimate accessible implementation seam; A02 own-context alternative remains unproved. D-030 all16 routes retained. Do not promote P0 or P1 to gate closure. Gate C remains blocked until B2-A and B2-B actually pass.
