@@ -857,3 +857,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-14: [B03 framed raw evidence normalization](worklog/2026-12-14-frank15-b03-framed-raw-normalization.md) — eight new and fifteen prior host tests PASS; deterministic exact correspondence, no target adapter or physical proof.
 
 - 2026-12-14: [B03 integrated correspondence and local adapter](worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md) — 36/36 local tests PASS; actual local two-pass sample and child directory lifetime, no Sony collection or admission proof.
+
+- 2026-12-14: [A01 native control-policy provenance](worklog/2026-12-14-frank15-a01-native-control-policy-provenance.md) — 12/12 static assertions; availability getter and writer linked through native XIF; no source admission proof.
