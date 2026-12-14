@@ -1740,3 +1740,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — B03 integrated correspondence and local adapter
 
 [Evidence](worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md). Exact batch preimage and three existing blobs verified, 28/28 baseline PASS. Batch guard now recomputes canonical raw correspondence; local adapter tests directory errno and actual local two-pass observation/controlled child. Combined 36/36 PASS in 0.081s; both remote blobs match local. Full lifecycle synthetic, no Sony collector/visibility or physical proof; P0/P1 held as before. Primary next dependency remains A01/A02 legitimate native origin, no new admission evidence. No CI/device/firmware/PCM. All16 routes and D-001–033 preserved.
+
+## 2026-12-14 — A01 control-policy provenance
+
+[Evidence](worklog/2026-12-14-frank15-a01-native-control-policy-provenance.md). Exact retained binaries/rootfs rehashed; prior availability getter confirmed and newly bound through native XIF client/server and actual shared-table/global-disable writer. Twelve static assertions PASS; initial file value not live state. Availability is not admission or session ownership. No control mutation, CI, device or firmware changes. Supported A01/A02 implementation seam remains blocker; next compare concrete feasible supported access/materials rather than generic scans. B03 scoped 36/36 retained, all16 routes and decisions unchanged.
