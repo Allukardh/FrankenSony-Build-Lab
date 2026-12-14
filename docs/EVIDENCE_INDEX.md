@@ -855,3 +855,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-11: [A02 static-policy consumers and dynamic identity](worklog/2026-12-11-frank15-a02-static-policy-consumer-boundary.md) — native lookup/registration and previous-versus-target null-handling refinement, six static checks PASS.
 
 - 2026-12-14: [B03 framed raw evidence normalization](worklog/2026-12-14-frank15-b03-framed-raw-normalization.md) — eight new and fifteen prior host tests PASS; deterministic exact correspondence, no target adapter or physical proof.
+
+- 2026-12-14: [B03 integrated correspondence and local adapter](worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md) — 36/36 local tests PASS; actual local two-pass sample and child directory lifetime, no Sony collection or admission proof.
