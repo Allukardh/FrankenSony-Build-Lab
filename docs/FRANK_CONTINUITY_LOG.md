@@ -1736,3 +1736,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — B03 framed raw evidence normalization
 
 [Evidence](worklog/2026-12-14-frank15-b03-framed-raw-normalization.md). Exact accepted image recovered locally; bounded A02 recheck corroborated prior provenance ledger without new admission seam. Original B03RAW1 parser and canonical correspondence helper, 23/23 host tests PASS in 0.046s, exact remote blob matched. Existing batch guard integration and trusted adapter pending; independent context/visibility and physical holds unchanged. No new CI/device/firmware/PCM. All16 routes and decisions preserved.
+
+## 2026-12-14 — B03 integrated correspondence and local adapter
+
+[Evidence](worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md). Exact batch preimage and three existing blobs verified, 28/28 baseline PASS. Batch guard now recomputes canonical raw correspondence; local adapter tests directory errno and actual local two-pass observation/controlled child. Combined 36/36 PASS in 0.081s; both remote blobs match local. Full lifecycle synthetic, no Sony collector/visibility or physical proof; P0/P1 held as before. Primary next dependency remains A01/A02 legitimate native origin, no new admission evidence. No CI/device/firmware/PCM. All16 routes and D-001–033 preserved.
