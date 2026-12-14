@@ -1752,3 +1752,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — FunctionService external lifetime boundary
 
 [Evidence](worklog/2026-12-14-frank15-functionservice-external-lifetime-boundary.md). Actual accepted inputs rehashed. Previously known external destructor import bound to five static cleanup/destructor callsites; 537 regular ELF literal screen only importing module hit, no runtime resolution conclusion. Actual libX2 direct dlopen flags consistent with lazy loading. No executable admission seam; next architecture feasibility review supported extension versus original reverse-derived native implementation/narrow change, operator review before changing stock service. No generic scans, CI, device, firmware or PCM. All16 routes and D-001–033 preserved.
+
+## 2026-12-14 — constructive implementation direct ABI matrix
+
+[Evidence](worklog/2026-12-14-frank15-constructive-implementation-direct-abi-matrix.md). Exact native files and runtime libraries checked; direct 53-import matrix assertions PASS, 49/50 strong names/version matched, one strong destructor and two weak names unmatched. Three native feature/config providers in bdpprog, 27 in libX2; no runtime link or admission proof. Full service replacement high risk; narrow origin-aware native extension/change remains design review only. No stock edits, CI, target action, firmware or PCM; all16 routes and D-001–033 preserved.
