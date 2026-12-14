@@ -859,3 +859,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-14: [B03 integrated correspondence and local adapter](worklog/2026-12-14-frank15-b03-integrated-correspondence-local-adapter.md) — 36/36 local tests PASS; actual local two-pass sample and child directory lifetime, no Sony collection or admission proof.
 
 - 2026-12-14: [A01 native control-policy provenance](worklog/2026-12-14-frank15-a01-native-control-policy-provenance.md) — 12/12 static assertions; availability getter and writer linked through native XIF; no source admission proof.
+
+- 2026-12-14: [Supported extension materials and shipped network contracts](worklog/2026-12-14-frank15-supported-extension-and-network-contract-screen.md) — official model-specific source catalog, bounded native XML/action and binary literal screen, explicit implementation blocker matrix; no new route or runtime proof.
