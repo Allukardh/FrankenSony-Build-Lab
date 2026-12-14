@@ -1748,3 +1748,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — supported extension and network contract screen
 
 [Evidence](worklog/2026-12-14-frank15-supported-extension-and-network-contract-screen.md). Exact retained native files rehashed; public Sony BDV-E2100 family catalog names20 source packages including actual major legacy kernel/libc versions but no named FunctionService/X2 SDK; no archives downloaded or exact source/build claims. Actual32 XML/10 SCPDs/54 actions/37 distinct and five-token binary screen no explicit input API demonstrated. No BRAVIA API assumption, no keys, no borrowed identity. Concrete matrix records supported implementation gap, no new route or runtime proof. B03 scoped host results retained; all16 routes and D-001–033 unchanged. No CI/device/firmware/PCM.
+
+## 2026-12-14 — FunctionService external lifetime boundary
+
+[Evidence](worklog/2026-12-14-frank15-functionservice-external-lifetime-boundary.md). Actual accepted inputs rehashed. Previously known external destructor import bound to five static cleanup/destructor callsites; 537 regular ELF literal screen only importing module hit, no runtime resolution conclusion. Actual libX2 direct dlopen flags consistent with lazy loading. No executable admission seam; next architecture feasibility review supported extension versus original reverse-derived native implementation/narrow change, operator review before changing stock service. No generic scans, CI, device, firmware or PCM. All16 routes and D-001–033 preserved.
