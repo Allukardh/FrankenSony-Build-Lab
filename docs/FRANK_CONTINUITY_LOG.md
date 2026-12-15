@@ -1776,3 +1776,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — XMB-close source reconciliation
 
 [Evidence](worklog/2026-12-15-frank15-xmb-close-source-reconciliation.md). Exact retained native hashes verified; actual XMB-close host producer and matching callback registration/XIF dispatch mapped, existing source cache selects conventional input or Bluetooth application. 23 nonzero descriptor records, 21 bounded direct host producer sites, 15 static assertions PASS. Existing cached source reconciliation is not independent selection; classify remaining actual producer contexts. Constructive alternative HELD; no stock change, CI, target action or PCM. All16 routes and decisions retained.
+
+## 2026-12-15 — host app-change producer classification
+
+[Evidence](worklog/2026-12-15-frank15-host-app-change-producer-classification.md). Exact retained native files rehashed; 21 bounded direct sites classified into eight groups, 30 observer entries decoded with six non-common-return cases, 8 exact instruction assertions PASS. OTP/resume actual context corrects nearest-symbol CLI mislabel. No independent AUDIO origin in scoped family, indirect/tag provenance not exhausted. Next examine actual function-command producer family, not app-change alone. Constructive alternative HELD; no stock change, CI, target or PCM. All16 routes and decisions preserved.
