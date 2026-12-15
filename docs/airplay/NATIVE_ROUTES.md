@@ -86,6 +86,8 @@
 
 [XMB-close source reconciliation](../worklog/2026-12-15-frank15-xmb-close-source-reconciliation.md): actual host producer, callback registration and XIF notification mapped; chooses application from preexisting function cache, including distinct BT target96. Bounded 21 direct host producer sites, remaining contexts to classify. No receiver-owned acquisition demonstrated, no new route, constructive threshold unchanged.
 
+[Host app-change producer classification](../worklog/2026-12-15-frank15-host-app-change-producer-classification.md): all21 bounded direct sites classified; 30 observer dispatch entries and six non-common-return cases decoded. OTP/resume context corrected from nearest-label CLI misattribution. No independent desired-AUDIO origin in scoped family; indirect calls/tag provenance not exhausted. No new route or physical failure, constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
