@@ -84,6 +84,8 @@
 
 [Gracenote device-origin startup](../worklog/2026-12-15-frank15-native-gracenote-device-startup-origin.md): actual feature/device/config-gated native order request to GracenoteExplorer target61, distinct static source selector0 (no ordinary function-change message) versus PseudoInputPlayer target14 selector253. Useful A02 architecture reference, not an eligible acquisition route or authorization. No change to D-030 threshold.
 
+[XMB-close source reconciliation](../worklog/2026-12-15-frank15-xmb-close-source-reconciliation.md): actual host producer, callback registration and XIF notification mapped; chooses application from preexisting function cache, including distinct BT target96. Bounded 21 direct host producer sites, remaining contexts to classify. No receiver-owned acquisition demonstrated, no new route, constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
