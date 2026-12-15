@@ -1784,3 +1784,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — native factor-command ingress
 
 [Evidence](worklog/2026-12-15-frank15-native-factor-command-ingress.md). Exact accepted image locally recovered and rehashed. Sole bounded direct factor-command producer is native IFCON receive callback, separate factor cache and conditional model3 driver ordering. XIF registration/consumer mapped; diagnostic SW20 uses separate state observer. 25 static assertions PASS, no runtime or independent desired-source admission. D-030 constructive alternative HELD, next targeted provenance discriminator or distinct producer; no stock change, CI, device or PCM. All16 routes and decisions retained.
+
+## 2026-12-15 — native callback registration provenance
+
+[Evidence](worklog/2026-12-15-frank15-native-callback-registration-provenance.md). Retained exact native/rootfs hashes verified. Actual IFCON registration and receive-slot pairing and hardware input-buffer provenance corroborated; registrar return masked by native dispatcher. Original cbagent kernel/userspace files extracted and generic transport boundaries identified, no end-to-end delivery proof. Separate test function not production admission. 30 static assertions PASS. Stop deeper driver scans, return to distinct native software-origin producers. Constructive alternative HELD under D-030, all16 routes and decisions preserved. No stock changes, CI, device action or PCM.
