@@ -867,3 +867,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-14: [Constructive implementation and direct ABI matrix](worklog/2026-12-14-frank15-constructive-implementation-direct-abi-matrix.md) — 49/50 strong imports matched statically in seven candidates, explicit host dependency and remaining destructor gap; architecture feasibility only.
 
 - 2026-12-15: [Origin-aware service extension boundary](worklog/2026-12-15-frank15-origin-aware-service-extension-boundary.md) — eight direct branch groups/29 sites and 12 exact word assertions, proposed minimum design contract and explicit architecture blocker.
+
+- 2026-12-15: [Native special-data audio configuration boundary](worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md) — 14 static assertions PASS, actual downstream configuration binding; no acquisition or runtime proof.
