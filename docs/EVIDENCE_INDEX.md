@@ -871,3 +871,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-15: [Native special-data audio configuration boundary](worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md) — 14 static assertions PASS, actual downstream configuration binding; no acquisition or runtime proof.
 
 - 2026-12-15: [Native Gracenote device-origin startup](worklog/2026-12-15-frank15-native-gracenote-device-startup-origin.md) — actual conditional software startup, target61 vs target14 descriptor comparison, 20 static assertions PASS; no AUDIO admission.
+
+- 2026-12-15: [XMB-close source reconciliation](worklog/2026-12-15-frank15-xmb-close-source-reconciliation.md) — actual upstream producer and matching XIF dispatch, 15/15 static checks; 21 bounded host producer sites, no new admission proof.
