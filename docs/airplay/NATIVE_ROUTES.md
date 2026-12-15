@@ -90,6 +90,8 @@
 
 [Native factor-command ingress](../worklog/2026-12-15-frank15-native-factor-command-ingress.md): sole bounded direct factor-command producer uses actual IFCON command callback and separately cached factor; driver factor-first branch and XIF dispatch mapped. Diagnostic SW20 uses distinct state observer. No independent admission or runtime proof; constructive threshold unchanged.
 
+[Native callback registration provenance](../worklog/2026-12-15-frank15-native-callback-registration-provenance.md): actual IFCON registration/receive identities, hardware input-buffer and generic cbagent transport boundaries confirmed statically; driver registrar return masked. Separate test body excluded as production origin. 30 static assertions PASS, no independent admission or new route; constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
