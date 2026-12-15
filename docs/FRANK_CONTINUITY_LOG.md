@@ -1796,3 +1796,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — CEC configuration versus source trigger
 
 [Evidence](worklog/2026-12-15-frank15-cec-configuration-versus-source-trigger.md). Actual retained native host/X2/service files rehashed. Five bounded CEC notification producer sites and XIF settings-consumer dispatch mapped, 40/40 local static assertions PASS. Distinguish configuration from actual source admission; IFCON-origin hypothesis remains unproved. Next native BT startup comparison, return to TV with concrete evidence. Constructive alternative HELD. No stock edits, CI, device, PCM or firmware changes; all16 routes and decisions preserved.
+
+## 2026-12-15 — BT versus AUDIO native playback comparison
+
+[Evidence](worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md). Exact retained native/rootfs hashes verified and original BT player extracted locally. Actual BT OnInitGui/StubMgr/XIF/host preparation versus conventional input-player lifecycle, 28 static assertions PASS. Device presence not proof of connection; actual automatic BT selection not demonstrated. Next upstream genuine connection/source producer, not downstream playback. Constructive alternative HELD, no stock changes, CI, target action, purchase or PCM. All16 routes and decisions unchanged.
