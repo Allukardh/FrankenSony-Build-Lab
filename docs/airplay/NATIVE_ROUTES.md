@@ -82,6 +82,8 @@
 
 [Special-data/audio configuration](../worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md): native special-data callback reaches 16 configuration pairs and actual audio configuration interface, not an acquisition origin in this inspected path. Preserve original speaker/effects/DRC; no new route or physical failure. D-030 constructive threshold unchanged.
 
+[Gracenote device-origin startup](../worklog/2026-12-15-frank15-native-gracenote-device-startup-origin.md): actual feature/device/config-gated native order request to GracenoteExplorer target61, distinct static source selector0 (no ordinary function-change message) versus PseudoInputPlayer target14 selector253. Useful A02 architecture reference, not an eligible acquisition route or authorization. No change to D-030 threshold.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
