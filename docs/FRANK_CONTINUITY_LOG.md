@@ -1764,3 +1764,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-15 — operator clarifies existing native path priority
 
 Operator does not authorize opening constructive A01 merely because previous searches have not found a suitable interface. Continue existing native path discovery; constructive alternative conditional on demonstrated absence, exhaustion of credible discovery possibilities, or demonstrated infeasibility of discovered path. Prior 49/50 strong import matches are bounded ABI evidence, not implementation completion. D-030 clarification, route registry and live cursor updated. No new route, technical test, stock modification, CI or device action; gates and all16 routes unchanged.
+
+## 2026-12-15 — native special-data audio configuration boundary
+
+[Evidence](worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md). Exact accepted native inputs restored, actual special-data event dispatch and downstream config_audio_set bound, sixteen audio configuration pairs; 14 static assertions PASS. This scoped path is not eligible acquisition, no mutation or native execution. Existing native A01/A02 discovery continues; D-030 constructive threshold not met. No CI, device, firmware or PCM; all16 routes and decisions retained.
