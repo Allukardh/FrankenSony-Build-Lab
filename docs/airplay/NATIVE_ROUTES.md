@@ -88,6 +88,8 @@
 
 [Host app-change producer classification](../worklog/2026-12-15-frank15-host-app-change-producer-classification.md): all21 bounded direct sites classified; 30 observer dispatch entries and six non-common-return cases decoded. OTP/resume context corrected from nearest-label CLI misattribution. No independent desired-AUDIO origin in scoped family; indirect calls/tag provenance not exhausted. No new route or physical failure, constructive threshold unchanged.
 
+[Native factor-command ingress](../worklog/2026-12-15-frank15-native-factor-command-ingress.md): sole bounded direct factor-command producer uses actual IFCON command callback and separately cached factor; driver factor-first branch and XIF dispatch mapped. Diagnostic SW20 uses distinct state observer. No independent admission or runtime proof; constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
