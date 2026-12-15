@@ -1756,3 +1756,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-14 — constructive implementation direct ABI matrix
 
 [Evidence](worklog/2026-12-14-frank15-constructive-implementation-direct-abi-matrix.md). Exact native files and runtime libraries checked; direct 53-import matrix assertions PASS, 49/50 strong names/version matched, one strong destructor and two weak names unmatched. Three native feature/config providers in bdpprog, 27 in libX2; no runtime link or admission proof. Full service replacement high risk; narrow origin-aware native extension/change remains design review only. No stock edits, CI, target action, firmware or PCM; all16 routes and D-001–033 preserved.
+
+## 2026-12-15 — origin-aware service extension boundary
+
+[Evidence](worklog/2026-12-15-frank15-origin-aware-service-extension-boundary.md). Exact accepted image restored locally and verified. Eight direct branch groups/29 sites and 12 exact words matched. Native target indication precedes application request; same-target and terminal paths need distinct provenance, original hardware/menu/startup effects preserved. No supported insertion point or new runtime verdict. Recommend bounded non-deployable constructive architecture scope review; no stock module change, CI, physical action or PCM. All16 routes and D-001–033 unchanged.
