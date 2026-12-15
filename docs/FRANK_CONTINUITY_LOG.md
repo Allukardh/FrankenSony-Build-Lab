@@ -1780,3 +1780,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — host app-change producer classification
 
 [Evidence](worklog/2026-12-15-frank15-host-app-change-producer-classification.md). Exact retained native files rehashed; 21 bounded direct sites classified into eight groups, 30 observer entries decoded with six non-common-return cases, 8 exact instruction assertions PASS. OTP/resume actual context corrects nearest-symbol CLI mislabel. No independent AUDIO origin in scoped family, indirect/tag provenance not exhausted. Next examine actual function-command producer family, not app-change alone. Constructive alternative HELD; no stock change, CI, target or PCM. All16 routes and decisions preserved.
+
+## 2026-12-15 — native factor-command ingress
+
+[Evidence](worklog/2026-12-15-frank15-native-factor-command-ingress.md). Exact accepted image locally recovered and rehashed. Sole bounded direct factor-command producer is native IFCON receive callback, separate factor cache and conditional model3 driver ordering. XIF registration/consumer mapped; diagnostic SW20 uses separate state observer. 25 static assertions PASS, no runtime or independent desired-source admission. D-030 constructive alternative HELD, next targeted provenance discriminator or distinct producer; no stock change, CI, device or PCM. All16 routes and decisions retained.
