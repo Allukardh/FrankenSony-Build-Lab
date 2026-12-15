@@ -869,3 +869,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-15: [Origin-aware service extension boundary](worklog/2026-12-15-frank15-origin-aware-service-extension-boundary.md) — eight direct branch groups/29 sites and 12 exact word assertions, proposed minimum design contract and explicit architecture blocker.
 
 - 2026-12-15: [Native special-data audio configuration boundary](worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md) — 14 static assertions PASS, actual downstream configuration binding; no acquisition or runtime proof.
+
+- 2026-12-15: [Native Gracenote device-origin startup](worklog/2026-12-15-frank15-native-gracenote-device-startup-origin.md) — actual conditional software startup, target61 vs target14 descriptor comparison, 20 static assertions PASS; no AUDIO admission.
