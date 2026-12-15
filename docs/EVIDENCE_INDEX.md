@@ -881,3 +881,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-15: [Native callback registration provenance](worklog/2026-12-15-frank15-native-callback-registration-provenance.md) — actual registration/receive identity, hardware buffer, callback transport and return masking; 30 static assertions PASS, no new acquisition proof.
 
 - 2026-12-15: [CEC configuration versus source trigger](worklog/2026-12-15-frank15-cec-configuration-versus-source-trigger.md) — five bounded host CEC callback sites, settings consumer and 40 static assertions PASS; actual TV source trigger unresolved.
+
+- 2026-12-15: [BT versus AUDIO native playback comparison](worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md) — exact modules, 28/28 static checks; distinct playback preparation, independent source admission remains unresolved.
