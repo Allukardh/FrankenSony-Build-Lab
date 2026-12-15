@@ -877,3 +877,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-15: [Host app-change producer classification](worklog/2026-12-15-frank15-host-app-change-producer-classification.md) — 21/21 direct sites, eight groups, 30 dispatch entries, eight instruction checks; no new admission proof.
 
 - 2026-12-15: [Native factor-command ingress](worklog/2026-12-15-frank15-native-factor-command-ingress.md) — exact accepted image, conditional driver ordering, callback and XIF provenance; 25 static assertions PASS, no new acquisition proof.
+
+- 2026-12-15: [Native callback registration provenance](worklog/2026-12-15-frank15-native-callback-registration-provenance.md) — actual registration/receive identity, hardware buffer, callback transport and return masking; 30 static assertions PASS, no new acquisition proof.
