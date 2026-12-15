@@ -1772,3 +1772,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — native Gracenote device-origin startup
 
 [Evidence](worklog/2026-12-15-frank15-native-gracenote-device-startup-origin.md). Retained exact native hashes verified; actual CAppControlCStubObserver feature/device/config path requests GracenoteExplorer through native ASM order. Target61 selector0 lacks ordinary source-change message, distinct from target14 selector253; 20/20 static assertions PASS, no runtime or admission proof. Next prioritize actual nonzero source-change producers. D-030 constructive threshold not met; no stock changes, CI, target operation or PCM. All16 routes and decisions preserved.
+
+## 2026-12-15 — XMB-close source reconciliation
+
+[Evidence](worklog/2026-12-15-frank15-xmb-close-source-reconciliation.md). Exact retained native hashes verified; actual XMB-close host producer and matching callback registration/XIF dispatch mapped, existing source cache selects conventional input or Bluetooth application. 23 nonzero descriptor records, 21 bounded direct host producer sites, 15 static assertions PASS. Existing cached source reconciliation is not independent selection; classify remaining actual producer contexts. Constructive alternative HELD; no stock change, CI, target action or PCM. All16 routes and decisions retained.
