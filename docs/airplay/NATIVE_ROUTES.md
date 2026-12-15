@@ -96,6 +96,8 @@
 
 [CEC configuration versus source trigger](../worklog/2026-12-15-frank15-cec-configuration-versus-source-trigger.md): actual host CEC callback family and XIF settings consumer bound, five scoped direct callers, 40 static assertions PASS. Configuration notification distinct from proven source acquisition; actual automatic TV trigger still unresolved. Next compare native BT startup. No new route or change to constructive threshold.
 
+[BT versus AUDIO native playback](../worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md): exact original BT player and input-player preparations compared; BT device registry presence check, native BT XIF start, conventional Playback input start, 28 static assertions PASS. Neither playback interface establishes receiver-owned acquisition. BT upstream automatic trigger unresolved; no new route or constructive threshold change.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
