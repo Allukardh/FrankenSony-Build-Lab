@@ -80,6 +80,8 @@
 
 [A03 parameter buffer and activation](../worklog/2026-12-11-b2a-dlna-parameter-buffer-and-activation-boundary.md): correct prior +0x32d flag interpretation to first byte of actual parameter buffer; target request return ignored before own wrapper lifecycle completion. A03/A04 remain contextual references, no independent receiver-owned entry. Explicit extension feasibility next.
 
+[Special-data/audio configuration](../worklog/2026-12-15-frank15-native-special-data-audio-config-boundary.md): native special-data callback reaches 16 configuration pairs and actual audio configuration interface, not an acquisition origin in this inspected path. Preserve original speaker/effects/DRC; no new route or physical failure. D-030 constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
