@@ -1760,3 +1760,7 @@ Operator explicitly reaffirmed Frank14's independent productive methodology: loc
 ## 2026-12-15 — origin-aware service extension boundary
 
 [Evidence](worklog/2026-12-15-frank15-origin-aware-service-extension-boundary.md). Exact accepted image restored locally and verified. Eight direct branch groups/29 sites and 12 exact words matched. Native target indication precedes application request; same-target and terminal paths need distinct provenance, original hardware/menu/startup effects preserved. No supported insertion point or new runtime verdict. Recommend bounded non-deployable constructive architecture scope review; no stock module change, CI, physical action or PCM. All16 routes and D-001–033 unchanged.
+
+## 2026-12-15 — operator clarifies existing native path priority
+
+Operator does not authorize opening constructive A01 merely because previous searches have not found a suitable interface. Continue existing native path discovery; constructive alternative conditional on demonstrated absence, exhaustion of credible discovery possibilities, or demonstrated infeasibility of discovered path. Prior 49/50 strong import matches are bounded ABI evidence, not implementation completion. D-030 clarification, route registry and live cursor updated. No new route, technical test, stock modification, CI or device action; gates and all16 routes unchanged.
