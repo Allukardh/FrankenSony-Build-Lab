@@ -4,6 +4,8 @@
 
 **2026-12-11 operator update (D-030):** independently pursue A01 and A02 qualification where feasible, retaining A01 priority and all 16 routes; compare separately, one production owner, no auto fallback or physical authorization implied. [Qualification and exit guard](../worklog/2026-12-11-dual-native-acquisition-qualification-and-b03-exit-guard.md).
 
+**2026-12-15 operator clarification (D-030):** Operator clarification (2026-12-15): continue seeking and qualifying an existing native A01 admission path. Do not open the constructive alternative merely because the supported entry has not yet been found. The alternative may be opened only when evidence establishes that a suitable existing interface is absent, or when the credible ways of discovering it have been exhausted, or when a discovered path is shown to be technically unsuitable. Record the investigated hypotheses, negative evidence, remaining uncertainties and reason for the disposition; bounded negative searches alone do not establish absence. The 49/50 direct strong-import name/version matches are ABI evidence, not a percentage of implementation completion. Preserve A02 independently, all16 routes, original Sony arbitration, manual precedence and existing physical gates. No stock service modification is authorized by this clarification.
+
 ## B2-A — acquisition
 
 | ID | Native route / role | Status and selection rationale | Next discriminant / evidence |
