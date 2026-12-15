@@ -92,6 +92,8 @@
 
 [Native callback registration provenance](../worklog/2026-12-15-frank15-native-callback-registration-provenance.md): actual IFCON registration/receive identities, hardware input-buffer and generic cbagent transport boundaries confirmed statically; driver registrar return masked. Separate test body excluded as production origin. 30 static assertions PASS, no independent admission or new route; constructive threshold unchanged.
 
+[TV/AUDIO/BT trigger versus transition](../worklog/2026-12-15-frank15-tv-audio-bt-trigger-transition-comparison.md): operator observation of automatic TV, analog behavior untested. Native TV/AUDIO share app14 and same-player branch; BT target96 separate. 16 static checks PASS; manual documents source selection for analog input, not an automatic analog trigger. Compare authentic source triggers, admission and shared native execution; constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
