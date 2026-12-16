@@ -1804,3 +1804,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-16 — BT connection context and IFCON mode
 
 [Evidence](worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md). Exact accepted ZIP/BIT17 and six native files restored/rehashed. Actual A2DP callback registration and playback consumer bound, media-context26 gate, event7 connection success and event14 codec info, actual IFCON mode-notification driver dispatch. 38/38 static assertions PASS. Next actual source selection before BT startup, authentic NFC/IFCON or separately justified passive observation if material. No automatic source trigger proved, constructive alternative HELD; all16 routes and decisions preserved. No CI, target action, stock change, purchase or PCM.
+
+## 2026-12-16 — NFC pairing versus source admission
+
+[Evidence](worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md). Exact accepted image revalidated; two NFC message branches mapped to pairing, one with BT context check, other without same local test. 27 static assertions PASS after correcting log trailing whitespace expectation; separate power-on CEC labels decoded. Original NFC producer unresolved; do not treat pairing as source selection. Next concrete original producer evidence or separately justified passive normal-use observation. Constructive alternative HELD; no stock changes, CI, device action, purchase or PCM. All16 routes and decisions preserved.
