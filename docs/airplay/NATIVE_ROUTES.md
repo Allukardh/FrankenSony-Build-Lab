@@ -104,6 +104,8 @@
 
 [Original NFC producer and separate native function ingress](../worklog/2026-12-16-frank15-nfc-original-producer.md): original IFCON setting callback type91, ACFG playback outer1/inner15:22 and native pairing consumer bound. Exact driver slot/receive and model3 factor/function-before-setting order; 71 static checks PASS. No proof of co-occurrence, admission, runtime or new route. Constructive threshold unchanged.
 
+[Native notification predicates and HDMI status boundary](../worklog/2026-12-16-frank15-native-notification-predicates-hdmi.md): separate native factor/command/state/NFC conditions, original state event78 and HDMI event67 ACFG group17 consumer. Model-H predicate returns zero in accepted image, bypassing scoped HDMI callback. 104 static assertions and 16 abstract comparisons PASS, no acquisition or hardware co-occurrence proof. D-030 unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

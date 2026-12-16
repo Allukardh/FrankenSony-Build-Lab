@@ -890,3 +890,5 @@ Operator directs preservation and comparative selection of native alternatives (
 
 
 - 2026-12-16: [Original NFC producer](worklog/2026-12-16-frank15-nfc-original-producer.md) — actual IFCON callback, host payload and pairing consumer bound; distinct native admission ingress and model3 receive order; 71/71 static assertions PASS, no runtime or independent acquisition proof.
+
+- 2026-12-16: [Native notification predicates and HDMI status boundary](worklog/2026-12-16-frank15-native-notification-predicates-hdmi.md) — 104/104 static assertions, 16/16 abstract independent comparisons PASS; scoped HDMI consumer bypass, no source admission or runtime proof.
