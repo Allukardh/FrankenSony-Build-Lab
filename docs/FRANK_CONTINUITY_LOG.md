@@ -1800,3 +1800,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-15 — BT versus AUDIO native playback comparison
 
 [Evidence](worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md). Exact retained native/rootfs hashes verified and original BT player extracted locally. Actual BT OnInitGui/StubMgr/XIF/host preparation versus conventional input-player lifecycle, 28 static assertions PASS. Device presence not proof of connection; actual automatic BT selection not demonstrated. Next upstream genuine connection/source producer, not downstream playback. Constructive alternative HELD, no stock changes, CI, target action, purchase or PCM. All16 routes and decisions unchanged.
+
+## 2026-12-16 — BT connection context and IFCON mode
+
+[Evidence](worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md). Exact accepted ZIP/BIT17 and six native files restored/rehashed. Actual A2DP callback registration and playback consumer bound, media-context26 gate, event7 connection success and event14 codec info, actual IFCON mode-notification driver dispatch. 38/38 static assertions PASS. Next actual source selection before BT startup, authentic NFC/IFCON or separately justified passive observation if material. No automatic source trigger proved, constructive alternative HELD; all16 routes and decisions preserved. No CI, target action, stock change, purchase or PCM.
