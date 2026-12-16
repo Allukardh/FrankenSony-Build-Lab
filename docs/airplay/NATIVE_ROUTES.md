@@ -100,6 +100,8 @@
 
 [BT connection context and IFCON mode](../worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md): native A2DP registration and playback callback slot paired, existing media-context gate, connection success mode/UI notification and driver dispatch verified, 38 static assertions PASS. Not independent desired-source admission; other authentic NFC/IFCON origins unresolved. No new route or constructive threshold change.
 
+[NFC pairing versus source admission](../worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md): two actual NFC message branches converge on native pairing logic, one requires existing BT media context; upstream producer unresolved. CEC power-on labels distinct from runtime command factors. 27 static assertions PASS; no independent acquisition proof, new route or change to D-030 threshold.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
