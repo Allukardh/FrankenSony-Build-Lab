@@ -885,3 +885,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-15: [BT versus AUDIO native playback comparison](worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md) — exact modules, 28/28 static checks; distinct playback preparation, independent source admission remains unresolved.
 
 - 2026-12-16: [BT connection context and IFCON mode](worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md) — 38 static assertions PASS; actual callback and existing-media gate, distinct mode notification, no automatic acquisition proof.
+
+- 2026-12-16: [NFC pairing versus source admission](worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md) — 27 static assertions PASS; actual pairing consumer, separate power-on labels, upstream origin unresolved.
