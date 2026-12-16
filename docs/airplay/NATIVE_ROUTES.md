@@ -98,6 +98,8 @@
 
 [BT versus AUDIO native playback](../worklog/2026-12-15-frank15-bt-audio-native-playback-comparison.md): exact original BT player and input-player preparations compared; BT device registry presence check, native BT XIF start, conventional Playback input start, 28 static assertions PASS. Neither playback interface establishes receiver-owned acquisition. BT upstream automatic trigger unresolved; no new route or constructive threshold change.
 
+[BT connection context and IFCON mode](../worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md): native A2DP registration and playback callback slot paired, existing media-context gate, connection success mode/UI notification and driver dispatch verified, 38 static assertions PASS. Not independent desired-source admission; other authentic NFC/IFCON origins unresolved. No new route or constructive threshold change.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
