@@ -1808,3 +1808,6 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-16 — NFC pairing versus source admission
 
 [Evidence](worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md). Exact accepted image revalidated; two NFC message branches mapped to pairing, one with BT context check, other without same local test. 27 static assertions PASS after correcting log trailing whitespace expectation; separate power-on CEC labels decoded. Original NFC producer unresolved; do not treat pairing as source selection. Next concrete original producer evidence or separately justified passive normal-use observation. Constructive alternative HELD; no stock changes, CI, device action, purchase or PCM. All16 routes and decisions preserved.
+
+## 2026-12-16 — Common admission dispatch
+[Evidence](worklog/2026-12-16-frank15-common-admission-dispatch.md): complete 67-entry command partition, TV4/AUDIO9/BT14 share direct admission permission branch; pending target/type/factor and menu queue distinct. 76/76 static assertions PASS. No new external origin. Next authentic producer or separately justified passive ordinary-use observation; avoid peripheral repetition. D-030 held, no target/CI/stock changes.
