@@ -102,6 +102,8 @@
 
 [NFC pairing versus source admission](../worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md): two actual NFC message branches converge on native pairing logic, one requires existing BT media context; upstream producer unresolved. CEC power-on labels distinct from runtime command factors. 27 static assertions PASS; no independent acquisition proof, new route or change to D-030 threshold.
 
+[Original NFC producer and separate native function ingress](../worklog/2026-12-16-frank15-nfc-original-producer.md): original IFCON setting callback type91, ACFG playback outer1/inner15:22 and native pairing consumer bound. Exact driver slot/receive and model3 factor/function-before-setting order; 71 static checks PASS. No proof of co-occurrence, admission, runtime or new route. Constructive threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

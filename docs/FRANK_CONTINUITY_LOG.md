@@ -1811,3 +1811,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 
 ## 2026-12-16 — Common admission dispatch
 [Evidence](worklog/2026-12-16-frank15-common-admission-dispatch.md): complete 67-entry command partition, TV4/AUDIO9/BT14 share direct admission permission branch; pending target/type/factor and menu queue distinct. 76/76 static assertions PASS. No new external origin. Next authentic producer or separately justified passive ordinary-use observation; avoid peripheral repetition. D-030 held, no target/CI/stock changes.
+
+
+## 2026-12-16 — Original NFC producer bound
+[Evidence](worklog/2026-12-16-frank15-nfc-original-producer.md). Exact accepted ZIP/rootfs and six native files recovered/rehashed. Actual ACFG IFCON event91 -> playback outer1/inner15:22 -> native pairing; corrected prior screening domain. Actual driver registration/receive slot identity and model3 factor/function-before-setting order; no real co-occurrence or runtime acquisition proof. 71/71 static assertions PASS. Next distinct native notification conditions or separately justified passive observation. D-030 held; no stock changes, CI, physical action, PCM; all16 routes and gates unchanged.

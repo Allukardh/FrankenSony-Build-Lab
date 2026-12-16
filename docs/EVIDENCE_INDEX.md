@@ -887,3 +887,6 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-16: [BT connection context and IFCON mode](worklog/2026-12-16-frank15-bt-connection-context-and-ifcon-mode.md) — 38 static assertions PASS; actual callback and existing-media gate, distinct mode notification, no automatic acquisition proof.
 
 - 2026-12-16: [NFC pairing versus source admission](worklog/2026-12-16-frank15-nfc-pairing-versus-source-admission.md) — 27 static assertions PASS; actual pairing consumer, separate power-on labels, upstream origin unresolved.
+
+
+- 2026-12-16: [Original NFC producer](worklog/2026-12-16-frank15-nfc-original-producer.md) — actual IFCON callback, host payload and pairing consumer bound; distinct native admission ingress and model3 receive order; 71/71 static assertions PASS, no runtime or independent acquisition proof.
