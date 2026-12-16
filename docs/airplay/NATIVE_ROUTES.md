@@ -106,6 +106,8 @@
 
 [Native notification predicates and HDMI status boundary](../worklog/2026-12-16-frank15-native-notification-predicates-hdmi.md): separate native factor/command/state/NFC conditions, original state event78 and HDMI event67 ACFG group17 consumer. Model-H predicate returns zero in accepted image, bypassing scoped HDMI callback. 104 static assertions and 16 abstract comparisons PASS, no acquisition or hardware co-occurrence proof. D-030 unchanged.
 
+[Native resume tag producer audit](../worklog/2026-12-16-frank15-native-resume-tag-producer-audit.md): prior Dec7 AMB/PSESONY lifecycle reconfirmed; all10 bounded direct parameterized resume producers classified (8 PSESONY, 2 BROWSER, length24), original temporary native tag set/clear and handle accessor bound; six source-adjacent plain resumes resolved as app-name-only. 84 static assertions PASS. Contextual software-origin reference, not qualified desired-AUDIO admission or new route; D-030 unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |

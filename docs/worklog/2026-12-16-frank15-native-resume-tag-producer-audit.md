@@ -1,0 +1,41 @@
+# Frank 15 — native resume tag producer audit
+
+2026-12-16. Main af5ef30093fb4615b20fa3433848e56782c6b481 reconciled; PREPARED a4b119024934bb37a9945d29aaabf69ed45cc418 published and exact handoff readback verified. Retained accepted bdpprog SHA256 2ce4ba87313c54cb0576837b713b75d96015bcadfa5aeeea552bcdbc4c4e5186 verified independently; libX2.so a35d7bda4933f226eb5390c4f3abb60f08450a6890bb427e3da86ac623f5e52b, FunctionService.rel 1d3f49a537c5da99d7f5c140f65b0ca7dba4b0963b3584bcab7d3b8d00205c4a, PseudoInputPlayer.rel 902f518d1518e368e12875965acdc015a09db071aabd0f869a18256bc5884550 and DlnaRenderer.rel 0a08ad19770f1e246a94d33236c442b7729a4437861ad88fd550978fecdafd2e rehashed. Not a fresh ZIP extraction or ZIP rehash. Actual ARM LLVM19 C disassembly, GNU readelf, Python3 aligned branch and literal analysis. No proprietary execution or upload.
+
+## Distinct question and prior evidence
+
+The Dec15 direct app-change classification left the original resume-tag writer and upstream data provenance open in that family. Cross-reference the already-established Dec7 [AMB HOME admission](2026-12-07-b2b-pbmg-engine-end-and-amb-home-admission.md) and [AMB resume callback/FIFO ordering](2026-12-07-b2b-amb-resume-callback-and-aee-fifo-order.md): the HOME instance, actual AMB registration, AEE dispatch and tag set/clear were already mapped. New evidence here is the bounded complete direct parameterized producer-set classification, actual destination names and lengths, handle getter/setter identity and comparison with native nonparameterized playback requests. Do not treat revalidation of Dec7 as a newly discovered source seam.
+
+## Actual resume context and data origin
+
+- Exact ARM .text VA0x4c0e60 offset0x4b8e60 size0xba0a10. Aligned conditional/unconditional B/BL scan (condition!=0xf, signed24 displacement) shows zero direct branches to resume body0x6b9728; one aligned literal in .text at0x6ba6f8 (whole-file aligned screen also one). Actual a_psesony_init0x6ba5e0 at0x6ba62c/634 installs that value into registration+0x28; literal0x6ba6e8 resolves PSESONY name. The native AEE worker header type3 branch at0xc5d88c checks worker activation state and optional lifecycle pre-callback9, invokes table+0xc at0xc5d8b4/bc, then reports callback event10/11. This is the prior verified AMB/AEE binding, not an independent direct call.
+- Native a_amb_resume_app_with_para0x73b5b8 rejects >128-byte parameter length, clears 152-byte request, copies name16, sets nonzero flag at request+20 and copies supplied byte count into request+24 (0x73b640/644). Local0x73b094 first checks existing registered name, then sends AMB message2 with size152 and sync arg0 via0x73aecc, c_app_send_msg at0x73af54. This caller's return is queue submission rather than application/source success. Dec7 established actual app_mngr callback0x739dc4 installed by a_am_init0x73add0, message2 branch0x739e3c..64 forwards parameter-presence flag and record to 0x739860. Exact six bounded direct branches to 0x739860: 738d48,738f2c,738ff8,739cfc,739d7c,739e64. Five other callsites pass r2=0; message2 distinguishes parameter-present branch. No inference about arbitrary injected requests or uninspected indirect entry.
+- All bounded c_handle_set_tag0xf75cd8 direct callsites are 0x739ab0 (original request+24 when present, null otherwise) and 0x739b1c (clear after resume submission/wait path when parameter-present). x_handle_set_tag0xf75b88 direct sites: wrapper0xf75cd8 and 0xe568ec (distinct font-resource context, no established link to PSESONY handle). The setter validates handle and type>63 before storing pointer at handle record+0. x_handle_get_tag0xf759b4 validates initialized global, nonnull output and parsed handle, reads record+0 and writes to output; c_handle_get_tag0xf75cd0 branches there. No copy, generation token or ownership guarantee in that accessor. Resume wrapper initializes output null at0x6b9778 then calls c_handle_get_tag at0x6b9780, checks output, not getter return; reads three words at0x6b97c0 and forwards to a_psesony_app_cb0x6bc1f0 at0x6b97c4 (special event22/browser completion branch distinct). Tag is original AMB resume context, not a generic desired-source parameter; actual lifetime remains contingent on native worker completion and failure handling. AMB retries c_app_resume submission (delay10, bounded loop), waits shared semaphore only on accepted send and clears tagged context afterward. No assertion of late callback drain or cancellation on failed submission.
+- Prior scoped family classified 21 direct app-change producers; the tag path may republish existing contextual app-domain/event/param values, not evidence of selecting a source. Distinct libX2 app observer cases remain those previously recorded; no extrapolation to all downstream observers.
+
+## Bounded direct parameterized producers
+
+All ten direct B/BL destinations to a_amb_resume_app_with_para0x73b5b8, every immediate caller length24 and actual literal-resolved name, disjoint groups:
+
+| Site | Actual containing context | Native destination |
+|---|---|---|
+| 61bd58 | pbk_home_start, prior HOME path | PSESONY |
+| 6f7d24 | browser_center_stop | PSESONY |
+| 70cc20 | vudu_app_system_key_proc | PSESONY |
+| 70d2f4 | unnamed Vudu-context body; nearest exported label not a containing symbol | PSESONY |
+| 719c9c | browser_rui_center_stop, conditional first branch | BROWSER |
+| 719cc0 | browser_rui_center_stop, alternate branch | PSESONY |
+| 72a8e8 | browser_ex_center_stop, conditional first branch | BROWSER |
+| 72a90c | browser_ex_center_stop, alternate branch | PSESONY |
+| 732190 | nfq_app_system_key_proc | PSESONY |
+| 732dd4 | nfq_stub_resume_other_app | PSESONY |
+
+Eight PSESONY, two BROWSER. Vudu producers store domain14/event16; NFQ domain20/event31; exact contextual parameter varies. HOME and browser stop context already mapped Dec15: don't treat the record's first word as raw function ID. No receiver-owned desired-AUDIO origin in this bounded parameterized family. This does not exclude Thumb, indirect calls, other APIs/modules or dynamic producers. No use of browser/Vudu/Netflix identity.
+
+## Nonparameterized resume distinction
+
+Actual a_amb_resume_app0x73b550 zeroes same 152-byte request and copies name16, leaves flag+20 zero, uses same AMB send helper with sync arg0; no input-source identifier or tagged parameter. A bounded 31-direct-site screen was performed, not all contexts audited. Six focused source-adjacent sites resolved: pb_start_av_in_playback0x59b2ac -> playback; its distinct error/context branch0x59b60c -> mediac; bluetooth_pbk_audio_input_start0x61fde4 -> playback; pbk_pb_start0x61be78 -> playback; two diagnostic CLI paths0x58d6c8/58d7c4 -> playback. These resume app context rather than select desired TV/AUDIO/BT source in the resume request. Existing positive playback transition remains separate; diagnostic paths remain excluded. Exact readelf symbol-name check for a_amb_resume_app(_with_para) and handle tag functions in retained libX2.so, FunctionService.rel, PseudoInputPlayer.rel and DlnaRenderer.rel returned no hits; bounded module scope, not absence of every possible import or interface.
+
+## Verification/disposition
+
+Actual local Python 84/84 assertions PASS: accepted bdpprog hash, five aligned direct branch-set comparisons and resume literal, ten target-name resolutions, exact call edges and instruction words, six ordinary resume direct edges and target names. No runtime verification, CI or hardware. The ten length24 values independently inspected by disassembly. Existing native AMB parameterized app resume is a contextual software-origin reference, not equivalent to X2 ASM/A01 admission; no route added and no source selection or physical failure established. D-030 construction threshold still HELD. A01 primary/A02 independent. Next seek a distinct actual software-origin request with legitimate desired-source selector rather than another general resume or loader scan. If no distinct static candidate, separately justify a passive ordinary-use observation on authentic TV/BT/AUDIO, no authorization implied. Do not invoke internal calls or fabricate tags; no stock change, CI, physical action, purchase, PCM, or firmware. B2-A/B2-B OPEN, C BLOCKED, 0261 reserved, 0260 intact; all16 routes and decisions preserved. Full handoff retained as requested.
