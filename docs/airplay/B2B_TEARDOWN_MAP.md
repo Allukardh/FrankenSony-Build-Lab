@@ -191,3 +191,17 @@ CPartyMWIF::StopListener          slot +0x10
 ```
 
 Same shape for SingerStartMwIf (+0x18) and SingerStopMwIf (+0x20) through their xPartyRel bodies; the stop path is the one that resumes HOME.
+
+## Addendum 10 — triggers inside xParty.rel that reach pbk_party_stop
+
+Three xParty.rel sites call `xPartyStubMgr::pbk_party_stop`:
+
+```text
+0x4e3c  ListenerStopTransport         (command handler, no direct caller — async)
+0x4958  ListenerStartFromApp          (no direct caller found)
+0x4304  SingerStopEngine              (via 3 callers)
+```
+
+`SingerStopEngine` (0x42e0): `pbk_party_prepare(2)` -> delay 0x1f4 -> `pbk_party_stop(state=0)` -> `PXPORT_api_stop` -> `req_party_fl_segment(0)`. Its callers: `SingerStopFromApp` (0x4340, itself called only from `xPartyRel::SystemPowerOff` +0x108), `SingerAbortFromMwIfCmd` (0x5400) and `SingerStopFromUnrFromMwIfCmd` (0x5810).
+
+So the state-0 (full stop + HOME) service call is exercised by the power-off path, by the MWIF command abort/stop paths, and by the listener stop transport command.
