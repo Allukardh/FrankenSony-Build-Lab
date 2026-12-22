@@ -1,0 +1,85 @@
+# B2-B — native teardown map (working reference)
+
+**Status: OFFLINE EVIDENCE MAP / B2-B OPEN.** Static evidence from the accepted M16.R.0260 binaries. Not a procedure, not an authorization, not a gate closure. Gate C stays BLOCKED until B2-B closes.
+
+## The requirement
+
+After an AirPlay session ends (clean TEARDOWN, or abrupt loss after `session_timeout`), the Frank must be left in a normal state: PARTY stopped, controls/HOME working, no `NOT.USE` limbo. Per the operator's 2026-12-22 clarification the device is on AUDIO selected manually; the source is not changed by AirPlay.
+
+## What exists natively
+
+```text
+playback message 16
+  -> dispatcher 0x58c114 (registered by a_playback_init at [r4+0x2c])
+  -> pb_party_stop 0x5815c4
+  -> pb_send_msg_and_resume_home 0x592b64          (stop + resume HOME / PSESONY)
+```
+
+`pb_send_msg_and_resume_home` is the common native "stop + HOME" helper: ~50 direct callers across BD/CD/DVD/JPEG/MOV/VCD/radio/DLNA/BT/iPod/system-key/OSC/PARTY/AUDIO.
+
+### Emitters of message 16
+
+`pbk_party_stop` 0x5831b4 (92) builds message 16 (`mov r1,#1` then `add r1,r1,#0xf`) and sends it on the playback handle global 0x18e3a38. Direct callers, exactly two:
+
+```text
+0x005c520c  pb_osc_item_stop_select+0x27c     ; on-screen "stop" item
+0x0082649c  CParty::pbk_party_stop+0x144      ; xParty service handler
+```
+
+### The served path (xParty XIF service)
+
+```text
+sXIF_SStubParty::__CallServerHandler 0x81fbc4
+   FunctionID 0x76  (bl at 0x81ffa8)
+   -> Party::pbk_party_stop        0x82210c (92)   log via sLogger, tail-call
+   -> CParty::pbk_party_stop       0x826358 (608)  log/snprintf only
+   -> pbk_party_stop               0x5831b4        -> message 16
+```
+
+No permission or identity check appears in this handler chain — only logging and forwarding.
+
+### The limbo path (must not be used)
+
+```text
+_playback_cli_party_stop 0x58d328
+ -> pb_party_send_stop_internal_msg 0x5814c0   (sends message 0x16 = 22 via c_app_send_msg)
+ -> pb_party_stop_internal 0x5814ec
+ -> ... a_amb_pause_app("playback")   ; no PSESONY resume -> NOT.USE / HOME blocked
+```
+
+Message 22 is the dispatcher index whose branch is `pb_party_stop_internal`. That is what the CLI uses; it is exactly why the laboratory `party_stop` left the abnormal state.
+
+### Dispatcher table (0x58c194, 46 entries, `cmp r6,#0x2d; ldrls pc,[pc,r6,lsl #2]`)
+
+```text
+index 14 (0x0e) -> 0x58c5d4  _ipod_start
+index 15 (0x0f) -> 0x58c5dc  pb_party_singer_start
+index 16 (0x10) -> 0x58c5e4  pb_party_stop            <- stop + HOME
+index 20 (0x14) -> 0x58c5f8  pb_normal_update_party_singer_name
+index 22 (0x16) -> 0x58c5f0  pb_party_stop_internal   <- limbo
+index 37 (0x25) -> 0x58c5c8  pb_function_xmb_control_msg_proc
+```
+
+The message id travels inside the message struct; `c_app_send_msg(handle, flag, struct, len, …)` takes a flag (0/1/5), not the id.
+
+### Client stub (libX2)
+
+`_ZTV15xXIF_CStubParty` (address point 0x4813c0): `pbk_party_singer_start` +0x68, `pbk_party_stop` +0x6c, `pbk_party_prepare` +0x70.
+
+## Open questions (next discriminants)
+
+1. **Who natively calls FunctionID 0x76?** `CPartyMWIF` in PartyStartStop.rel (app 72) calls slots +0x10 (`StopListener`), +0x18 (`StartSinger`), +0x20 (`StopSinger`) on its `xParty` member — those are **not** the xXIF_CStubParty slots, so app 72's `xParty` is some other interface pointer (the REL imports `xXIF::getSrvInfos`, `getServiceIndex`, `xXIF_CStub::GetInterface`, `xXIF_ReleaseIF`, `xXIF_CStubEvent`). Identity open.
+2. **Is calling a served XIF method from an AirPlay-side client legitimate** under the project rules (no fabricated events, no borrowed identity)? The handler chain shows no permission check; the client-side contract has not been examined.
+3. **What payload does message 16 carry** (`ldr r0,[r4]` at 0x58c5e4)?
+4. Does the AUDIO notify-default path (`pb_aud_pb_notify_default_proc`, two `pb_send_msg_and_resume_home` call sites) also reach this chain for media 29? It has no comparison against 29 and no `party` reference; the branch depends on traced caller paths (`a_pb_get_play_media_type` at 0x760828; `r2 = r4` at 0x760da4 untraced).
+
+## What is already known NOT to work
+
+- CLI `party_stop` (message 22) leaves the limbo.
+- `pb_party_stop_send_data` (0x581b64) is not a sender (clears a byte at a global +0x15).
+- `playback_send_msg` has only five callers (two in `_playback_show_function_switch20_pre_proc`, one literal self-reference, `pb_one_touch_play_proc`, `pb_jpeg_normal_next_key_proc`) — the party-stop emitter is not among them.
+- `pb_resume_home_with_param` / `pb_resume_home` have no direct caller found; the shared entry is `pb_send_msg_and_resume_home`.
+
+## Reference
+
+Worklog chain: `../worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md` and `../worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md`.

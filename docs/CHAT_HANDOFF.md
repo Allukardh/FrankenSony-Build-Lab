@@ -212,3 +212,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - Correction: `CPartyMWIF` (app 72) calls slots +0x10/+0x18/+0x20 — not the xXIF_CStubParty vtable — so app 72 does not use that stub through CPartyMWIF; the identity of `CPartyMWIF::xParty` is open.
 - Stands: the served xParty method pbk_party_stop (FuncID 0x76) reaches message 16 → pb_party_stop → pb_send_msg_and_resume_home. Open: who natively calls it.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B working reference consolidated
+
+- New map: [airplay/B2B_TEARDOWN_MAP.md](airplay/B2B_TEARDOWN_MAP.md) — requirement, the native message-16 chain, emitters (`pb_osc_item_stop_select`, `CParty::pbk_party_stop` via xParty FuncID 0x76), the limbo path (CLI message 22), dispatcher table, client stub slots, open questions and what is known NOT to work.
+- Open discriminants listed there: who natively calls FuncID 0x76 (CPartyMWIF::xParty identity), legitimacy of an AirPlay-side XIF client, message-16 payload (`ldr r0,[r4]`), and whether media 29 reaches the AUDIO notify-default resume-home sites.
+- No physical action, no PCM, no CI, no gate change.
