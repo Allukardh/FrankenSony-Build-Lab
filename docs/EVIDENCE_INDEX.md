@@ -902,3 +902,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [xParty service does not touch the source transaction](worklog/2026-12-22-frank15-xparty-service-does-not-touch-source-transaction.md) — 12 direct edges from Party-named functions, all power/standby/mute, resume and XMB menu callbacks; none into the function/transition entry. PartyStartStop(app72)+CPartyMWIF+xParty closed as an A01 acquisition candidate.
 
 - 2026-12-22: [Transition controller vtable slot resolution](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md) — `_ZTV24CAppTransitionController` slots resolved from `.rel.dyn` (StartNewRequest +0x3c, CheckPermission +0x40, InactivateApplication +0x44); no second entry into the funnel. No route or gate change.
+
+- 2026-12-22: [`--requestor` producer inventory](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md) — 9 files carry the requestor literal in the accepted rootfs; the category is a formatted option, not an identity. No new admission surface.

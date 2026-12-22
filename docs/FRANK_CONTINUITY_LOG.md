@@ -1837,3 +1837,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — CheckPermission/StartNewRequest are vtable slots
 
 [Evidence](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md). The transition controller vtable (symbol 0x47b028, address point 0x47b030) is zero in the file and populated by .rel.dyn R_ARM entries; resolving them maps every slot, including StartNewRequest +0x3c and CheckPermission +0x40, corroborated by CheckPermission own vtable calls (+0x44 InactivateApplication, +0x68 EndCurrentRequest). This explains the absent direct callers and confirms there is no second entry into the funnel: A01 must arrive via RequestStartUpApp/RequestTerminateApp from a registered application interface (A02/A03 shape). No route or gate change, no CI, no physical action, no PCM.
+
+## 2026-12-22 — `--requestor` producer inventory
+
+[Evidence](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md). Producer-side screen completing the 2026-12-07 consumer-side requestor-policy ledger: 9 files in the accepted rootfs carry the requestor literal, with PseudoWebBrowser hardcoding `--requestor 0` and the rest formatting `%d` from their own request context (app_type, base_url, media_pos, trackNumber, boot_type, device_type, url_type, C4TargetApp, vup_type). The category is a formatted argument under the requester control and the target descriptor +0x164 policy gate, not an identity. No new admission surface, no route or gate change, no CI, no physical action, no PCM.

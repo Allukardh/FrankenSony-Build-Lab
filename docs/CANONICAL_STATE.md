@@ -884,3 +884,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — transition controller vtable: single entry confirmed
 
 [Evidence](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md). `_ZTV24CAppTransitionController` (address point 0x47b030) registers `StartNewRequest` at +0x3c and `CheckPermission` at +0x40; both are virtual members with no directed/PLT caller in `.text`, so the funnel has no second entry. Any A01 acquisition must arrive via `RequestStartUpApp`/`RequestTerminateApp` (+0x2c/+0x30) from a registered application interface (A02/A03 shape). No gate or route change.
+
+## 2026-12-22 — `--requestor` producer inventory
+
+[Evidence](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md). Nine files in the accepted rootfs carry the `requestor` literal (FunctionService, PseudoWebBrowser with a hardcoded `--requestor 0`, xLfxBivlBridging, xLfxDial, xMB_Plugin_Input/Music/Video, xPlayerService, libX2). The requestor category is a formatted option supplied by the requesting component, gated by the target descriptor +0x164 policy field and the static RequestorEntry table. No new admission surface; no gate or route change.
