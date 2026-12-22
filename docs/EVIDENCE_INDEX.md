@@ -920,3 +920,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [B2-B teardown map (working reference)](../airplay/B2B_TEARDOWN_MAP.md) — consolidated: message 16 → pb_party_stop → pb_send_msg_and_resume_home; emitters; xParty FuncID 0x76; limbo path (message 22); open questions.
 
 - 2026-12-22: [AirPlay backend contract](../airplay/BACKEND_CONTRACT.md) — backend binary contract derived from recorded decisions (CLI channel, native teardown, session rules, PCM contract, gates); one OPEN item on the teardown transit.
+
+- 2026-12-22: [Backend session flow and teardown transit](airplay/BACKEND_FLOW.md) — state machine + CLI mapping per transition; transit options A/B/C and the diagnostic `audio_in test quit` finding.

@@ -271,3 +271,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - [Evidence](airplay/BACKEND_CONTRACT.md) addendum: command strings enumerated. `party_data_send [count] [file]` -> handler `_party_send_data_start` -> playback message **25** (payload 0x54 bytes; count << 10); `party_data_stop` -> `pb_party_stop_send_data` (clears global+0x15). No CLI command triggers message 16 / `pb_party_stop` (state 0); the only `party_stop` is message 22 (limbo).
 - Consequence: the OPEN transit item stands — backend teardown cannot be a plain CLI command today.
+
+## 2026-12-22 — backend session flow and teardown transit options
+
+- New: [airplay/BACKEND_FLOW.md](airplay/BACKEND_FLOW.md) — session state machine (IDLE→ARMED→ACTIVE→END), CLI mapping per transition from the 0260 inventory (`party_set_sample_rate 1`, `party_listener_start`, `party_data_send`, `party_data_stop`, metadata setters, `get_party_state`), and the OPEN transit analysis.
+- Transit findings: CLI `party_stop` = message 22 (limbo, rejected); native state-0 stop (message 16) producers are the on-screen stop item, the served xParty method FuncID 0x76 (used by xParty.rel and app 72), and the diagnostic CLI `audio_in test quit` (`_playback_cli_audio_in_test_quit` calls `pb_send_msg_and_resume_home` with media 0x19 — test path, not product).
+- Options recorded: A) xParty XIF method from an X2-module context; B) add a 0261 CLI command performing the state-0 stop; C) diagnostic handler (rejected scope). Recommendation: settle with the backend hosting model and the B2-B physical validation.
+- No gate change, no physical action, no PCM, no CI.
