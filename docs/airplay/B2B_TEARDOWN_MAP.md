@@ -2,6 +2,12 @@
 
 **Status: OFFLINE EVIDENCE MAP / B2-B OPEN.** Static evidence from the accepted M16.R.0260 binaries. Not a procedure, not an authorization, not a gate closure. Gate C stays BLOCKED until B2-B closes.
 
+## STATUS (consolidated, 2026-12-22)
+
+**The native teardown path is identified end to end.** The state-0 stop that cleans up and resumes HOME exists as playback message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`; it is served by the `xParty` XIF service method `pbk_party_stop` (FunctionID 0x76) and driven by the native PARTY engine module `xParty.rel`, which app 72 (`PartyStartStop`) reaches through the `xPartyRel` interface struct (slots +0x10 ListenerStopMwIf / +0x18 SingerStartMwIf / +0x20 SingerStopMwIf). The CLI path that produced the `NOT.USE` limbo is the message-22 `pb_party_stop_internal` variant and must not be used.
+
+**Not established (outside static reach):** whether an AirPlay-side client may legitimately use that served path (no permission check in the handler, but the client contract is a design question), and the empirical behaviour at a real session end on the device.
+
 ## The requirement
 
 After an AirPlay session ends (clean TEARDOWN, or abrupt loss after `session_timeout`), the Frank must be left in a normal state: PARTY stopped, controls/HOME working, no `NOT.USE` limbo. Per the operator's 2026-12-22 clarification the device is on AUDIO selected manually; the source is not changed by AirPlay.
