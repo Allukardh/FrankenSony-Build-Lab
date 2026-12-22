@@ -256,3 +256,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - Full chain: CPartyMWIF::StopListener → ListenerStopMwIf → vptr+0x28 (0x3d34 thunk) → xPartyRel::ListenerStop (0x3cf0) → flag byte + PartyMwCmd::SendCmd(1,0) → ListenerStopTransport (0x4db8) → xPartyStubMgr::pbk_party_stop (0x4e3c) → bdpprog xParty service FuncID 0x76 → CParty::pbk_party_stop → pbk_party_stop → msg 16 → dispatcher index 16 → pb_party_stop → pb_send_msg_and_resume_home (home flag + pbk_home_start + VFD).
 - Open: legitimacy of an AirPlay-side client using this served path; empirical behaviour of the AUDIO notify-default route at real session end.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — AirPlay backend contract written from repository decisions
+
+- New: [airplay/BACKEND_CONTRACT.md](airplay/BACKEND_CONTRACT.md) — consolidates what the repo already decides for the backend binary: control channel = native in-process CLI (HOST_CONTEXT_BRIDGE §4/§7; standalone XIF closed at Gate A v4), teardown = native cleanup + HOME (not CLI party_stop; message 16), session/ownership rules (2026-12-22 clarification + D-016/D-025/D-027), PCM contract (PARTY 29, 4-byte frames, 44.1k S16_LE), gates.
+- OPEN item recorded: the channel decision names the CLI, but no CLI command performs the state-0 native stop; the served xParty method (FuncID 0x76) is the identified native route while the standalone-XIF client boundary was closed at Gate A v4 — a design decision to take with B2-B physical validation.
+- No physical action, no PCM, no CI.
