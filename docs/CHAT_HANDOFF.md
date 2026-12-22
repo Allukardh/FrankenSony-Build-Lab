@@ -231,3 +231,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `xParty.rel` is the native PARTY engine (`xPartyRel_GetInterface`, `xPartyRelInterface` vtable 0x214a8 mostly pure virtual, PXPORT surface with stop_party / transport_listener_stop / party_mwif_singer_stop).
 - Chain: xPartyRel -> xPartyStubMgr::pbk_party_stop -> bdpprog xParty service FuncID 0x76 -> CParty::pbk_party_stop -> pbk_party_stop -> msg 16 -> pb_party_stop -> pb_send_msg_and_resume_home.
 - Open: confirm whether CPartyMWIF::xParty points at this module interface. No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: AUDIO notify-default resume-home path is party-aware (pb_party_mode)
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 3: the value in r2 at the resume-home call 0x760da4 is a result code (0x1f/0x20/0x24/0x25/2/8) chosen with `pb_party_mode()` — not a media type. `pb_send_msg_and_resume_home` sets `home_already_resume_flag(1)`, calls `pbk_home_start`, then updates VFD status and app state.
+- So the AUDIO notify-default path is party-aware and routes through the shared resume-home helper; whether it is the path taken when a PARTY(29) session ends remains empirical.
+- No physical action, no PCM, no CI, no gate change.

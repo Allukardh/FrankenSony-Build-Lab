@@ -121,3 +121,17 @@ Among the 170 `.rel` modules, three reference the `xParty` client stub: `PseudoM
 `xParty.rel` (xPartyRel) is the native PARTY engine: it exposes `xPartyRel_GetInterface`, `xPartyRelInterface` (vtable `_ZTV18xPartyRelInterface` @0x214a8, mostly `__cxa_pure_virtual`), and a large PXPORT command surface (`stop_party`, `transport_listener_stop`, `party_mwif_singer_stop`, `PXPORT_api_stop`, `SingerStop*`, `ListenerStop*`, `PartyMwIfCmd::SingerStop/ListenerStop`).
 
 So the party middleware module itself calls the bdpprog `xParty` service method; the earlier observation that `CPartyMWIF::xParty` slots (+0x10/+0x18/+0x20) do not match `xXIF_CStubParty` is consistent with `CPartyMWIF` pointing at a different interface (possibly this module interface), which is still to be confirmed.
+
+## Addendum 3 — the AUDIO notify-default resume-home path consults pb_party_mode() and passes a result code
+
+In `pb_aud_pb_notify_default_proc` the value later passed as r2 at the resume-home call site 0x760da4 is **not** a media type: it is a small result/reason code chosen by conditions that include `pb_party_mode()` (0x581398):
+
+```text
+0x760d00  bl pb_party_mode   -> moveq r4,#0x25  / movne r4,#0x1f
+0x760d4c  bl pb_party_mode   -> moveq r4,#0x24  / movne r4,#0x1f
+other branches: r4 = 2, 8, 0x20 (32)
+```
+
+And `pb_send_msg_and_resume_home(r0,r1,r2,r3,st5)` (0x592b64) does: `pb_set_home_already_resume_flag(1)`, then `pbk_home_start(r0,r1,r2,r3,st5,0)`, then `_pb_vfdmg_status_update` and `_pb_vfdmg_app_state_update`.
+
+Consequence: the AUDIO-function notify-default path *is* party-aware through `pb_party_mode()` and does route through the shared resume-home helper with the home flag set. Whether that path is the one taken when a PARTY (29) session ends is still an empirical question — but the branch is no longer "media-agnostic": it reads party mode explicitly.
