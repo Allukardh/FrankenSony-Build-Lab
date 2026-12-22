@@ -37,3 +37,7 @@ no CI, no target action, no PCM
 ## Next discriminant
 
 With the producer chain (IFCON → state machine → request) and the funnel (CheckPermission → TransactionCreate → ExecuteFunctionChangeRequest) both closed and the requestor value constant, the remaining in-scope question is no longer "is there a hidden writer" but the empirical one: does an authentic ordinary-use trigger (TV/CEC, BT) actually reach this chain from the syscon side only? That is the passive observation already specified in `airplay/A01_PASSIVE_SOURCE_TRIGGER_PLAN.md` and remains separately authorized.
+
+## Addendum — how `DetectDisc` is reached
+
+`FunctionServiceSM::DetectDisc` is a local symbol (`.symtab` only, not exported). Bounded checks found **no** caller: no direct/aligned `BL` in `.text`, no PLT entry, no data/literal reference to 0x1b48 or 0x1b49, and no `.rel.dyn` relocation naming it (so it is not in a function-pointer table either). Within this scoped scan it is therefore unreachable in the accepted build — legacy or dispatched in a way not covered by the scan. It is not treated as an origin.
