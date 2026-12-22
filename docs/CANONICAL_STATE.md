@@ -904,3 +904,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — B2-B: native stop+resume-HOME helper and callers mapped
 
 [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md). `pb_send_msg_and_resume_home` 0x592b64 is the shared native helper (~50 direct callers across playback families, including AUDIO notify-default and `pb_party_stop`); the CLI stop path never calls it. Open: whether media 29 (PARTY) end natively reaches one of those call sites. No gate change; B2-B remains the next gate.
+
+## 2026-12-22 — B2-B: message 16 emitter found and served by xParty
+
+[Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md). `pbk_party_stop` 0x5831b4 emits playback message 16 (stop + resume HOME). Its two callers are `pb_osc_item_stop_select` (on-screen stop item) and `CParty::pbk_party_stop` — the xParty XIF service handler. The native stop-with-HOME is therefore reachable through a served XIF method used by the native PARTY UI, distinct from the CLI limbo path (message 22). No gate change; B2-B still OPEN.

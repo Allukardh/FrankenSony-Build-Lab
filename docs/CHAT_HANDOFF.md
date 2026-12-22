@@ -198,3 +198,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 3: dispatcher at 0x58c114 switches on message id via 46-entry jump table at 0x58c194. `index 16 (0x10) -> pb_party_stop` (stop + resume HOME); `index 22 (0x16) -> pb_party_stop_internal` (limbo); `index 15 -> pb_party_singer_start`; `index 20 -> pb_normal_update_party_singer_name`. Control: `pb_party_send_stop_internal_msg` sends 0x16 through c_app_send_msg, matching index 22 (CLI path).
 - Emitter of message 16 NOT yet identified: the only `c_app_send_msg` call with immediate `mov r1,#0x10` is 0x4dfeb0 in `a_cfg_monitor_scom_nfy`, not confirmed for the playback queue. Likely goes through `playback_send_msg(struct*)`.
 - Next: locate the message 16 emitter and the payload word (r0 = [r4]) and whether an existing legitimate API can produce it. No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: message 16 emitter = pbk_party_stop, reachable via xParty XIF service
+
+- [Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md): `pbk_party_stop` @0x5831b4 builds playback message **16** (`mov r1,#1; add r1,r1,#0xf`) and sends it on the playback handle global 0x18e3a38. Callers: `pb_osc_item_stop_select+0x27c` (on-screen stop item) and `CParty::pbk_party_stop+0x144` (**the xParty XIF service handler**).
+- So the native stop + resume-HOME is reachable from the xParty XIF service method `pbk_party_stop` — the same service the native PARTY UI (app 72, CPartyMWIF) uses. The limbo path is the CLI sender (message 22 → `pb_party_stop_internal`).
+- Open next: confirm the xParty service method mapping and whether an AirPlay-side client calling a served XIF method is legitimate under the project rules (identity/permission, and the exact method the native UI uses for stop-listener).
+- No physical action, no PCM, no CI, no gate change.

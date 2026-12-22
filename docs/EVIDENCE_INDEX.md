@@ -914,3 +914,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [B2-B native teardown helper map](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) — `pb_send_msg_and_resume_home` ~50 callers incl. AUDIO notify-default and `pb_party_stop`; CLI path never calls it. Open: whether media 29 reaches a call site.
 
 - 2026-12-22: [B2-B party-stop message id decoded](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) — jump table 0x58c194: index 16 -> pb_party_stop (HOME), 22 -> pb_party_stop_internal (limbo), 15 -> singer_start; CLI sender uses 0x16. Emitter of 16 open.
+
+- 2026-12-22: [B2-B message 16 emitter found](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md) — `pbk_party_stop` 0x5831b4 sends message 16; callers: `pb_osc_item_stop_select` and `CParty::pbk_party_stop` (xParty XIF service). Native stop+HOME reachable via served XIF method.

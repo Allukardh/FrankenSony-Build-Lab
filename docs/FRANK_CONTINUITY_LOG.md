@@ -1861,3 +1861,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — B2-B: party-stop message id 16 decoded from the jump table
 
 [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 3. The playback dispatcher (0x58c114) switches on message id through a 46-entry jump table at 0x58c194: index 16 selects pb_party_stop (stop + resume HOME), index 22 selects pb_party_stop_internal (limbo), index 15 pb_party_singer_start. Control: the CLI sender pb_party_send_stop_internal_msg transmits 0x16, matching the limbo index. The emitter of message 16 is not yet identified (only one c_app_send_msg candidate with immediate 0x10, in a_cfg_monitor_scom_nfy, unconfirmed). No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: message 16 emitter found (xParty service path)
+
+[Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md). pbk_party_stop (0x5831b4) sends playback message 16 (computed as 1+0xf, which is why the literal scan missed it) on the playback handle global 0x18e3a38. Its only callers are pb_osc_item_stop_select (on-screen stop item) and CParty::pbk_party_stop (the xParty XIF service handler). The native stop + resume HOME is therefore reachable from the served xParty method used by the native PARTY UI, unlike the CLI path that sends message 22 and leaves the limbo. Open: method mapping and legitimacy of an AirPlay-side XIF client. No physical action, no PCM, no CI, no gate change.
