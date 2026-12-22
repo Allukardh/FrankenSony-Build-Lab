@@ -143,3 +143,11 @@ Consequence: the AUDIO-function notify-default path *is* party-aware through `pb
 - No relocation or literal names the global directly (0x1097c); the access is GOT-indirect, consistent with the runtime-loaded pointer.
 
 Tentative (not proven): `CPartyMWIF::xParty` is the interface exported by `xParty.rel` (`xPartyRel_GetInterface` / `xPartyRelInterface`), which itself calls the bdpprog `xParty` service method `pbk_party_stop` (FuncID 0x76). Confirming it needs the indexfunc_0 call site and the interface slot layout.
+
+## Addendum 5 — app 72 names the xParty service (xMINT/xParty) and uses the generic xXIF_CStub::GetInterface
+
+`PartyStartStop.rel` `.rodata` (around 0x6e0a) carries the service-name strings `xMINT/xParty`, `xMB/xMB`, `CautionService/CautionService`, `xFw/xFw`, plus `partyMsg`, `pluginInfo`, `error`, `PartyStartStop`. The REL imports the generic `xXIF_CStub::GetInterface` (not the typed `xXIF_CStubParty` stub).
+
+That reconciles the slot mismatch noted earlier: `CPartyMWIF::xParty` calls slots +0x10/+0x18/+0x20 on an interface obtained generically (a raw function-pointer table for the `xMINT/xParty` service), not the C++ vtable of `xXIF_CStubParty` (where pbk_party_stop sits at +0x6c).
+
+So app 72 does address the xParty service by name — the remaining gap is only mapping its generic-interface slot indices to the service FunctionIDs (0x76 etc.).

@@ -243,3 +243,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 4: PartyStartStop.rel does not import xXIF_CStubParty / GetIF<xXIF_CStubParty> (only PseudoMusicPlayer, xMraPlugin, xParty do). It declares static locals rel_xParty / xParty inside indexfunc_0 and imports npCoreDll_GetInterface and XRelBase::IndexFunction0_GetInterface.
 - Tentative: CPartyMWIF::xParty is the interface exported by xParty.rel (xPartyRel_GetInterface / xPartyRelInterface), which calls the bdpprog xParty service pbk_party_stop (FuncID 0x76). Confirmation needs the indexfunc_0 call site and interface slot layout.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: app 72 names service xMINT/xParty; uses generic xXIF_CStub::GetInterface
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 5: PartyStartStop.rel .rodata carries xMINT/xParty, xMB/xMB, CautionService/CautionService, xFw/xFw, partyMsg, pluginInfo, error; the REL imports generic xXIF_CStub::GetInterface (not the typed xXIF_CStubParty stub).
+- Reconciles the earlier slot mismatch: CPartyMWIF::xParty calls slots +0x10/+0x18/+0x20 on a generic raw interface table for the xMINT/xParty service, not the C++ vtable of xXIF_CStubParty (pbk_party_stop at +0x6c).
+- Remaining gap: map the generic-interface slot indices to the service FunctionIDs (0x76 etc.). No physical action, no PCM, no CI, no gate change.
