@@ -112,6 +112,8 @@
 
 [Transition request funnel and PartyStartStop module](../worklog/2026-12-22-frank15-transition-request-funnel-and-party-startstop-module.md): in libX2 the transition request is a single funnel (`CheckPermission` → `TransactionCreate`/`ExecuteFunctionChangeRequest` → `PostFunctionChangeRequest`); the bdpprog XIF server `sXIF_SStubplSMgrSTAR` has no attested `.rel` client (0/170); 87/170 `.rel` use `RequestStartUpApp` via `XAppBase`. New candidate family, never reversed: `PartyStartStop.rel` (app 72, profile (0,0,0)) is the native PARTY start/stop UI with `CPartyMWIF::{StartSinger,StopSinger,StopListener}` over `xParty`. Bounded static scan; no route added and no threshold change.
 
+[xParty service is downstream of source selection](../worklog/2026-12-22-frank15-xparty-service-does-not-touch-source-transaction.md): the Party/xParty surface calls only power/standby/mute IFCON helpers, `a_amb_resume_app` and two XMB menu callbacks — no function/source-transition entry; `pbk_party_singer_start`/`pbk_party_stop` are XIF service-side entries with no internal caller. PartyStartStop(app72)+CPartyMWIF+xParty **closed as an A01 acquisition candidate** (bounded negative); not a source-switch primitive.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
