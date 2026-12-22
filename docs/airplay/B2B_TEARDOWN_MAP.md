@@ -151,3 +151,9 @@ Tentative (not proven): `CPartyMWIF::xParty` is the interface exported by `xPart
 That reconciles the slot mismatch noted earlier: `CPartyMWIF::xParty` calls slots +0x10/+0x18/+0x20 on an interface obtained generically (a raw function-pointer table for the `xMINT/xParty` service), not the C++ vtable of `xXIF_CStubParty` (where pbk_party_stop sits at +0x6c).
 
 So app 72 does address the xParty service by name — the remaining gap is only mapping its generic-interface slot indices to the service FunctionIDs (0x76 etc.).
+
+## Addendum 6 — the xPartyRelInterface implemented slots are unnamed
+
+`_ZTV18xPartyRelInterface` (0x214a8, address point 0x214b0) has two implemented entries (0x6748 and 0x6a3c) and the rest `__cxa_pure_virtual`. Both addresses resolve only to `$a` mapping symbols — the functions are unnamed in xParty.rel, so their role (and whether they correspond to the +0x10/+0x18/+0x20 slots used by CPartyMWIF) is not established from symbols.
+
+Mapping the generic interface slots to the service FunctionIDs therefore needs disassembly of those two bodies, not symbol lookup. Recorded as open.
