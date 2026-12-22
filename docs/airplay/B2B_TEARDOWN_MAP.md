@@ -83,3 +83,27 @@ The message id travels inside the message struct; `c_app_send_msg(handle, flag, 
 ## Reference
 
 Worklog chain: `../worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md` and `../worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md`.
+
+## Addendum — message 16 payload and pb_party_stop state dispatch
+
+`pbk_party_stop(r0)` stores the incoming argument as the 4-byte message-16 payload (`str r0,[r2,#-4]!` at 0x5831dc). The two callers pass:
+
+```text
+pb_osc_item_stop_select+0x27c : mov r0,#0                     (state 0)
+CParty::pbk_party_stop+0x144  : ldr r0,[sp,#0x10]             (state from the request)
+```
+
+And the OSC call site is guarded by `cmp r3,#0x1d` (media type **29 = PARTY**) at 0x5c5200 — the on-screen stop item routes PARTY to `pbk_party_stop(0)`.
+
+`pb_party_stop(state)` (0x5815c4) branches on the state:
+
+```text
+state 0 : pb_stop_timer_msg -> pb_stop_media_playback -> pb_normal_show_party_wgt(0)
+          -> pb_normal_hide_party_id3_info -> a_cfg_set_aud_hdmi_mute / d_aud_analog_mute
+          -> a_cfg_set_aud_spdif_mute -> d_ifcon_set_amp_mute_req -> pb_send_msg_and_resume_home
+state 1 : pb_party_uninit -> pb_send_msg_and_resume_home
+state 2 : log only (no resume-home)
+other   : pb_party_stop_internal  (the limbo path)
+```
+
+So message 16 with payload 0 is the full "stop + mute + resume HOME" state; anything outside 0/1 falls to the internal limbo path.

@@ -218,3 +218,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - New map: [airplay/B2B_TEARDOWN_MAP.md](airplay/B2B_TEARDOWN_MAP.md) — requirement, the native message-16 chain, emitters (`pb_osc_item_stop_select`, `CParty::pbk_party_stop` via xParty FuncID 0x76), the limbo path (CLI message 22), dispatcher table, client stub slots, open questions and what is known NOT to work.
 - Open discriminants listed there: who natively calls FuncID 0x76 (CPartyMWIF::xParty identity), legitimacy of an AirPlay-side XIF client, message-16 payload (`ldr r0,[r4]`), and whether media 29 reaches the AUDIO notify-default resume-home sites.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: message 16 payload = pb_party_stop state (0 = full stop + HOME)
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum: `pbk_party_stop(r0)` stores the argument as the 4-byte message-16 payload; OSC stop item passes state 0 under `cmp r3,#0x1d` (media 29 = PARTY); the xParty service passes the request state.
+- `pb_party_stop(state)`: 0 → stop timer/media, hide party widgets/ID3, mute HDMI/analog/SPDIF/amp, then `pb_send_msg_and_resume_home`; 1 → `pb_party_uninit` + resume HOME; 2 → log only; anything else → `pb_party_stop_internal` (limbo).
+- No physical action, no PCM, no CI, no gate change.
