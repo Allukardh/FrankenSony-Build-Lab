@@ -6,6 +6,8 @@
 
 **2026-12-15 operator clarification (D-030):** Operator clarification (2026-12-15): continue seeking and qualifying an existing native A01 admission path. Do not open the constructive alternative merely because the supported entry has not yet been found. The alternative may be opened only when evidence establishes that a suitable existing interface is absent, or when the credible ways of discovering it have been exhausted, or when a discovered path is shown to be technically unsuitable. Record the investigated hypotheses, negative evidence, remaining uncertainties and reason for the disposition; bounded negative searches alone do not establish absence. The 49/50 direct strong-import name/version matches are ABI evidence, not a percentage of implementation completion. Preserve A02 independently, all16 routes, original Sony arbitration, manual precedence and existing physical gates. No stock service modification is authorized by this clarification.
 
+**2026-12-22 operator clarification:** output selection on the Frank is always manual (FUNCTION key); the only automatic selection is TV via HDMI-CEC. Automatic AUDIO acquisition is withdrawn as a product requirement, so the routes below are retained as historical evidence and no acquisition route is required by the product. The constructive alternative is moot. [Evidence](../worklog/2026-12-22-frank15-operator-clarification-manual-source-selection-and-session-end.md).
+
 ## B2-A — acquisition
 
 | ID | Native route / role | Status and selection rationale | Next discriminant / evidence |

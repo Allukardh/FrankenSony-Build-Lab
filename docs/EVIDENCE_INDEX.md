@@ -908,3 +908,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [Native AUDIO request producer chain closed](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md) — constant requestor 4 and target 14 in `ReqStartDefaultApp` (0x5f10), sole caller `UpdateMainState+0x134`; full chain from IFCON command to ExecuteFunctionChangeRequest evidenced. No route or gate change.
 
 - 2026-12-22: [Pending target writers fully enumerated](worklog/2026-12-22-frank15-pending-target-writers-complete-enumeration.md) — seven writers of this+0x14/+0x18/+0x1c, only DetectFunctionCommandWithFactor externally driven; no hidden software-origin writer.
+
+- 2026-12-22: [Operator clarification — manual source selection native; session-end rule](worklog/2026-12-22-frank15-operator-clarification-manual-source-selection-and-session-end.md) — automatic AUDIO acquisition withdrawn (D-013 superseded), B2-A closed by policy, session-end matrix confirmed; remaining: B2-B, Gate C, integration, 0261.

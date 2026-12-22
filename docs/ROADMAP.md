@@ -233,3 +233,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-07 — Frank 13 close / Frank 14 resume readiness
 
 [Migration receipt](worklog/2026-12-07-frank13-migration-checkpoint.md). Prior cursor preserved immutably; live cursor compacted. B2-A legitimate software-origin acquisition critical; B2-B extensive static chain and conditional HOME order mapped, independent resource retirement/restart and physical acceptance pending. All 16 routes retained, no gate closure; C blocked, 0261 reserved, corrected 0260 intact. No new technical source, tests, CI or device action. Resume [single cursor](CHAT_HANDOFF.md).
+
+## 2026-12-22 — operator clarification: manual source selection is native
+
+The operator confirmed that output selection on the Frank is always manual (FUNCTION key) and that the only automatic selection is TV via HDMI-CEC. Automatic AUDIO acquisition is withdrawn: D-013 superseded, Gate B2-A closed by policy, all acquisition routes kept as historical evidence. AirPlay is used after a manual AUDIO selection. Remaining milestone path: **B2-B native teardown -> Gate C (PCM) -> Shairport 5.6.3 integration + native PARTY UI/metadata + D-026 volume -> M16.R.0261**. See [evidence](worklog/2026-12-22-frank15-operator-clarification-manual-source-selection-and-session-end.md).
