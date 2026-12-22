@@ -237,3 +237,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 3: the value in r2 at the resume-home call 0x760da4 is a result code (0x1f/0x20/0x24/0x25/2/8) chosen with `pb_party_mode()` — not a media type. `pb_send_msg_and_resume_home` sets `home_already_resume_flag(1)`, calls `pbk_home_start`, then updates VFD status and app state.
 - So the AUDIO notify-default path is party-aware and routes through the shared resume-home helper; whether it is the path taken when a PARTY(29) session ends remains empirical.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: app 72 loads a REL dependency interface named xParty (not the XIF stub)
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 4: PartyStartStop.rel does not import xXIF_CStubParty / GetIF<xXIF_CStubParty> (only PseudoMusicPlayer, xMraPlugin, xParty do). It declares static locals rel_xParty / xParty inside indexfunc_0 and imports npCoreDll_GetInterface and XRelBase::IndexFunction0_GetInterface.
+- Tentative: CPartyMWIF::xParty is the interface exported by xParty.rel (xPartyRel_GetInterface / xPartyRelInterface), which calls the bdpprog xParty service pbk_party_stop (FuncID 0x76). Confirmation needs the indexfunc_0 call site and interface slot layout.
+- No physical action, no PCM, no CI, no gate change.

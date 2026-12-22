@@ -135,3 +135,11 @@ other branches: r4 = 2, 8, 0x20 (32)
 And `pb_send_msg_and_resume_home(r0,r1,r2,r3,st5)` (0x592b64) does: `pb_set_home_already_resume_flag(1)`, then `pbk_home_start(r0,r1,r2,r3,st5,0)`, then `_pb_vfdmg_status_update` and `_pb_vfdmg_app_state_update`.
 
 Consequence: the AUDIO-function notify-default path *is* party-aware through `pb_party_mode()` and does route through the shared resume-home helper with the home flag set. Whether that path is the one taken when a PARTY (29) session ends is still an empirical question — but the branch is no longer "media-agnostic": it reads party mode explicitly.
+
+## Addendum 4 — app 72 does not call the xParty XIF stub; it loads a dependency interface named xParty
+
+- `PartyStartStop.rel` does **not** import `xXIF_CStubParty` or `xXIF::GetIF<xXIF_CStubParty>` (only PseudoMusicPlayer.rel, xMraPlugin.rel and xParty.rel do). So `CPartyMWIF::xParty` is not the XIF service stub.
+- `PartyStartStop.rel` does declare static locals `_ZZ29___partystartstop_indexfunc_0E10rel_xParty` and `_ZZ29___partystartstop_indexfunc_0E6xParty`, and imports `npCoreDll_GetInterface` and `XRelBase::IndexFunction0_GetInterface`. That indicates the app loads an interface named `xParty` from a REL dependency (the `xParty.rel` module) and stores it in the global the `CPartyMWIF` methods call through.
+- No relocation or literal names the global directly (0x1097c); the access is GOT-indirect, consistent with the runtime-loaded pointer.
+
+Tentative (not proven): `CPartyMWIF::xParty` is the interface exported by `xParty.rel` (`xPartyRel_GetInterface` / `xPartyRelInterface`), which itself calls the bdpprog `xParty` service method `pbk_party_stop` (FuncID 0x76). Confirming it needs the indexfunc_0 call site and the interface slot layout.
