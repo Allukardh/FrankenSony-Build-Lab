@@ -87,3 +87,9 @@ Open: locate the emitter of message 16 (and whether it is reachable from an exis
 `playback_send_msg(stack*)` (0x58bcdc, 176) calls `c_app_send_msg(handle, r1, struct, len, …)` where `r1` is a flag set to 0, 1 or 5 depending on `d_is_bdp69g_model()` and on a field at `[r4+8]`, and the third argument is the caller struct (`r2 = r4`). So the message id is **a field of the struct**, not a literal call argument — which is why the immediate `mov r1,#0x10` scan found only one unrelated candidate.
 
 Consequence for the emitter search: it has to look for the struct builders (stores of the id into the message struct) rather than for call-argument immediates. Open, no conclusion yet.
+
+## Addendum 5 — the dispatcher is registered by a_playback_init into a handler table
+
+The dispatcher address 0x58c114 appears once as a literal (VA 0x58bf60, in the pool after the function ending at 0x58bf44) and is loaded by `a_playback_init` at 0x58be9c (`ldr r3,[pc,#0xbc]`), stored at `[r4+0x2c]` together with sibling handlers ([r4+0x24], +0x28, +0xa0, +0xa4, +0xa8, +0xac). So 0x58c114 is installed as the playback message handler at init.
+
+`playback_send_msg` has only five callers: two in `_playback_show_function_switch20_pre_proc`, one literal self-reference, `pb_one_touch_play_proc` and `pb_jpeg_normal_next_key_proc`. The party-stop emitter therefore still has to be found among the struct builders / the app message framework, not among the literal-id calls.
