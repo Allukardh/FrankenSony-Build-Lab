@@ -36,3 +36,13 @@ Callers of `pbk_party_stop` (direct/PLT scan of bdpprog `.text`), exactly two:
 Open next: confirm the xParty service method mapping and whether calling it from an AirPlay-side client is legitimate under the project rules (it is a served XIF method, not a fabricated event, but the caller identity/permission and the exact method for the native UI's "stop listener" are not yet bound in this scan).
 
 No physical action, no PCM, no CI, no gate change; 0260 intact, 0261 reserved, Gate C blocked pending B2-B.
+
+## Addendum — the service handler chain carries no permission check
+
+```text
+Party::pbk_party_stop        0x82210c (92)   log via sLogger -> CParty::GetInstance -> tail-call
+CParty::pbk_party_stop       0x826358 (608)  log/snprintf only -> bl pbk_party_stop at 0x82649c
+pbk_party_stop               0x5831b4 (92)   builds message 16 -> c_app_send_msg
+```
+
+No permission or identity check appears in this chain — only logging and forwarding. The remaining question is therefore not authorization inside the handler but whether a client that is not an X2 application can legitimately attach to the served `xParty` XIF interface, and which service method the native PARTY UI (app 72, `CPartyMWIF::{StartSinger,StopSinger,StopListener}`) actually calls.
