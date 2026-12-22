@@ -157,3 +157,9 @@ So app 72 does address the xParty service by name — the remaining gap is only 
 `_ZTV18xPartyRelInterface` (0x214a8, address point 0x214b0) has two implemented entries (0x6748 and 0x6a3c) and the rest `__cxa_pure_virtual`. Both addresses resolve only to `$a` mapping symbols — the functions are unnamed in xParty.rel, so their role (and whether they correspond to the +0x10/+0x18/+0x20 slots used by CPartyMWIF) is not established from symbols.
 
 Mapping the generic interface slots to the service FunctionIDs therefore needs disassembly of those two bodies, not symbol lookup. Recorded as open.
+
+## Addendum 7 — the two implemented entries are constructors; the interface is abstract
+
+Disassembly of 0x6748 and 0x6a3c shows constructor-shaped bodies: load a global, `add r2,r2,#8`, `str r2,[r0]`, `bx lr` — i.e. they write a vptr (address point = vtable+8). Every other slot in `_ZTV18xPartyRelInterface` is `__cxa_pure_virtual`.
+
+So `xPartyRelInterface` is an abstract interface class, not an implementation — the object `CPartyMWIF::xParty` points to is somewhere else (a concrete class registered against this interface, or the npCoreDll-style `interface` struct returned by `xPartyRel::GetInterface`). The identification of `CPartyMWIF::xParty` stays **open**; the earlier tentative link to xParty.rel is neither confirmed nor refuted.
