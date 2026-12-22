@@ -75,6 +75,6 @@ The plan adds no new gate and authorizes nothing: it defines the discriminant (h
 
 ## 5. Continuity note
 
-This batch was executed locally without network write access to GitHub from the tool environment (no credential present). Commits on `agent/deepseek-frank-continuation-2026-12-22` are local until the operator publishes them; nothing was written to `main`.
+Committed and published on `agent/deepseek-frank-continuation-2026-12-22` (evidence commit cdbc0f4, continuity/plan commit 92c2843), read back from the remote; remote `main` remains 722bd4998d1df8c8b107e72c634e5720fa92d13b and was not touched. No merge, no pull request, no force push.
 
 No CI was triggered: the change is documentation plus a re-derivation, and no product code, firmware or acceptance criterion changed.
