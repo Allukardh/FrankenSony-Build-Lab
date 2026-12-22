@@ -78,3 +78,14 @@ The plan adds no new gate and authorizes nothing: it defines the discriminant (h
 Committed and published on `agent/deepseek-frank-continuation-2026-12-22` (evidence commit cdbc0f4, continuity/plan commit 92c2843), read back from the remote; remote `main` remains 722bd4998d1df8c8b107e72c634e5720fa92d13b and was not touched. No merge, no pull request, no force push.
 
 No CI was triggered: the change is documentation plus a re-derivation, and no product code, firmware or acceptance criterion changed.
+
+## 6. Reading coverage — whole repository
+
+All 321 files tracked at base 722bd499 were examined; no file was unreadable or missing. Core normative documents were read directly by the continuation agent; the worklog corpus, the two large permanent records and the code/workflow surface were read exhaustively in bounded batches, each confirming per-file coverage.
+
+- Direct: START_HERE, AGENTS, CHAT_HANDOFF, WORKING_AGREEMENT, PROJECT_CONTINUITY_STANDARD, GOVERNANCE, README, ROADMAP, CANONICAL_STATE, DECISIONS, NATIVE_ROUTES, B03 plan, POST_0261_EXTENSIBILITY, ARCHIVE_INDEX, per-area READMEs, and the four most recent 2026-12-16 worklogs.
+- Worklogs (207 with worklog/README.md): 2026-09-12..09-15 (43), 2026-12-03 (41), 2026-12-04 (38), 2026-12-05 + 2026-12-07 (30), 2026-12-09..11 (32), 2026-12-14..16 (22).
+- Permanent records: FRANK_CONTINUITY_LOG.md (1823 lines, 178 dated entries) and EVIDENCE_INDEX.md (896 lines).
+- Code surface: .github/workflows (24), diagnostics (42), patches + runtime + diagnostics Python + HOST_CONTEXT_BRIDGE.md + HISTORY.md.
+
+Two read-only observations that change no gate and no plan: CI artifacts labelled "not receiver or firmware" do carry the zImage, static ARM sysroots and the integrated receiver binary (mitigations present: one-day retention, overwrite, member and GITHUB_SHA/run-id validation), and no workflow carries provenance attestation. Diagnostic probes assume different firmware baselines — 0257 for clock-probe/default-fs, 0259 for function-status-probe, 0260 for cli-access — and two resolve identity dynamically; none is authorised for physical execution here.
