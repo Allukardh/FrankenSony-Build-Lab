@@ -38,3 +38,9 @@ The function contains no comparison against media type 29 and no direct referenc
 - Still open and concrete: **whether the end of a PARTY playback (media 29) natively reaches a `pb_send_msg_and_resume_home` call site** (the AUDIO notify-default branch, or `pb_party_stop`'s unnamed caller). That is the next discriminant and it is static: follow `a_pb_get_play_media_type` through `pb_aud_pb_notify_default_proc` and identify the unnamed caller at 0x58c5e8.
 
 No physical action, no PCM, no CI, no route or gate change; 0260 intact, 0261 reserved, Gate C blocked pending B2-B.
+
+## Addendum — attribution of the pb_party_stop caller
+
+The single caller of `pb_party_stop` at 0x58c5e8 is **not** inside `_ipod_start`: that symbol is 0x58bf84 with size 400 (ends 0x58c114). A prologue scan of the 0x400 bytes before 0x58c5e8 found no `push {…, lr}` boundary, so the containing function body starts further back than that window and remains unnamed in this scan. Attribution is therefore open: it is an unnamed region after `_ipod_start`, not the ipod start body.
+
+Also noted: `pb_aud_pb_notify_default_proc` reads `a_pb_get_play_media_type` once (0x760828) and passes a value in r2 to `pb_send_msg_and_resume_home` at 0x760840 (r2=0x1e, plus dlna-status guard) and at 0x760da4 (r2=r4, value not traced here). The function has **no** comparison against media 29, so the question "does PARTY (29) end reach this call site" cannot be answered from a constant test; it depends on the traced caller paths.
