@@ -249,3 +249,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 5: PartyStartStop.rel .rodata carries xMINT/xParty, xMB/xMB, CautionService/CautionService, xFw/xFw, partyMsg, pluginInfo, error; the REL imports generic xXIF_CStub::GetInterface (not the typed xXIF_CStubParty stub).
 - Reconciles the earlier slot mismatch: CPartyMWIF::xParty calls slots +0x10/+0x18/+0x20 on a generic raw interface table for the xMINT/xParty service, not the C++ vtable of xXIF_CStubParty (pbk_party_stop at +0x6c).
 - Remaining gap: map the generic-interface slot indices to the service FunctionIDs (0x76 etc.). No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: CONFIRMED native UI chain (app 72 -> xParty.rel -> service -> message 16 -> HOME)
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addenda 8/9: xPartyRel static interface struct (0x21a14) matches CPartyMWIF slots exactly — +0x10 ListenerStopMwIf (0x34e8), +0x18 SingerStartMwIf (0x3450), +0x20 SingerStopMwIf (0x3410). CPartyMWIF::xParty is the xParty.rel interface (npCoreDll style), not the XIF stub.
+- Full chain: CPartyMWIF::StopListener → ListenerStopMwIf → vptr+0x28 (0x3d34 thunk) → xPartyRel::ListenerStop (0x3cf0) → flag byte + PartyMwCmd::SendCmd(1,0) → ListenerStopTransport (0x4db8) → xPartyStubMgr::pbk_party_stop (0x4e3c) → bdpprog xParty service FuncID 0x76 → CParty::pbk_party_stop → pbk_party_stop → msg 16 → dispatcher index 16 → pb_party_stop → pb_send_msg_and_resume_home (home flag + pbk_home_start + VFD).
+- Open: legitimacy of an AirPlay-side client using this served path; empirical behaviour of the AUDIO notify-default route at real session end.
+- No physical action, no PCM, no CI, no gate change.

@@ -163,3 +163,31 @@ Mapping the generic interface slots to the service FunctionIDs therefore needs d
 Disassembly of 0x6748 and 0x6a3c shows constructor-shaped bodies: load a global, `add r2,r2,#8`, `str r2,[r0]`, `bx lr` — i.e. they write a vptr (address point = vtable+8). Every other slot in `_ZTV18xPartyRelInterface` is `__cxa_pure_virtual`.
 
 So `xPartyRelInterface` is an abstract interface class, not an implementation — the object `CPartyMWIF::xParty` points to is somewhere else (a concrete class registered against this interface, or the npCoreDll-style `interface` struct returned by `xPartyRel::GetInterface`). The identification of `CPartyMWIF::xParty` stays **open**; the earlier tentative link to xParty.rel is neither confirmed nor refuted.
+
+## Addendum 8 — CONFIRMED: CPartyMWIF::xParty is the xParty.rel interface struct
+
+`xPartyRel` static `interface` struct at 0x21a14 (192 bytes, 48 pointers, REL-type-23 relocations) matches the CPartyMWIF call slots exactly:
+
+```text
++0x10 -> xPartyRel::ListenerStopMwIf(bool)   (0x34e8)
++0x18 -> xPartyRel::SingerStartMwIf(bool)    (0x3450)
++0x20 -> xPartyRel::SingerStopMwIf(bool)     (0x3410)
+```
+
+So `CPartyMWIF::xParty` **is** the interface exported by `xParty.rel`; the slot mismatch with `xXIF_CStubParty` is because app 72 uses this npCoreDll-style interface struct, not the XIF stub vtable.
+
+## Addendum 9 — the full native UI chain to HOME
+
+```text
+CPartyMWIF::StopListener          slot +0x10
+ -> xPartyRel::ListenerStopMwIf   0x34e8  (GetInstance -> vptr+0x28)
+ -> 0x3d34 thunk -> xPartyRel::ListenerStop(bool)  0x3cf0
+       stores the flag byte, then PartyMwCmd::SendCmd(1, 0)    (async command)
+ -> xPartyRel::ListenerStopTransport  0x4db8  (command handler, no direct caller)
+ -> xPartyStubMgr::pbk_party_stop     0x4e3c
+ -> bdpprog xParty service FuncID 0x76 -> CParty::pbk_party_stop -> pbk_party_stop
+ -> message 16 (state payload) -> dispatcher 0x58c114 index 16 -> pb_party_stop
+ -> pb_send_msg_and_resume_home -> home flag + pbk_home_start + VFD updates
+```
+
+Same shape for SingerStartMwIf (+0x18) and SingerStopMwIf (+0x20) through their xPartyRel bodies; the stop path is the one that resumes HOME.
