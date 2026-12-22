@@ -266,3 +266,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 ## 2026-12-22 — branch archive cleanup (operator approved)
 
 - Old ChatGPT-era working branches consolidated: 8 archived as immutable tags `archive/*` (tips not ancestors of main) and all 15 old branch refs deleted; 7 were already ancestors of main and needed no tag. Mapping in [ARCHIVE_INDEX](ARCHIVE_INDEX.md). Remote refs now: `main`, this work branch, the 8 tags, and GitHub pull refs for the 4 closed PRs (#1–#4). Nothing lost; `main` unchanged at 722bd499.
+
+## 2026-12-22 — PARTY CLI inventory (0260): no state-0 stop command
+
+- [Evidence](airplay/BACKEND_CONTRACT.md) addendum: command strings enumerated. `party_data_send [count] [file]` -> handler `_party_send_data_start` -> playback message **25** (payload 0x54 bytes; count << 10); `party_data_stop` -> `pb_party_stop_send_data` (clears global+0x15). No CLI command triggers message 16 / `pb_party_stop` (state 0); the only `party_stop` is message 22 (limbo).
+- Consequence: the OPEN transit item stands — backend teardown cannot be a plain CLI command today.

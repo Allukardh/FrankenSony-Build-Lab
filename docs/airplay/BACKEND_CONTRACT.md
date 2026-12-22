@@ -71,3 +71,23 @@ Gate C     BLOCKED (first controlled PCM)
 ## References
 
 `docs/airplay/HOST_CONTEXT_BRIDGE.md`, `docs/airplay/README.md`, `docs/airplay/DECISIONS.md` (D-004, D-006, D-007, D-008, D-014, D-016, D-019, D-021, D-025, D-026, D-027), `docs/airplay/HISTORY.md` phases 7–9, `docs/airplay/B2B_TEARDOWN_MAP.md`, worklog `2026-09-14-gateB1-omni-cli-tree-preflight.md`.
+
+## Addendum — CLI command inventory for PARTY in 0260 (static)
+
+Command strings present in the accepted bdpprog:
+
+```text
+party_listener_start      party_singer_start        party_set_sample_rate [rate]
+party_data_send [count] [file_name_in_us...]        party_data_stop
+party_stop                get_party_state            get_party_option_item
+set_party_option_item     party_set_title            party_set_artist
+party_set_album           party_set_singer_name      party_set_ch_type
+party_set_cur_time        party_set_total_time       party_set_timer
+party_icon_show           party_del_timebar          party_pbc_set
+party_set_homeshare       party_get_homeshare        party_set_skb_active
+party_get_skb_active
+```
+
+`party_data_send` handler (`_party_send_data_start` 0x58d224) parses the count, shifts it left 10, copies the file name and sends playback message **0x19 = 25** (`c_app_send_msg`, payload 0x54 bytes). `party_data_stop` (`_party_send_data_stop`) just calls `pb_party_stop_send_data` (clears a byte at global+0x15).
+
+**No CLI command performs the state-0 native stop** (message 16 -> `pb_party_stop`): the only `party_stop` maps to `_playback_cli_party_stop` -> message 22 -> `pb_party_stop_internal` (limbo). The OPEN item in this contract therefore stands: the backend teardown transit cannot be a plain CLI command today.
