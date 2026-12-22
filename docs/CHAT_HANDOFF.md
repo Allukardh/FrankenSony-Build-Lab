@@ -224,3 +224,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum: `pbk_party_stop(r0)` stores the argument as the 4-byte message-16 payload; OSC stop item passes state 0 under `cmp r3,#0x1d` (media 29 = PARTY); the xParty service passes the request state.
 - `pb_party_stop(state)`: 0 → stop timer/media, hide party widgets/ID3, mute HDMI/analog/SPDIF/amp, then `pb_send_msg_and_resume_home`; 1 → `pb_party_uninit` + resume HOME; 2 → log only; anything else → `pb_party_stop_internal` (limbo).
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: xParty.rel (native party engine) calls the xParty service pbk_party_stop
+
+- [Evidence](airplay/B2B_TEARDOWN_MAP.md) addendum 2: of the 170 `.rel`, three reference the xParty client stub (PseudoMusicPlayer, xMraPlugin, xParty); only `xParty.rel` uses the stop method — `xPartyStubMgr::pbk_party_stop` called from SingerStopEngine (0x4304), ListenerStartFromApp (0x4958), ListenerStopTransport (0x4e3c).
+- `xParty.rel` is the native PARTY engine (`xPartyRel_GetInterface`, `xPartyRelInterface` vtable 0x214a8 mostly pure virtual, PXPORT surface with stop_party / transport_listener_stop / party_mwif_singer_stop).
+- Chain: xPartyRel -> xPartyStubMgr::pbk_party_stop -> bdpprog xParty service FuncID 0x76 -> CParty::pbk_party_stop -> pbk_party_stop -> msg 16 -> pb_party_stop -> pb_send_msg_and_resume_home.
+- Open: confirm whether CPartyMWIF::xParty points at this module interface. No physical action, no PCM, no CI, no gate change.

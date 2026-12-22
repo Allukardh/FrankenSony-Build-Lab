@@ -107,3 +107,17 @@ other   : pb_party_stop_internal  (the limbo path)
 ```
 
 So message 16 with payload 0 is the full "stop + mute + resume HOME" state; anything outside 0/1 falls to the internal limbo path.
+
+## Addendum 2 — the native party engine module (xParty.rel) calls the service
+
+Among the 170 `.rel` modules, three reference the `xParty` client stub: `PseudoMusicPlayer.rel`, `xMraPlugin.rel` and **`xParty.rel`**. Only `xParty.rel` actually uses the stop method: it declares `xPartyStubMgr::pbk_party_stop(XIF_ConfigPartyStopState)` and calls it from three places:
+
+```text
+0x4304   xPartyRel::SingerStopEngine+0x24
+0x4958   xPartyRel::ListenerStartFromApp+0x178
+0x4e3c   xPartyRel::ListenerStopTransport+0x84
+```
+
+`xParty.rel` (xPartyRel) is the native PARTY engine: it exposes `xPartyRel_GetInterface`, `xPartyRelInterface` (vtable `_ZTV18xPartyRelInterface` @0x214a8, mostly `__cxa_pure_virtual`), and a large PXPORT command surface (`stop_party`, `transport_listener_stop`, `party_mwif_singer_stop`, `PXPORT_api_stop`, `SingerStop*`, `ListenerStop*`, `PartyMwIfCmd::SingerStop/ListenerStop`).
+
+So the party middleware module itself calls the bdpprog `xParty` service method; the earlier observation that `CPartyMWIF::xParty` slots (+0x10/+0x18/+0x20) do not match `xXIF_CStubParty` is consistent with `CPartyMWIF` pointing at a different interface (possibly this module interface), which is still to be confirmed.
