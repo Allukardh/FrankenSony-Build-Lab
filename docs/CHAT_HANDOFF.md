@@ -146,3 +146,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `Party::pbk_party_singer_start` and `pbk_party_stop` have only the XIF dispatcher as caller: service-side entries, no internal host caller. Verdict: `PartyStartStop.app72 + CPartyMWIF + xParty` is DOWNSTREAM of source selection — **not** an A01 acquisition origin; do not use `pbk_party_singer_start` as a source-switch primitive.
 - Next bounded screen: callers of `CAppTransitionController::CheckPermission` through the installed interface table/vtable (no directed caller exists), i.e. resolve the interface table rather than a direct `BL`.
 - Limits: direct BL edges inside accepted bdpprog .text only; indirect/vtable calls not covered. No route added, no gate changed, no physical action, no PCM.
+
+## 2026-12-22 — Transition controller vtable resolution (no second entry)
+
+- [Evidence](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md): `_ZTV24CAppTransitionController` @0x47b028 (address point 0x47b030, size 132), zero in file and filled by `.rel.dyn` (R_ARM type 2) — which is why the raw scan saw only `.dynsym`. Slot map resolved: `StartNewRequest` +0x3c, `CheckPermission` +0x40, `InactivateApplication` +0x44 … `EndCurrentRequest` +0x68. Self-check: CheckPermission itself calls `[r3,#0x44]` (InactivateApplication) and `[r3,#0x68]` on failure — map corroborated by the code that uses it.
+- Disposition: CheckPermission/StartNewRequest are virtual members reached only through the object vtable; there is **no second entry** into the transition funnel. Any A01 acquisition must arrive through `RequestStartUpApp`/`RequestTerminateApp` (+0x2c/+0x30) from a registered application interface — the already-mapped A02/A03 shape.
+- No route added, no gate changed, no physical action, no PCM.

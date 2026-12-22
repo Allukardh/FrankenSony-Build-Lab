@@ -880,3 +880,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — native xParty service is downstream of source selection
 
 [Evidence](worklog/2026-12-22-frank15-xparty-service-does-not-touch-source-transaction.md). Bounded direct-call scan: the Party/xParty surface (XIF server `sXIF_SStubParty`, `Party` class) calls only power/standby/mute IFCON helpers (`set_bdv_host_status`, `set_playing_music`, `set_amp_mute_req`, `set_party_status`), `a_amb_resume_app` and two XMB menu callbacks — no function/source-transition entry. `pbk_party_singer_start`/`pbk_party_stop` are XIF service-side entries with no internal caller. Candidate closed as a negative: PartyStartStop(app72)+CPartyMWIF+xParty is downstream of source selection and is not an A01 origin. No route or gate change.
+
+## 2026-12-22 — transition controller vtable: single entry confirmed
+
+[Evidence](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md). `_ZTV24CAppTransitionController` (address point 0x47b030) registers `StartNewRequest` at +0x3c and `CheckPermission` at +0x40; both are virtual members with no directed/PLT caller in `.text`, so the funnel has no second entry. Any A01 acquisition must arrive via `RequestStartUpApp`/`RequestTerminateApp` (+0x2c/+0x30) from a registered application interface (A02/A03 shape). No gate or route change.
