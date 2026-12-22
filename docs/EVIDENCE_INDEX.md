@@ -904,3 +904,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [Transition controller vtable slot resolution](worklog/2026-12-22-frank15-transition-controller-vtable-slot-resolution.md) — `_ZTV24CAppTransitionController` slots resolved from `.rel.dyn` (StartNewRequest +0x3c, CheckPermission +0x40, InactivateApplication +0x44); no second entry into the funnel. No route or gate change.
 
 - 2026-12-22: [`--requestor` producer inventory](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md) — 9 files carry the requestor literal in the accepted rootfs; the category is a formatted option, not an identity. No new admission surface.
+
+- 2026-12-22: [Native AUDIO request producer chain closed](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md) — constant requestor 4 and target 14 in `ReqStartDefaultApp` (0x5f10), sole caller `UpdateMainState+0x134`; full chain from IFCON command to ExecuteFunctionChangeRequest evidenced. No route or gate change.

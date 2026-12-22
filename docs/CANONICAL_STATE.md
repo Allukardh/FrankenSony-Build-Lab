@@ -888,3 +888,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — `--requestor` producer inventory
 
 [Evidence](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md). Nine files in the accepted rootfs carry the `requestor` literal (FunctionService, PseudoWebBrowser with a hardcoded `--requestor 0`, xLfxBivlBridging, xLfxDial, xMB_Plugin_Input/Music/Video, xPlayerService, libX2). The requestor category is a formatted option supplied by the requesting component, gated by the target descriptor +0x164 policy field and the static RequestorEntry table. No new admission surface; no gate or route change.
+
+## 2026-12-22 — native AUDIO request producer chain closed
+
+[Evidence](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md). `ReqStartDefaultApp` (FunctionService.rel 0x5f10) is the sole producer of the AUDIO request: status 9 branch at 0x60cc with a constant requestor 4 and target 14, called only from `FunctionServiceSM::UpdateMainState+0x134`. Full chain evidenced: IFCON command → DetectFunctionCommandWithFactor → UpdateMainState → ReqStartDefaultApp → SystemManager → CheckPermission → TransactionCreate → ExecuteFunctionChangeRequest. The requestor value is not caller-influenced, so the software surface cannot start the chain without an existing FunctionCommand. No route or gate change.

@@ -1841,3 +1841,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — `--requestor` producer inventory
 
 [Evidence](worklog/2026-12-22-frank15-requestor-option-producer-inventory.md). Producer-side screen completing the 2026-12-07 consumer-side requestor-policy ledger: 9 files in the accepted rootfs carry the requestor literal, with PseudoWebBrowser hardcoding `--requestor 0` and the rest formatting `%d` from their own request context (app_type, base_url, media_pos, trackNumber, boot_type, device_type, url_type, C4TargetApp, vup_type). The category is a formatted argument under the requester control and the target descriptor +0x164 policy gate, not an identity. No new admission surface, no route or gate change, no CI, no physical action, no PCM.
+
+## 2026-12-22 — native AUDIO request producer chain closed
+
+[Evidence](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md). FunctionServiceRel::ReqStartDefaultApp (0x5f10) is the single producer of the AUDIO request, with constant requestor 4 and target 14 in the status 9 branch (0x60cc), and only FunctionServiceSM::UpdateMainState calls it. The local chain IFCON command -> DetectFunctionCommandWithFactor -> UpdateMainState -> ReqStartDefaultApp -> SystemManager -> CheckPermission -> TransactionCreate -> ExecuteFunctionChangeRequest is now closed end to end from the accepted binaries; the requestor value is hardcoded and cannot be influenced by a caller. No route or gate change, no CI, no physical action, no PCM.
