@@ -110,6 +110,8 @@
 
 [Passive source-trigger observation plan](A01_PASSIVE_SOURCE_TRIGGER_PLAN.md): NOT AUTHORIZED, not executed (2026-12-22). Discriminant is a host software-origin request versus an IFCON/syscon-originated command acknowledged by the host, under ordinary operator use with read-only UI/VFD/`FUNCTION_OF_SYSCON` observation and manual AUDIO as the control. Adds no route, no gate and no authorization; D-030 threshold unchanged.
 
+[Transition request funnel and PartyStartStop module](../worklog/2026-12-22-frank15-transition-request-funnel-and-party-startstop-module.md): in libX2 the transition request is a single funnel (`CheckPermission` → `TransactionCreate`/`ExecuteFunctionChangeRequest` → `PostFunctionChangeRequest`); the bdpprog XIF server `sXIF_SStubplSMgrSTAR` has no attested `.rel` client (0/170); 87/170 `.rel` use `RequestStartUpApp` via `XAppBase`. New candidate family, never reversed: `PartyStartStop.rel` (app 72, profile (0,0,0)) is the native PARTY start/stop UI with `CPartyMWIF::{StartSinger,StopSinger,StopListener}` over `xParty`. Bounded static scan; no route added and no threshold change.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
