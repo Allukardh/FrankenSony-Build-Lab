@@ -165,3 +165,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - The chain is now closed end to end: IFCON FunctionCommand → DetectFunctionCommandWithFactor → UpdateMainState → ReqStartDefaultApp(9) → ASM/SystemManager → CheckPermission (+0x40, eight checks) → TransactionCreate (policy value 1) → ExecuteFunctionChangeRequest → PostFunctionChangeRequest.
 - Consequence: the requestor category is hardcoded and not influenced by any caller; the software surface cannot start this chain without a FunctionStatus/FunctionCommand existing first (IFCON/syscon = hardware origin). No route added, no gate changed. The passive ordinary-use observation remains the sharper remaining question.
 - No CI, no physical action, no PCM.
+
+## 2026-12-22 — all writers of the FunctionServiceSM pending triple enumerated
+
+- [Evidence](worklog/2026-12-22-frank15-pending-target-writers-complete-enumeration.md): stores to this+0x14/+0x18/+0x1c inside FunctionServiceSM symbols — Init, ctor, DetectDisc, UpdateMainState (two sites), InitAppLaunch (called from SystemManagerReadyStateMessageHandler+0x1c), Exec_exec_menu (UpdateMenuState+0x174), and DetectFunctionCommandWithFactor (0x3144, the only externally driven one).
+- No hidden writer, no new software-origin candidate: `InitAppLaunch` reacts to an already-reported SystemManager ready state (1/2, codes 0xf8/8), not a caller-supplied target. IFCON function command remains the only external driver into the state machine.
+- Next: the empirical question (passive ordinary-use TV/BT observation, `airplay/A01_PASSIVE_SOURCE_TRIGGER_PLAN.md`) remains separately authorized; no further static writer exists in this module.
+- No CI, no physical action, no PCM; no route or gate change.

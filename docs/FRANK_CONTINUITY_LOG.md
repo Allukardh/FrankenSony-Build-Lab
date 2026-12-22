@@ -1845,3 +1845,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — native AUDIO request producer chain closed
 
 [Evidence](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md). FunctionServiceRel::ReqStartDefaultApp (0x5f10) is the single producer of the AUDIO request, with constant requestor 4 and target 14 in the status 9 branch (0x60cc), and only FunctionServiceSM::UpdateMainState calls it. The local chain IFCON command -> DetectFunctionCommandWithFactor -> UpdateMainState -> ReqStartDefaultApp -> SystemManager -> CheckPermission -> TransactionCreate -> ExecuteFunctionChangeRequest is now closed end to end from the accepted binaries; the requestor value is hardcoded and cannot be influenced by a caller. No route or gate change, no CI, no physical action, no PCM.
+
+## 2026-12-22 — pending target writers fully enumerated
+
+[Evidence](worklog/2026-12-22-frank15-pending-target-writers-complete-enumeration.md). Complete enumeration of stores to the FunctionServiceSM pending target/type/factor: Init, ctor, DetectDisc, UpdateMainState (two sites), InitAppLaunch (called from SystemManagerReadyStateMessageHandler), Exec_exec_menu (UpdateMenuState) and DetectFunctionCommandWithFactor (0x3144, the only externally driven writer). No hidden software-origin writer; the IFCON function command remains the only external driver. No route or gate change, no CI, no physical action, no PCM.

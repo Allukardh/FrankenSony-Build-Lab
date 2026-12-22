@@ -892,3 +892,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — native AUDIO request producer chain closed
 
 [Evidence](worklog/2026-12-22-frank15-native-audio-request-producer-chain-closed.md). `ReqStartDefaultApp` (FunctionService.rel 0x5f10) is the sole producer of the AUDIO request: status 9 branch at 0x60cc with a constant requestor 4 and target 14, called only from `FunctionServiceSM::UpdateMainState+0x134`. Full chain evidenced: IFCON command → DetectFunctionCommandWithFactor → UpdateMainState → ReqStartDefaultApp → SystemManager → CheckPermission → TransactionCreate → ExecuteFunctionChangeRequest. The requestor value is not caller-influenced, so the software surface cannot start the chain without an existing FunctionCommand. No route or gate change.
+
+## 2026-12-22 — pending target writers fully enumerated
+
+[Evidence](worklog/2026-12-22-frank15-pending-target-writers-complete-enumeration.md). All stores to the FunctionServiceSM pending triple (this+0x14/+0x18/+0x1c) are accounted for: Init/ctor, DetectDisc, UpdateMainState (two sites), InitAppLaunch (from SystemManagerReadyStateMessageHandler), Exec_exec_menu (UpdateMenuState) and DetectFunctionCommandWithFactor (0x3144) — the only externally driven writer. No hidden software-origin writer; no gate change.
