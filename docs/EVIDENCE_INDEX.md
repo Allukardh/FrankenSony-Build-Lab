@@ -910,3 +910,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [Pending target writers fully enumerated](worklog/2026-12-22-frank15-pending-target-writers-complete-enumeration.md) — seven writers of this+0x14/+0x18/+0x1c, only DetectFunctionCommandWithFactor externally driven; no hidden software-origin writer.
 
 - 2026-12-22: [Operator clarification — manual source selection native; session-end rule](worklog/2026-12-22-frank15-operator-clarification-manual-source-selection-and-session-end.md) — automatic AUDIO acquisition withdrawn (D-013 superseded), B2-A closed by policy, session-end matrix confirmed; remaining: B2-B, Gate C, integration, 0261.
+
+- 2026-12-22: [B2-B native teardown helper map](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) — `pb_send_msg_and_resume_home` ~50 callers incl. AUDIO notify-default and `pb_party_stop`; CLI path never calls it. Open: whether media 29 reaches a call site.

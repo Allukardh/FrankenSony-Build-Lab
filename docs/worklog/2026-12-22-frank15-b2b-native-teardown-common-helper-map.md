@@ -1,0 +1,40 @@
+# Frank 15 — B2-B: the native "stop and resume HOME" helper and who calls it
+
+2026-12-22 (eighth bounded batch of this continuation session; first after the operator's 2026-12-22 clarification that closed B2-A by policy). Base `main` 722bd4998d1df8c8b107e72c634e5720fa92d13b; work branch `agent/deepseek-frank-continuation-2026-12-22`. Accepted bdpprog 2ce4ba87313c54cb0576837b713b75d96015bcadfa5aeeea552bcdbc4c4e5186. `pyelftools` + `capstone`; static only.
+
+## Question
+
+B2-B is now the next gate: after a session ends the Frank must return to a normal state. The CLI `party_stop` path is known to leave the `playback` application paused (the `NOT.USE`/HOME-blocked limbo). Which native path actually performs "stop + resume HOME", and who invokes it?
+
+## Result
+
+`pb_send_msg_and_resume_home` @ 0x592b64 (size 96) in bdpprog is the **common native helper** — it has about **50 direct callers** across every playback family: `pb_bd_normal_stop_key_proc`, `pb_cd_normal_stop_key_proc`, `pb_dvd_*`, `pb_jpeg_*`, `pb_mov_*`, `pb_vcd_*`, `pb_radio_normal_return_key_proc`, `pb_dlna_stop_key_proc` / `pb_dlna_return_key_proc`, `dlna_streaming_forced_terminate`, `pb_bluetooth_stop`, `pb_ipod_*`, `pb_system_key_proc` (several sites), `pb_osc_item_*`, `pb_one_touch_play_proc`, `pb_misc_pre_trayin/trayout_msg_proc`, `pb_warn_msg_proc`, `pb_parent_ctrl_*`, `pb_stop_finish_with_pause_state`, `pb_normal_parse_resume_stop`, `pb_hdm_play_target_msg_proc`, `pb_start_playback_fail_proc`, `pb_buildin_demo_pbc_stt_proc`, `pb_playback_dmr_tmout_return_xmb_proc` — and, relevant here, the **AUDIO** and **PARTY** paths below.
+
+Two sibling helpers exist with the same signature family: `pb_resume_home_with_param` 0x592bc4 (96) and `pb_resume_home` 0x59f884 (128); no direct caller found for either in this scan, so the shared entry is the `pb_send_msg_and_resume_home` one.
+
+### AUDIO's own notify-default chain
+
+```text
+pb_notify_proc 0x59ce08 (+0x27c)
+  -> pb_aud_notify_proc 0x760f58 (212)
+  -> pb_aud_notify_default_proc 0x760ed8 (128)
+  -> pb_aud_pb_notify_default_proc 0x760548 (2440)
+       -> pb_send_msg_and_resume_home  call @ 0x760840   (guarded: dlna status == 2; media type read via a_pb_get_play_media_type; args r2=0x1e)
+       -> pb_send_msg_and_resume_home  call @ 0x760da4
+```
+
+The function contains no comparison against media type 29 and no direct reference to a `party` symbol: it is a generic AUDIO-function notify handler, so whether PARTY (media 29) reaches one of those two call sites is **not** established here.
+
+### PARTY paths
+
+- `pb_party_stop` @ 0x5815c4 (464) calls `pb_send_msg_and_resume_home` at 0x581750. It has a **single** direct caller, an unnamed body at 0x58c5e8 inside the `_ipod_start` region (nearest-symbol attribution only — not a verified containing symbol).
+- The CLI stop path is different and is the known limbo: `_playback_cli_party_stop` 0x58d328 → `pb_party_send_stop_internal_msg` 0x5814c0 → `pb_party_stop_internal` 0x5814ec — none of them calls `pb_send_msg_and_resume_home`.
+- Other PARTY entry points exist and must not be conflated: `pbk_party_stop` 0x5831b4 (92), `Party::pbk_party_stop` 0x82210c, `CParty::pbk_party_stop` 0x826358.
+
+## What this means for B2-B
+
+- The native "stop + resume HOME" primitive is **shared and ubiquitous**; the AUDIO function itself has a notify-default path that invokes it, and one PARTY-specific `pb_party_stop` does too.
+- The CLI limbo is explained: the CLI path never calls the helper.
+- Still open and concrete: **whether the end of a PARTY playback (media 29) natively reaches a `pb_send_msg_and_resume_home` call site** (the AUDIO notify-default branch, or `pb_party_stop`'s unnamed caller). That is the next discriminant and it is static: follow `a_pb_get_play_media_type` through `pb_aud_pb_notify_default_proc` and identify the unnamed caller at 0x58c5e8.
+
+No physical action, no PCM, no CI, no route or gate change; 0260 intact, 0261 reserved, Gate C blocked pending B2-B.
