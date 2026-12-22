@@ -278,3 +278,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - Transit findings: CLI `party_stop` = message 22 (limbo, rejected); native state-0 stop (message 16) producers are the on-screen stop item, the served xParty method FuncID 0x76 (used by xParty.rel and app 72), and the diagnostic CLI `audio_in test quit` (`_playback_cli_audio_in_test_quit` calls `pb_send_msg_and_resume_home` with media 0x19 — test path, not product).
 - Options recorded: A) xParty XIF method from an X2-module context; B) add a 0261 CLI command performing the state-0 stop; C) diagnostic handler (rejected scope). Recommendation: settle with the backend hosting model and the B2-B physical validation.
 - No gate change, no physical action, no PCM, no CI.
+
+## 2026-12-22 — host policy oracle for the AirPlay session-end matrix
+
+- New test: diagnostics/offline/test_airplay_session_policy.py — 8/8 PASS locally (uv python 3.12). Encodes the 2026-12-22 accepted matrix: home allowed only on clean_teardown or session_timeout with ownership and no manual override; pause/active_state_timeout/track_gap/reconnect never HOME; no event ever changes source; teardown required only on definitive end.
+- Host-only predicate oracle; no device contact; not an implementation.
