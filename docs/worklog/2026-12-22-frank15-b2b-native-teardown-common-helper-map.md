@@ -44,3 +44,21 @@ No physical action, no PCM, no CI, no route or gate change; 0260 intact, 0261 re
 The single caller of `pb_party_stop` at 0x58c5e8 is **not** inside `_ipod_start`: that symbol is 0x58bf84 with size 400 (ends 0x58c114). A prologue scan of the 0x400 bytes before 0x58c5e8 found no `push {…, lr}` boundary, so the containing function body starts further back than that window and remains unnamed in this scan. Attribution is therefore open: it is an unnamed region after `_ipod_start`, not the ipod start body.
 
 Also noted: `pb_aud_pb_notify_default_proc` reads `a_pb_get_play_media_type` once (0x760828) and passes a value in r2 to `pb_send_msg_and_resume_home` at 0x760840 (r2=0x1e, plus dlna-status guard) and at 0x760da4 (r2=r4, value not traced here). The function has **no** comparison against media 29, so the question "does PARTY (29) end reach this call site" cannot be answered from a constant test; it depends on the traced caller paths.
+
+## Addendum 2 — the unnamed caller is the playback message dispatcher; there is a native party-stop message branch
+
+Prologue scan: the caller at 0x58c5e8 lives in a function that starts at **0x58c114** (the `push {r4, r5, r6, r7, r8, lr}` immediately after `_ipod_start` ends at 0x58c114). Its calls identify it as the **playback application message dispatcher**: it calls `playback_app_process_msg_event` (0x5901b4), `pb_sema_lock`, and dispatches to `pb_acfg_msg_proc`, `pb_scom_msg_proc`, `pb_warn_msg_proc`, `pb_ipod_auth_msg_proc`, `pb_ipod_notify_msg_proc`, `pb_function_xmb_control_msg_proc`, `_ipod_start`.
+
+Party branches inside that dispatcher:
+
+```text
+0x58c5dc  bl pb_party_singer_start
+0x58c5e4  ldr r0,[r4]        ; message word 0
+0x58c5e8  bl pb_party_stop                 -> pb_send_msg_and_resume_home (stop + HOME)
+0x58c5f0  bl pb_party_stop_internal        -> the limbo variant (no resume-home)
+0x58c5fc  bl pb_normal_update_party_singer_name
+```
+
+So the native message space has a **party stop that cleans up and resumes HOME** (`pb_party_stop`) distinct from the internal-only variant that leaves the known limbo. That is the B2-B seam candidate: a native message, not a new mechanism.
+
+Open next: identify the exact message id selecting the 0x58c5e4 branch and which component emits it natively; then decide whether it can be produced through an existing sender API without fabricating events or borrowing identity.

@@ -186,3 +186,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md): `pb_send_msg_and_resume_home` (0x592b64, 96) is the common native helper with ~50 direct callers across every playback family (BD/CD/DVD/JPEG/MOV/VCD/radio/DLNA/BT/iPod/system-key/OSC/PARTY/AUDIO). AUDIO notify chain: `pb_notify_proc → pb_aud_notify_proc → pb_aud_notify_default_proc → pb_aud_pb_notify_default_proc` with two call sites (0x760840 guarded by dlna status 2, 0x760da4). `pb_party_stop` (0x5815c4) also calls it (0x581750) and has a single unnamed caller (0x58c5e8). The CLI path (`_playback_cli_party_stop → pb_party_send_stop_internal_msg → pb_party_stop_internal`) never calls it — which explains the known limbo.
 - Open and next: whether the end of PARTY playback (media 29) natively reaches a `pb_send_msg_and_resume_home` call site (follow `a_pb_get_play_media_type` through `pb_aud_pb_notify_default_proc`, and identify the caller at 0x58c5e8).
 - No physical action, no PCM, no CI, no route or gate change.
+
+## 2026-12-22 — B2-B: native party-stop message branch found (dispatcher at 0x58c114)
+
+- [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 2: the unnamed caller of `pb_party_stop` is the playback message dispatcher starting at 0x58c114. Inside it: `pb_party_singer_start` (0x58c5dc), `pb_party_stop` (0x58c5e8, arg = message word 0) which calls `pb_send_msg_and_resume_home`, the limbo variant `pb_party_stop_internal` (0x58c5f0) and `pb_normal_update_party_singer_name`.
+- So a native party-stop that cleans up **and resumes HOME** exists as a message branch. Open: the exact message id selecting that branch and which component emits it natively; whether it can be produced through an existing sender API without fabricating events or borrowing identity.
+- No physical action, no PCM, no CI, no gate change.
