@@ -894,3 +894,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-16: [Native notification predicates and HDMI status boundary](worklog/2026-12-16-frank15-native-notification-predicates-hdmi.md) — 104/104 static assertions, 16/16 abstract independent comparisons PASS; scoped HDMI consumer bypass, no source admission or runtime proof.
 
 - 2026-12-16: [Native resume tag producer audit](worklog/2026-12-16-frank15-native-resume-tag-producer-audit.md) — 84/84 static assertions PASS, all10 parameterized producers and six source-adjacent plain-resume destinations resolved; contextual tag, not source acquisition proof.
+
+- 2026-12-22: [Accepted inputs restored; A01 passive source-trigger plan](worklog/2026-12-22-frank15-accepted-inputs-restoration-and-passive-source-observation-plan.md) — accepted 0260 members/4.bin/rootfs/bdpprog and four X2 modules rehashed on a reset host; anchor partition re-derived (9/4/54 of 67), no new origin; plan [A01_PASSIVE_SOURCE_TRIGGER_PLAN](../airplay/A01_PASSIVE_SOURCE_TRIGGER_PLAN.md) NOT AUTHORIZED.

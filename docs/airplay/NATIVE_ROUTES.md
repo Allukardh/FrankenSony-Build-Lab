@@ -108,6 +108,8 @@
 
 [Native resume tag producer audit](../worklog/2026-12-16-frank15-native-resume-tag-producer-audit.md): prior Dec7 AMB/PSESONY lifecycle reconfirmed; all10 bounded direct parameterized resume producers classified (8 PSESONY, 2 BROWSER, length24), original temporary native tag set/clear and handle accessor bound; six source-adjacent plain resumes resolved as app-name-only. 84 static assertions PASS. Contextual software-origin reference, not qualified desired-AUDIO admission or new route; D-030 unchanged.
 
+[Passive source-trigger observation plan](A01_PASSIVE_SOURCE_TRIGGER_PLAN.md): NOT AUTHORIZED, not executed (2026-12-22). Discriminant is a host software-origin request versus an IFCON/syscon-originated command acknowledged by the host, under ordinary operator use with read-only UI/VFD/`FUNCTION_OF_SYSCON` observation and manual AUDIO as the control. Adds no route, no gate and no authorization; D-030 threshold unchanged.
+
 ## B2-B — session end and native resource release
 
 | ID | Native route / role | Status and selection rationale | Evidence and remaining discriminator |
