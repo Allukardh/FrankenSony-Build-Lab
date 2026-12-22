@@ -205,3 +205,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - So the native stop + resume-HOME is reachable from the xParty XIF service method `pbk_party_stop` — the same service the native PARTY UI (app 72, CPartyMWIF) uses. The limbo path is the CLI sender (message 22 → `pb_party_stop_internal`).
 - Open next: confirm the xParty service method mapping and whether an AirPlay-side client calling a served XIF method is legitimate under the project rules (identity/permission, and the exact method the native UI uses for stop-listener).
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: xParty pbk_party_stop = FuncID 0x76; CPartyMWIF vtable correction
+
+- [Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md) addenda 2/3: `sXIF_SStubParty::__CallServerHandler` dispatches FunctionID **0x76** to `Party::pbk_party_stop` (bl at 0x81ffa8). In libX2 `_ZTV15xXIF_CStubParty` (address point 0x4813c0) has `pbk_party_singer_start` +0x68, `pbk_party_stop` +0x6c, `pbk_party_prepare` +0x70.
+- Correction: `CPartyMWIF` (app 72) calls slots +0x10/+0x18/+0x20 — not the xXIF_CStubParty vtable — so app 72 does not use that stub through CPartyMWIF; the identity of `CPartyMWIF::xParty` is open.
+- Stands: the served xParty method pbk_party_stop (FuncID 0x76) reaches message 16 → pb_party_stop → pb_send_msg_and_resume_home. Open: who natively calls it.
+- No physical action, no PCM, no CI, no gate change.

@@ -54,3 +54,11 @@ No permission or identity check appears in this chain — only logging and forwa
 So the served `xParty` method that reaches `CParty::pbk_party_stop` → `pbk_party_stop` → message 16 → `pb_party_stop` → `pb_send_msg_and_resume_home` is **FunctionID 0x76**.
 
 Open: relate the client-side stub slots used by `CPartyMWIF` (+0x10 StopListener, +0x18 StartSinger, +0x20 StopSinger) to these FunctionIDs — the client stub class is obtained at runtime (`_ZN10CPartyMWIF6xPartyE` @0x1097c is a pointer), so the mapping needs the xXIF client stub definition, not a vtable present in the REL.
+
+## Addendum 3 — correction: CPartyMWIF does not use the xXIF_CStubParty vtable
+
+`_ZTV15xXIF_CStubParty` in libX2 (address point 0x4813c0) places `pbk_party_singer_start` at slot +0x68, `pbk_party_stop` at +0x6c and `pbk_party_prepare` at +0x70 (relocation-resolved, plus a second thunk constellation at +0x144..+0x148).
+
+`CPartyMWIF` in PartyStartStop.rel (app 72) instead calls slots **+0x10** (`StopListener(bool)`), **+0x18** (`StartSinger()`), **+0x20** (`StopSinger(bool)`) on its `xParty` member. Those are not the xXIF_CStubParty slots, so the native UI does **not** call the xParty XIF stub vtable through `CPartyMWIF` — the earlier statement that app 72 uses the served `xParty` service directly is corrected here: the identity of `CPartyMWIF::xParty` (an interface pointer set at runtime; the REL imports `xXIF::getSrvInfos`, `getServiceIndex`, `xXIF_CStub::GetInterface`, `xXIF_ReleaseIF`, `xXIF_CStubEvent`) remains open.
+
+What stands: the served `xParty` service method `pbk_party_stop` is FunctionID 0x76 and it reaches message 16 → `pb_party_stop` → `pb_send_msg_and_resume_home`. What changed: who natively calls that service method is not yet established from app 72.
