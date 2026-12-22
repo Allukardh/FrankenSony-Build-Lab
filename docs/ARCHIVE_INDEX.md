@@ -85,3 +85,22 @@ Operator explicitly closed retrospective audit on 2026-12-03, accepted missing h
 ## 2026-12-03 — Verified 0260 Drive backup and runtime startup correction
 
 [Evidence](worklog/2026-12-03-0260-drive-backup-confirmed-and-runtime-option-fix.md): Operator placed canonical firmware in Frank AI Bridge root (folder 1hFz4gZWiFizj-qoQZITY3H0sZVI5k-4P), Drive file 1MRGZrLiqkbAWzZVL_GGIs9IDCWhUyMHr, named UPDATA_M16R0260_CLEAN_ROOT_CLI_OMNI.zip (without _2). Downloaded full 107024599 bytes and locally computed SHA256 a1f7747b27f936bedb08dbf1fd4272160d956cd629ad179a0eecef3296c033fb and MD5 223c624b712546838bfcd8bc58fad4a2, all ZIP member CRC checks pass. Exact accepted corrected 0260 identity independently confirmed; filename differs but hash authoritative, not superseded failed unsuffixed package. No device readback or flash. Backup recovery from Drive confirmed; keep original file unchanged. CI manual run 47240859558 at 1bdb1c42a910d2ce6d59e25852ecb2c29eb8e88b in progress at last check; delayed original push run 47240989471/job 144732203850 at ba39bf3c9a201e9f32d145132fc4377b68c6cfbf failed in runtime startup after integrated build. Downloaded artifact 15790959751 365307 bytes, locally verified SHA256 47232c036bb424b0461f2bd30998d7618268fa20b45f563e3e1f7c062c8a31ad and CRCs. runtime-avahi.log: unrecognized option no-chroot; configure output Enable chroot(): no; upstream pinned main.c registers option only under ENABLE_CHROOT. Corrected script at 1f5f48742b4fd63896b858ec33160733b4940033 removes only unavailable launch option and asserts configured chroot=no; exact readback/inverse comparison. No versions or isolation gates changed, no physical action. Retry CI not yet confirmed. No deployment acceptance, B2 remains open.
+
+## 2026-12-22 — branch archive cleanup (operator approved)
+
+Old working branches from the ChatGPT chat transitions were consolidated. Content already in `main` was removed with no tag (the commits stay reachable through `main` history). Branches whose tip was **not** an ancestor of `main` were preserved as immutable annotated tags before deletion:
+
+```text
+archive/frank-0260-canonical-promotion      20d26e5a8c00ae004e2c6ee96b38d31ea905b729
+archive/frank-0260-corrective-offline-pass  480ad9ad35927d404b41857081ac24faf628c152
+archive/frank-0260-final-offline-pass       371385bfa3f8c1892cf0f4e6020e9ac163e5e392
+archive/frank-0260-physical-pass            54a176d58aaae9620d4168978e920fb995a81617
+archive/frank-ci-parallel-pilot             0a23d7b9a455d84c3e72b0a77b57480de99bf8b1
+archive/frank-legacy-independent-wire       7a181d9826ca78f6329b041ac490385d3d804759
+archive/frank-legacy-resource-privilege     282944276e28b36168863bb5e8381ef826fc0cc5
+archive/frank-legacy-rsa-qualification      11d60619adeb07f766ea0c1ccd3debd1ad3ca34a
+```
+
+Removed without a tag (already ancestors of `main`): `frank/0260-offline-pass`, `frank/0261-corrective-offline-pass`, `frank/promote-legacy-rsa`, `frank/promote-legacy-wire`, `frank/promote-legacy-resources`, `ci/parallel-integrated-qualification`, `lab/legacy-avahi-recovery-20261204`.
+
+Remaining remote refs: `main`, `agent/deepseek-frank-continuation-2026-12-22`, the eight `archive/*` tags, and GitHub pull refs for the four closed PRs (#1–#4, September 2026). Nothing was lost; only organisation changed.

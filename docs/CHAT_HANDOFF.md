@@ -262,3 +262,7 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - New: [airplay/BACKEND_CONTRACT.md](airplay/BACKEND_CONTRACT.md) — consolidates what the repo already decides for the backend binary: control channel = native in-process CLI (HOST_CONTEXT_BRIDGE §4/§7; standalone XIF closed at Gate A v4), teardown = native cleanup + HOME (not CLI party_stop; message 16), session/ownership rules (2026-12-22 clarification + D-016/D-025/D-027), PCM contract (PARTY 29, 4-byte frames, 44.1k S16_LE), gates.
 - OPEN item recorded: the channel decision names the CLI, but no CLI command performs the state-0 native stop; the served xParty method (FuncID 0x76) is the identified native route while the standalone-XIF client boundary was closed at Gate A v4 — a design decision to take with B2-B physical validation.
 - No physical action, no PCM, no CI.
+
+## 2026-12-22 — branch archive cleanup (operator approved)
+
+- Old ChatGPT-era working branches consolidated: 8 archived as immutable tags `archive/*` (tips not ancestors of main) and all 15 old branch refs deleted; 7 were already ancestors of main and needed no tag. Mapping in [ARCHIVE_INDEX](ARCHIVE_INDEX.md). Remote refs now: `main`, this work branch, the 8 tags, and GitHub pull refs for the 4 closed PRs (#1–#4). Nothing lost; `main` unchanged at 722bd499.
