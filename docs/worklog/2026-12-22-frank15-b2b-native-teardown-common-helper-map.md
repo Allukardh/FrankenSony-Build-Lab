@@ -62,3 +62,22 @@ Party branches inside that dispatcher:
 So the native message space has a **party stop that cleans up and resumes HOME** (`pb_party_stop`) distinct from the internal-only variant that leaves the known limbo. That is the B2-B seam candidate: a native message, not a new mechanism.
 
 Open next: identify the exact message id selecting the 0x58c5e4 branch and which component emits it natively; then decide whether it can be produced through an existing sender API without fabricating events or borrowing identity.
+
+## Addendum 3 — message id 16 is the party-stop-with-HOME branch; emitter not yet identified
+
+The dispatcher at 0x58c114 switches on the incoming message id: `cmp r6,#0x2d` then `ldrls pc,[pc,r6,lsl #2]` with a **46-entry** jump table at **0x58c194** (absolute addresses baked in the file). Decoded entries relevant to PARTY:
+
+```text
+index 15 (0x0f) -> 0x58c5dc  pb_party_singer_start
+index 16 (0x10) -> 0x58c5e4  pb_party_stop              (stop + resume HOME)
+index 22 (0x16) -> 0x58c5f0  pb_party_stop_internal     (limbo variant, no resume-home)
+index 20 (0x14) -> 0x58c5f8  pb_normal_update_party_singer_name
+index 37 (0x25) -> 0x58c5c8  pb_function_xmb_control_msg_proc
+index 14 (0x0e) -> 0x58c5d4  _ipod_start
+```
+
+Control: `pb_party_send_stop_internal_msg` (0x5814c0) sends message **0x16 = 22** through `c_app_send_msg` (`mov r1,#0x16` at 0x5814d8) — exactly the index whose branch is `pb_party_stop_internal`, the limbo path. The CLI uses that sender. So message **16** is the branch that gives stop + HOME, and the CLI sender is the message 22 one.
+
+Emitter search for id 16: a scan of every `c_app_send_msg` call for an immediate `mov r1,#0x10` yields exactly **one** candidate — 0x4dfeb0 in `a_cfg_monitor_scom_nfy` — which is not confirmed to target the playback message queue. The native emitter of message 16 is therefore **not identified yet**; it likely goes through the `playback_send_msg(struct*)` path rather than a literal-id call. `pb_party_stop_send_data` (0x581b64) is not a sender (it only clears a byte at a global +0x15).
+
+Open: locate the emitter of message 16 (and whether it is reachable from an existing legitimate API), and the payload word it passes in r0 (`ldr r0,[r4]` at 0x58c5e4).

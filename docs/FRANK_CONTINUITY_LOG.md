@@ -1857,3 +1857,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — B2-B: native stop+HOME helper mapped
 
 [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md). Started B2-B after B2-A closure by policy: pb_send_msg_and_resume_home (0x592b64) is the common native stop+resume-HOME helper with ~50 direct callers including the AUDIO notify-default chain (pb_notify_proc -> pb_aud_notify_proc -> pb_aud_notify_default_proc -> pb_aud_pb_notify_default_proc, two call sites) and pb_party_stop (0x5815c4, single unnamed caller 0x58c5e8). The CLI stop path never calls it, which explains the NOT.USE/HOME-blocked limbo. Open: whether PARTY media 29 end reaches a call site. No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: party-stop message id 16 decoded from the jump table
+
+[Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 3. The playback dispatcher (0x58c114) switches on message id through a 46-entry jump table at 0x58c194: index 16 selects pb_party_stop (stop + resume HOME), index 22 selects pb_party_stop_internal (limbo), index 15 pb_party_singer_start. Control: the CLI sender pb_party_send_stop_internal_msg transmits 0x16, matching the limbo index. The emitter of message 16 is not yet identified (only one c_app_send_msg candidate with immediate 0x10, in a_cfg_monitor_scom_nfy, unconfirmed). No physical action, no PCM, no CI, no gate change.

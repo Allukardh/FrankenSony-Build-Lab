@@ -192,3 +192,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 2: the unnamed caller of `pb_party_stop` is the playback message dispatcher starting at 0x58c114. Inside it: `pb_party_singer_start` (0x58c5dc), `pb_party_stop` (0x58c5e8, arg = message word 0) which calls `pb_send_msg_and_resume_home`, the limbo variant `pb_party_stop_internal` (0x58c5f0) and `pb_normal_update_party_singer_name`.
 - So a native party-stop that cleans up **and resumes HOME** exists as a message branch. Open: the exact message id selecting that branch and which component emits it natively; whether it can be produced through an existing sender API without fabricating events or borrowing identity.
 - No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — B2-B: message id 16 = party-stop-with-HOME; emitter still open
+
+- [Evidence](worklog/2026-12-22-frank15-b2b-native-teardown-common-helper-map.md) addendum 3: dispatcher at 0x58c114 switches on message id via 46-entry jump table at 0x58c194. `index 16 (0x10) -> pb_party_stop` (stop + resume HOME); `index 22 (0x16) -> pb_party_stop_internal` (limbo); `index 15 -> pb_party_singer_start`; `index 20 -> pb_normal_update_party_singer_name`. Control: `pb_party_send_stop_internal_msg` sends 0x16 through c_app_send_msg, matching index 22 (CLI path).
+- Emitter of message 16 NOT yet identified: the only `c_app_send_msg` call with immediate `mov r1,#0x10` is 0x4dfeb0 in `a_cfg_monitor_scom_nfy`, not confirmed for the playback queue. Likely goes through `playback_send_msg(struct*)`.
+- Next: locate the message 16 emitter and the payload word (r0 = [r4]) and whether an existing legitimate API can produce it. No physical action, no PCM, no CI, no gate change.
