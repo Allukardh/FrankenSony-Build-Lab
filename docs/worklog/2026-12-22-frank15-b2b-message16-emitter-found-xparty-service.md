@@ -46,3 +46,11 @@ pbk_party_stop               0x5831b4 (92)   builds message 16 -> c_app_send_msg
 ```
 
 No permission or identity check appears in this chain — only logging and forwarding. The remaining question is therefore not authorization inside the handler but whether a client that is not an X2 application can legitimately attach to the served `xParty` XIF interface, and which service method the native PARTY UI (app 72, `CPartyMWIF::{StartSinger,StopSinger,StopListener}`) actually calls.
+
+## Addendum 2 — the xParty service method id for pbk_party_stop is 0x76
+
+`sXIF_SStubParty::__CallServerHandler` (0x81fbc4) dispatches on `[FuncID+4]` through a compare tree (0x7c, 0x75, 0x76, 0x78, 0x270000, 0x260000 …). The `bl` to `Party::pbk_party_stop` (0x82210c) sits at **0x81ffa8**, inside the block selected by `cmp r1,#0x76` (0x81fcac → beq 0x81ff78, block ends before 0x81ffb0 which is the 0x78 block).
+
+So the served `xParty` method that reaches `CParty::pbk_party_stop` → `pbk_party_stop` → message 16 → `pb_party_stop` → `pb_send_msg_and_resume_home` is **FunctionID 0x76**.
+
+Open: relate the client-side stub slots used by `CPartyMWIF` (+0x10 StopListener, +0x18 StartSinger, +0x20 StopSinger) to these FunctionIDs — the client stub class is obtained at runtime (`_ZN10CPartyMWIF6xPartyE` @0x1097c is a pointer), so the mapping needs the xXIF client stub definition, not a vtable present in the REL.
