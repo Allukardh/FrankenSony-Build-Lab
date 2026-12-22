@@ -81,3 +81,9 @@ Control: `pb_party_send_stop_internal_msg` (0x5814c0) sends message **0x16 = 22*
 Emitter search for id 16: a scan of every `c_app_send_msg` call for an immediate `mov r1,#0x10` yields exactly **one** candidate — 0x4dfeb0 in `a_cfg_monitor_scom_nfy` — which is not confirmed to target the playback message queue. The native emitter of message 16 is therefore **not identified yet**; it likely goes through the `playback_send_msg(struct*)` path rather than a literal-id call. `pb_party_stop_send_data` (0x581b64) is not a sender (it only clears a byte at a global +0x15).
 
 Open: locate the emitter of message 16 (and whether it is reachable from an existing legitimate API), and the payload word it passes in r0 (`ldr r0,[r4]` at 0x58c5e4).
+
+## Addendum 4 — the id travels inside the message struct, not as a call argument
+
+`playback_send_msg(stack*)` (0x58bcdc, 176) calls `c_app_send_msg(handle, r1, struct, len, …)` where `r1` is a flag set to 0, 1 or 5 depending on `d_is_bdp69g_model()` and on a field at `[r4+8]`, and the third argument is the caller struct (`r2 = r4`). So the message id is **a field of the struct**, not a literal call argument — which is why the immediate `mov r1,#0x10` scan found only one unrelated candidate.
+
+Consequence for the emitter search: it has to look for the struct builders (stores of the id into the message struct) rather than for call-argument immediates. Open, no conclusion yet.
