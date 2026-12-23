@@ -302,3 +302,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - [Evidence](worklog/2026-12-22-frank15-d034-draft-patch-verified-statically-and-emulated.md): scratch patch on accepted 0260 bdpprog — handler at 0x112e860 (`mov r0,#0 ; bl pbk_party_stop ; mov r0,#0 ; bx lr`), relocated `party` table (25 entries) at 0x112e600 inside the .rodata zero gap (R-X PT_LOAD), node pointer 0x185a224 repointed. Static decode OK; table parse OK; Unicorn emulation reached pbk_party_stop with r0=0 (PASS). Draft sha256 637bc15a…
 - Open: second command-set copy at 0x185e9d8 (node ptr 0x185ddfc) not patched — establish which table the BDV-E2100 uses; proper patches/ pipeline form; build + physical B2-B validation.
 - No build, no flash, no gate change; 0260 untouched; 0261 reserved.
+
+## 2026-12-22 — D-034 draft patch: both party tables live (playback and psesony trees)
+
+- [Evidence](worklog/2026-12-22-frank15-d034-draft-patch-verified-statically-and-emulated.md) addendum: `playback_cli_attach_cmd_tbl` -> 0x1859e40 (node A) and `psesony_cli_attach_cmd_tbl` -> 0x185cd70 (node B) — two party command sets attached under different roots. The draft patch repointed only the playback node; the psesony node still points to 0x185e9d8.
+- Open: add the command to both trees (each needs its own relocated copy; table B differs — param_count 2 on some entries) or only the documented playback tree; second gap for the relocated table (e.g. .hash zero-run ~0x28469, 0x483 bytes, to validate).

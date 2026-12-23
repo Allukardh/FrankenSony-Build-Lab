@@ -30,3 +30,11 @@ Patched draft sha256: `637bc15a27ef0a1eacab721701f626e48ad03d71f9552af0a6602d150
 - A real build + physical B2-B validation remain.
 
 No gate change; D-034 accepted; 0260 untouched; 0261 reserved.
+
+## Addendum — both `party` tables are live, under different CLI roots
+
+`c_cli_attach_cmd_tbl` callers (bl/b scan with skipdata): `playback_cli_attach_cmd_tbl` passes table 0x1859e40 (the `playback` tree, node A), and `psesony_cli_attach_cmd_tbl` passes table 0x185cd70 (the `psesony` tree, node B). So the two `party` command sets are both attached, under different roots: `playback -> party` (documented: root -> app -> playback -> party) and `psesony -> party`.
+
+The draft patch repointed only the `playback` node (0x185a224 -> 0x112e600). The `psesony` node (0x185ddfc) still points to its original table 0x185e9d8. Decision needed: add the command to both trees (each needs its own relocated copy, since table B has param_count 2 on some entries) or only to the documented `playback` tree.
+
+Space: the .rodata gap used (0x112e600, ~0x3ce bytes) fits one table (0x258) + handler + strings only; a second relocated table would need another gap (e.g. the .hash zero-run at ~0x28469, 0x483 bytes — to be validated as unused).
