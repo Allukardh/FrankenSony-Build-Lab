@@ -307,3 +307,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - [Evidence](worklog/2026-12-22-frank15-d034-draft-patch-verified-statically-and-emulated.md) addendum: `playback_cli_attach_cmd_tbl` -> 0x1859e40 (node A) and `psesony_cli_attach_cmd_tbl` -> 0x185cd70 (node B) — two party command sets attached under different roots. The draft patch repointed only the playback node; the psesony node still points to 0x185e9d8.
 - Open: add the command to both trees (each needs its own relocated copy; table B differs — param_count 2 on some entries) or only the documented playback tree; second gap for the relocated table (e.g. .hash zero-run ~0x28469, 0x483 bytes, to validate).
+
+## 2026-12-22 — D-034 patch formalised in the repo
+
+- New: `patches/airplay-0261/build_bdpprog_0261.py` + README — script in the project format (source sha check, pre-image checks, output sha check) applying the D-034 patch to the accepted 0260 bdpprog: handler 0x112e860, relocated playback->party table 0x112e600 (25 entries), strings, node pointer 0x185a224 repointed. Output sha256 637bc15a27ef0a1eacab721701f626e48ad03d71f9552af0a6602d150a93b328 (reproduced from the repo script).
+- Not patched: the psesony->party tree (decision: start with the documented playback tree). No rootfs/package rebuild, no audit script, no physical validation, no flash.
