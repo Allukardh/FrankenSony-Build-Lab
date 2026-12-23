@@ -289,3 +289,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - The teardown transit is decided: **option B** — one new CLI command in the 0261 payload (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` (the same producer the on-screen stop item and the xParty service FuncID 0x76 use) -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. See DECISIONS D-034.
 - It is a deliberate stock change alongside the accepted ones (persistent root telnet, quiet UART, selective usb_print/CLI TX, FRANK_OMNI ACL right0). CLI `party_stop` (message 22) stays B1-only, unused by product.
 - Acceptance: minimal auditable patch (handler + table entry); B2-B physical validation; 0260 untouched; 0261 reserved.
+
+## 2026-12-22 — D-034 implementation analysis: CLI command table layout
+
+- [Evidence](worklog/2026-12-22-frank15-d034-cli-command-patch-analysis.md): `playback_cli_attach_cmd_tbl` → table 0x1859e40 (7 entries) → node `party` → subtable 0x185a2c0 (20+ commands: party_listener_start/singer_start/stop/get_party_state/set_sample_rate/data_send/set_* …). Entry struct is 0x18 bytes: name_ptr, 0, handler_ptr, 0, desc_ptr, param_count.
+- A second copy of the party command set exists at 0x185e9d8 (param count 2 on some entries) — model/language variant; which is active must be confirmed before patching.
+- Patch needs: handler code cave calling pbk_party_stop(0), name/desc strings, one new 0x18 table entry (or relocated table), both copies if reachable, A/B build + independent audit — all inside the 0261 payload.
+- No patch authored, no build, no flash. D-034 accepted; implementation belongs to 0261.
