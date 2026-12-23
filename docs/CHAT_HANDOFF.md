@@ -312,3 +312,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - New: `patches/airplay-0261/build_bdpprog_0261.py` + README — script in the project format (source sha check, pre-image checks, output sha check) applying the D-034 patch to the accepted 0260 bdpprog: handler 0x112e860, relocated playback->party table 0x112e600 (25 entries), strings, node pointer 0x185a224 repointed. Output sha256 637bc15a27ef0a1eacab721701f626e48ad03d71f9552af0a6602d150a93b328 (reproduced from the repo script).
 - Not patched: the psesony->party tree (decision: start with the documented playback tree). No rootfs/package rebuild, no audit script, no physical validation, no flash.
+
+## 2026-12-22 — D-034 independent audit script added and passing
+
+- `patches/airplay-0261/audit_bdpprog_0261_independent.py` — PASS on the patched draft (sha 637bc15a…); negative test (one tampered byte) → FAIL. Checks: source/output sha, handler decode, 24 copied entries + new entry, node pointer, strings, diff confined to expected windows.
+- Still open for 0261: rootfs/package rebuild + packaging pipeline, the backend binary itself, physical B2-B/Gate C validation, psesony tree decision.

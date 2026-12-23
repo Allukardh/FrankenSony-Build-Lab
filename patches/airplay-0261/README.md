@@ -44,3 +44,7 @@ SHA256  637bc15a27ef0a1eacab721701f626e48ad03d71f9552af0a6602d150a93b328
 
 - The `psesony -> party` tree (node 0x185ddfc, table 0x185e9d8) is **not** patched. Decision recorded: start with the documented `playback` tree.
 - No rootfs/package rebuild, no independent audit script, no physical validation, no flash.
+
+## Independent audit
+
+`audit_bdpprog_0261_independent.py accepted_0260_bdpprog patched_bdpprog` — recomputes from the two files (does not import the builder): source/output sha, handler decode (`mov r0,#0 ; bl #0x5831b4 ; mov r0,#0 ; bx lr`), table copy + new entry, node pointer, strings, and that the byte diff is confined to the expected windows. PASS on the draft; a tampered byte elsewhere gives FAIL.
