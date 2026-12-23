@@ -69,3 +69,16 @@ No route added, no gate change; B2-B OPEN; Gate C BLOCKED.
 ## DECIDED (2026-12-22, D-034)
 
 The teardown transit is **option B**: the 0261 payload adds one product CLI command (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. Options A and C are recorded as rejected alternatives. Acceptance: minimal auditable patch, B2-B physical validation, 0260 untouched, 0261 reserved.
+
+## Addendum — `get_party_state` output strings (and the silence caveat)
+
+`_playback_cli_get_party_state` (0x58d2d0) prints via `c_dbg_stmt` — filtered independently, so it may be textually silent (CANONICAL_STATE §2). The strings it can print are:
+
+```text
+IDLE
+LISTENER
+SHY SINGER
+SINGER
+```
+
+(each with CRLF; the SHY SINGER vs SINGER branch reads a byte at 0x18e385b in .bss). The backend must therefore not rely on the textual output alone as a state oracle.

@@ -317,3 +317,7 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - `patches/airplay-0261/audit_bdpprog_0261_independent.py` — PASS on the patched draft (sha 637bc15a…); negative test (one tampered byte) → FAIL. Checks: source/output sha, handler decode, 24 copied entries + new entry, node pointer, strings, diff confined to expected windows.
 - Still open for 0261: rootfs/package rebuild + packaging pipeline, the backend binary itself, physical B2-B/Gate C validation, psesony tree decision.
+
+## 2026-12-22 — get_party_state strings and silence caveat
+
+- `_playback_cli_get_party_state` prints IDLE / LISTENER / SHY SINGER / SINGER (CRLF) via `c_dbg_stmt` — filtered, may be silent. Backend must not rely on it alone as a state oracle. Recorded in [airplay/BACKEND_FLOW.md](airplay/BACKEND_FLOW.md).
