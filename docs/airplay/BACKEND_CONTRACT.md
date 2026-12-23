@@ -91,3 +91,6 @@ party_get_skb_active
 `party_data_send` handler (`_party_send_data_start` 0x58d224) parses the count, shifts it left 10, copies the file name and sends playback message **0x19 = 25** (`c_app_send_msg`, payload 0x54 bytes). `party_data_stop` (`_party_send_data_stop`) just calls `pb_party_stop_send_data` (clears a byte at global+0x15).
 
 **No CLI command performs the state-0 native stop** (message 16 -> `pb_party_stop`): the only `party_stop` maps to `_playback_cli_party_stop` -> message 22 -> `pb_party_stop_internal` (limbo). The OPEN item in this contract therefore stands: the backend teardown transit cannot be a plain CLI command today.
+## DECIDED (2026-12-22, D-034)
+
+The teardown transit is **option B**: the 0261 payload adds one product CLI command (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. Options A and C are recorded as rejected alternatives. Acceptance: minimal auditable patch, B2-B physical validation, 0260 untouched, 0261 reserved.

@@ -283,3 +283,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - New test: diagnostics/offline/test_airplay_session_policy.py — 8/8 PASS locally (uv python 3.12). Encodes the 2026-12-22 accepted matrix: home allowed only on clean_teardown or session_timeout with ownership and no manual override; pause/active_state_timeout/track_gap/reconnect never HOME; no event ever changes source; teardown required only on definitive end.
 - Host-only predicate oracle; no device contact; not an implementation.
+
+## 2026-12-22 — OPERATOR DECISION D-034: 0261 adds a product CLI command for the native state-0 stop
+
+- The teardown transit is decided: **option B** — one new CLI command in the 0261 payload (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` (the same producer the on-screen stop item and the xParty service FuncID 0x76 use) -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. See DECISIONS D-034.
+- It is a deliberate stock change alongside the accepted ones (persistent root telnet, quiet UART, selective usb_print/CLI TX, FRANK_OMNI ACL right0). CLI `party_stop` (message 22) stays B1-only, unused by product.
+- Acceptance: minimal auditable patch (handler + table entry); B2-B physical validation; 0260 untouched; 0261 reserved.

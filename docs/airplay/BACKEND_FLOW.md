@@ -65,3 +65,7 @@ What exists:
 **Recommendation to record (not yet a decision):** the teardown transit is a **0261 integration decision** that couples with where the backend binary runs. If the backend is a plain process on the Frank driven by CLI (the decided channel), option B is the only clean CLI path and belongs in the 0261 diff; if the backend runs inside the X2 host context, option A uses the native route as the Sony UI does. This has to be settled together with the B2-B physical validation.
 
 No route added, no gate change; B2-B OPEN; Gate C BLOCKED.
+
+## DECIDED (2026-12-22, D-034)
+
+The teardown transit is **option B**: the 0261 payload adds one product CLI command (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. Options A and C are recorded as rejected alternatives. Acceptance: minimal auditable patch, B2-B physical validation, 0260 untouched, 0261 reserved.

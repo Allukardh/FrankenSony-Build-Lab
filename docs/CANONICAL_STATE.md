@@ -908,3 +908,7 @@ Operator directs preservation and comparative selection of native alternatives (
 ## 2026-12-22 — B2-B: message 16 emitter found and served by xParty
 
 [Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md). `pbk_party_stop` 0x5831b4 emits playback message 16 (stop + resume HOME). Its two callers are `pb_osc_item_stop_select` (on-screen stop item) and `CParty::pbk_party_stop` — the xParty XIF service handler. The native stop-with-HOME is therefore reachable through a served XIF method used by the native PARTY UI, distinct from the CLI limbo path (message 22). No gate change; B2-B still OPEN.
+
+## 2026-12-22 — D-034: 0261 adds the product CLI command for the native state-0 stop
+
+Operator accepted option B for the backend teardown transit: one new CLI command in the 0261 payload (`party_stop_native`) whose handler calls the existing native `pbk_party_stop(0)` -> message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`. No new source selection, no competing owner; CLI `party_stop` (message 22) stays B1-only. Acceptance: minimal auditable patch, B2-B physical validation, 0260 untouched.

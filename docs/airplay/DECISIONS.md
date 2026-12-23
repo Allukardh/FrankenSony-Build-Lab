@@ -523,3 +523,13 @@ Operator observed automatic TV selection when powering LG OLED C2 (suspected HDM
 ### D-016 update — session-end matrix confirmed (2026-12-22)
 
 **ACCEPTED by operator.** Clean TEARDOWN -> native PARTY cleanup + HOME (PSESONY) immediately. Pause -> session stays alive on AUDIO, no HOME; `active_state_timeout` (10 s) never triggers HOME (D-025). Abrupt loss (network/power) -> the session expires by Shairport `session_timeout` (60 s); only then cleanup + HOME. Manual source/HOME during a session -> user wins, no late HOME. Reconnect inside the 60 s window -> the new session takes over the AUDIO already active, no HOME. After a HOME caused by a real session end the next AirPlay use needs a manual FUNCTION -> AUDIO selection (native). Defaults 60 s / 10 s unchanged; tuning requires measured ordinary-use evidence.
+
+## D-034 — M16.R.0261 adds one product CLI command that performs the native PARTY state-0 stop
+
+**Status:** ACCEPTED by operator, 2026-12-22.
+
+The AirPlay backend ends a session through one new CLI command in the 0261 payload (`party_stop_native`). Its handler calls the existing native `pbk_party_stop(0)` — the same producer used by the on-screen stop item and by the served `xParty` method (FunctionID 0x76) — so the accepted cleanup + HOME path (message 16 -> `pb_party_stop` -> `pb_send_msg_and_resume_home`) is reused, not reimplemented.
+
+It is a deliberate stock change in the same line as the accepted ones (persistent root telnet, quiet global UART, selective `usb_print`/CLI TX, FRANK_OMNI ACL right0 in both `_search_tbl()` paths). It adds no source selection, no competing playback owner, no new identity. The existing CLI `party_stop` (message 22 -> `pb_party_stop_internal`) remains B1-only and is not used by the product.
+
+Acceptance obligations: minimal auditable patch (handler + CLI table entry only); B2-B physical validation (`party_listener_start` -> `party_stop_native` -> normal UI/HOME, no `NOT.USE`, no stale audio); 0260 untouched; 0261 reserved.

@@ -1865,3 +1865,7 @@ Operator does not authorize opening constructive A01 merely because previous sea
 ## 2026-12-22 — B2-B: message 16 emitter found (xParty service path)
 
 [Evidence](worklog/2026-12-22-frank15-b2b-message16-emitter-found-xparty-service.md). pbk_party_stop (0x5831b4) sends playback message 16 (computed as 1+0xf, which is why the literal scan missed it) on the playback handle global 0x18e3a38. Its only callers are pb_osc_item_stop_select (on-screen stop item) and CParty::pbk_party_stop (the xParty XIF service handler). The native stop + resume HOME is therefore reachable from the served xParty method used by the native PARTY UI, unlike the CLI path that sends message 22 and leaves the limbo. Open: method mapping and legitimacy of an AirPlay-side XIF client. No physical action, no PCM, no CI, no gate change.
+
+## 2026-12-22 — D-034: 0261 adds the product CLI command for the native state-0 stop
+
+[Decision](../airplay/DECISIONS.md#d-034). Operator accepted option B for the backend teardown transit: one new CLI command in the 0261 payload (party_stop_native) whose handler calls the existing native pbk_party_stop(0) -> message 16 -> pb_party_stop -> pb_send_msg_and_resume_home. Same line as the accepted stock changes (root telnet, quiet UART, selective usb_print/CLI TX, FRANK_OMNI ACL). CLI party_stop (message 22) stays B1-only. Acceptance: minimal auditable patch, B2-B physical validation, 0260 untouched, 0261 reserved.
