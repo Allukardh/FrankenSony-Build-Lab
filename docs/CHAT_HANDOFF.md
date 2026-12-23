@@ -296,3 +296,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - A second copy of the party command set exists at 0x185e9d8 (param count 2 on some entries) — model/language variant; which is active must be confirmed before patching.
 - Patch needs: handler code cave calling pbk_party_stop(0), name/desc strings, one new 0x18 table entry (or relocated table), both copies if reachable, A/B build + independent audit — all inside the 0261 payload.
 - No patch authored, no build, no flash. D-034 accepted; implementation belongs to 0261.
+
+## 2026-12-22 — D-034 draft patch built and verified offline (static + Unicorn)
+
+- [Evidence](worklog/2026-12-22-frank15-d034-draft-patch-verified-statically-and-emulated.md): scratch patch on accepted 0260 bdpprog — handler at 0x112e860 (`mov r0,#0 ; bl pbk_party_stop ; mov r0,#0 ; bx lr`), relocated `party` table (25 entries) at 0x112e600 inside the .rodata zero gap (R-X PT_LOAD), node pointer 0x185a224 repointed. Static decode OK; table parse OK; Unicorn emulation reached pbk_party_stop with r0=0 (PASS). Draft sha256 637bc15a…
+- Open: second command-set copy at 0x185e9d8 (node ptr 0x185ddfc) not patched — establish which table the BDV-E2100 uses; proper patches/ pipeline form; build + physical B2-B validation.
+- No build, no flash, no gate change; 0260 untouched; 0261 reserved.
