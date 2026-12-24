@@ -279,6 +279,21 @@ int be_pcm_feed_allowed(void)
 #endif
 }
 
+/* Gate C feed shape (static reverse of _party_send_data_start 0x58d224):
+ *   party_data_send <count_kib> <file>
+ * the handler shifts the count left by 10 and copies the file name (max 79
+ * bytes) into a 0x54-byte payload sent as playback message 0x19 = 25. */
+#ifdef FRANK_ALLOW_GATEC_PCM
+static int be_gate_c_send(cli_t *c, const char *file, unsigned kib)
+{
+    char cmd[256];
+    if (kib == 0 || !file || strlen(file) > 79)
+        return -1;
+    snprintf(cmd, sizeof(cmd), "party_data_send %u %s", kib, file);
+    return cli_send(c, cmd);
+}
+#endif
+
 /* ------------------------------------------------------------------ */
 /* Host self-test: policy matrix must match the documented oracle      */
 /* ------------------------------------------------------------------ */
@@ -367,6 +382,22 @@ int main(int argc, char **argv)
             fprintf(stderr, "gate C PCM is blocked in this build\n");
             return 2;
         }
+    }
+
+    if (argc > 3 && strcmp(argv[1], "--gate-c-send") == 0) {
+        if (!be_pcm_feed_allowed()) {
+            fprintf(stderr, "gate C PCM is blocked in this build\n");
+            return 2;
+        }
+#ifdef FRANK_ALLOW_GATEC_PCM
+        {
+            cli_t cli;
+            if (cli_open(&cli, NULL) != 0) return 3;
+            return be_gate_c_send(&cli, argv[2], (unsigned)atoi(argv[3])) == 0 ? 0 : 5;
+        }
+#else
+        return 2;
+#endif
     }
 
     if (argc > 2 && strcmp(argv[1], "--replay") == 0) {

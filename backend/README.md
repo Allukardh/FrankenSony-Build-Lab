@@ -37,7 +37,11 @@ ARMED/ACTIVE --pause / active_state_timeout / track_gap--> stop feeding only (st
   debt for B2-B/Gate C.
 - Reading PCM from Shairport (Gate C, BLOCKED). `be_pcm_feed_allowed()` returns 0
   unless built with `-DFRANK_ALLOW_GATEC_PCM` and started with `--gate-c-pcm`.
-- `party_data_send` feeding (Gate C).
+- `party_data_send` feeding (Gate C): `--gate-c-send <file> <count_kib>` exists but
+  is refused in the default build (exit 2). Shape from `_party_send_data_start`:
+  `party_data_send <count_kib> <file>`; the handler shifts the count left 10 and
+  copies the file name (max 79 bytes) into a 0x54-byte payload (playback message
+  0x19 = 25).
 
 ## Build (offline, reproducible)
 
@@ -62,6 +66,8 @@ python -m ziglang cc -target arm-linux-musleabi -mcpu=arm1136j_s -O2 -static \
 - `--gate-c-pcm` — refused unless the build and the flag both allow it (Gate C).
 
 Local build on 2026-12-22: zig 0.17.1 — host self-test PASS; replay sample
-(pbeg/mdst/pfls/pend) gives ARM, STOP_FEED, TEARDOWN_HOME; ARMv6 static ELF32
-size 1280528 sha256 0852b0f9bdad5f2b5b70e56528c569695f9b2feaf8aeb29e5f8c22ffdef318d9.
+(pbeg/mdst/pfls/pend) gives ARM, STOP_FEED, TEARDOWN_HOME; `--gate-c-send`
+refused in the default build (exit 2) and compiles with `-DFRANK_ALLOW_GATEC_PCM`;
+ARMv6 static ELF32 size 1280568 sha256
+7d9ac9549019793993e6c3406f40209841184ad3bb795ea1992d3a27836f80e4.
 No flash, no device action, no Gate C.

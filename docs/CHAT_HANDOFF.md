@@ -342,3 +342,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `--replay <file>` (host): replay a captured metadata-pipe transcript; sample pbeg/mdst/pfls/pend -> ARM, (mdst ignored), STOP_FEED, TEARDOWN_HOME.
 - Rebuild: host self-test PASS; ARMv6 static ELF32 size 1280528 sha256 0852b0f9bdad5f2b5b70e56528c569695f9b2feaf8aeb29e5f8c22ffdef318d9.
 - No flash, no device action, no PCM, no gate change.
+
+## 2026-12-22 — backend: Gate C PCM path added behind the guard
+
+- `be_gate_c_send` / `--gate-c-send <file> <count_kib>`: shape from `_party_send_data_start` (count << 10, file name <=79 bytes, 0x54 payload, playback msg 25). Refused in the default build (exit 2); compiles with `-DFRANK_ALLOW_GATEC_PCM`.
+- Rebuild: host self-test PASS; ARMv6 static ELF32 size 1280568 sha256 7d9ac9549019793993e6c3406f40209841184ad3bb795ea1992d3a27836f80e4.
+- No flash, no device action, no PCM (Gate C remains BLOCKED).
