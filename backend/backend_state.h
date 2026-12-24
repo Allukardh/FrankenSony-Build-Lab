@@ -34,4 +34,7 @@ int teardown_required(be_event_t ev);
 int stays_on_audio(be_event_t ev);
 int source_change_allowed(be_event_t ev);
 
+/* Shairport metadata pipe line -> session event (candidate mapping). */
+be_event_t be_map_shairport_code(const char *line);
+
 #endif

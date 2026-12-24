@@ -27,9 +27,14 @@ ARMED/ACTIVE --pause / active_state_timeout / track_gap--> stop feeding only (st
 
 ## Not implemented here
 
-- `cli_open` / `cli_send` — the platform layer. The native CLI is reached over the
-  USB-CLI path (`/dev/ttyUSB0`, handshake `Snmk2bp`, then `Command>`); the skeleton
-  compiles without device access.
+- `cli_open` / `cli_send` — implemented for POSIX (open the path, raw 115200 8N1,
+  write the seven-byte handshake `Snmk2bp`, wait for `Command>`), **not executed on
+  the device**; the host build has no device access. The path defaults to
+  `/dev/ttyUSB0`.
+- `be_map_shairport_code()` — candidate mapping of the Shairport metadata-pipe
+  codes (`pbeg` → playback activated, `pend` → clean teardown, `pfls` → track gap,
+  `prsm` → reconnect). The exact event-to-session correspondence is acceptance
+  debt for B2-B/Gate C.
 - Reading PCM from Shairport (Gate C, BLOCKED). `be_pcm_feed_allowed()` returns 0
   unless built with `-DFRANK_ALLOW_GATEC_PCM` and started with `--gate-c-pcm`.
 - `party_data_send` feeding (Gate C).
@@ -47,5 +52,5 @@ python -m ziglang cc -target arm-linux-musleabi -mcpu=arm1136j_s -O2 -static \
 ```
 
 Local build on 2026-12-22: zig 0.17.1 — host self-test PASS; ARMv6 static ELF32
-size 1207164 sha256 98d454f5ea8f313d5d7ad6f57047e23e58a88c5d89cff9fb4c51612f9f86a0ae.
+size 1218444 sha256 eed956b0c002d19b30dd21149bf14273bbc764a2c8ec34f0d1adb3856aec4c4d.
 No flash, no device action, no Gate C.

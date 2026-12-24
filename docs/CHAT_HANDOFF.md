@@ -328,3 +328,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - Compiled locally with zig 0.17.1 (PyPI ziglang): host self-test PASS (0 failures); ARMv6 static ELF32 (flags 0x5000200, no .dynamic) size 1207164 sha256 98d454f5ea8f313d5d7ad6f57047e23e58a88c5d89cff9fb4c51612f9f86a0ae.
 - Not implemented (documented): cli_open/cli_send platform layer (USB-CLI /dev/ttyUSB0, handshake Snmk2bp), PCM read from Shairport, party_data_send feeding (Gate C).
 - No flash, no device action, no PCM, no gate change.
+
+## 2026-12-22 — backend: POSIX CLI transport and Shairport metadata-code mapping added
+
+- `cli_open`/`cli_send` implemented for POSIX (open path, raw 115200 8N1, seven-byte handshake `Snmk2bp`, wait `Command>`); default `/dev/ttyUSB0`. NOT executed on device; host build has no device access.
+- `be_map_shairport_code()` — candidate mapping: pbeg -> playback activated, pend -> clean teardown, pfls -> track gap, prsm -> reconnect. Exact event/session correspondence is acceptance debt for B2-B/Gate C.
+- Rebuild: host self-test PASS (incl. mapping tests); ARMv6 static ELF32 size 1218444 sha256 eed956b0c002d19b30dd21149bf14273bbc764a2c8ec34f0d1adb3856aec4c4d.
+- No flash, no device action, no PCM, no gate change.

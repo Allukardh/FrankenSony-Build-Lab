@@ -18,6 +18,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#define BE_POSIX 0
+#else
+#define BE_POSIX 1
+#include <fcntl.h>
+#include <poll.h>
+#include <termios.h>
+#include <unistd.h>
+#endif
+
 #include "backend_state.h"
 
 /* ------------------------------------------------------------------ */
@@ -34,24 +44,114 @@ typedef struct {
  * the "USB-CLI Enabled" / "Command>" answers. The path can be overridden. */
 static const char CLI_DEFAULT_PATH[] = "/dev/ttyUSB0";
 static const char CLI_HANDSHAKE[]    = "Snmk2bp";
+static const char CLI_PROMPT[]       = "Command>";
 
 static int cli_send(cli_t *c, const char *line);
+static int cli_wait_for(cli_t *c, const char *needle, int timeout_ms);
 
 static int cli_open(cli_t *c, const char *path)
 {
     memset(c, 0, sizeof(*c));
     strncpy(c->path, path ? path : CLI_DEFAULT_PATH, sizeof(c->path) - 1);
     c->fd = -1;
-    /* The real implementation opens the device, writes the handshake and
-     * waits for "Command>". Left to the platform layer: this skeleton has
-     * no device access in the host build. */
+#if BE_POSIX
+    c->fd = open(c->path, O_RDWR | O_NOCTTY | O_NONBLOCK);
+    if (c->fd < 0)
+        return -1;
+    {
+        struct termios tio;
+        if (tcgetattr(c->fd, &tio) == 0) {
+            cfmakeraw(&tio);
+            cfsetispeed(&tio, B115200);
+            cfsetospeed(&tio, B115200);
+            tio.c_cflag |= (CLOCAL | CREAD);
+            tcsetattr(c->fd, TCSANOW, &tio);
+        }
+    }
+    /* handshake: exactly seven bytes, no CR/LF */
+    if (write(c->fd, CLI_HANDSHAKE, 7) != 7)
+        return -1;
+    return cli_wait_for(c, CLI_PROMPT, 3000);
+#else
+    (void)c; (void)path;
+    return -1;   /* host build: no device access */
+#endif
+}
+
+#if BE_POSIX
+/* Read until `needle` is seen or the timeout expires. */
+static int cli_wait_for(cli_t *c, const char *needle, int timeout_ms)
+{
+    char buf[512];
+    size_t have = 0;
+    int elapsed = 0;
+    size_t nlen = strlen(needle);
+
+    while (elapsed < timeout_ms) {
+        struct pollfd pfd;
+        pfd.fd = c->fd;
+        pfd.events = POLLIN;
+        int r = poll(&pfd, 1, 100);
+        elapsed += 100;
+        if (r <= 0)
+            continue;
+        ssize_t n = read(c->fd, buf + have, sizeof(buf) - 1 - have);
+        if (n <= 0)
+            continue;
+        have += (size_t)n;
+        buf[have] = 0;
+        if (strstr(buf, needle) != NULL)
+            return 0;
+        if (have >= sizeof(buf) - 1) {
+            /* keep the tail, drop the head */
+            memmove(buf, buf + have / 2, have / 2 + 1);
+            have = have / 2;
+        }
+    }
+    (void)nlen;
     return -1;
 }
+#else
+static int cli_wait_for(cli_t *c, const char *needle, int timeout_ms)
+{
+    (void)c; (void)needle; (void)timeout_ms;
+    return -1;
+}
+#endif
 
 static int cli_send(cli_t *c, const char *line)
 {
+#if BE_POSIX
+    char buf[256];
+    size_t n = strlen(line);
+    if (c->fd < 0 || n + 1 >= sizeof(buf))
+        return -1;
+    memcpy(buf, line, n);
+    buf[n++] = '\n';
+    if (write(c->fd, buf, n) != (ssize_t)n)
+        return -1;
+    return cli_wait_for(c, CLI_PROMPT, 3000);
+#else
     (void)c; (void)line;
-    return -1;   /* platform layer */
+    return -1;
+#endif
+}
+
+/* ------------------------------------------------------------------ */
+/* Shairport metadata pipe -> session events (candidate mapping)       */
+/* ------------------------------------------------------------------ */
+
+/* Shairport Sync writes dmap-like items on the metadata pipe, e.g.
+ *   <item><type>ssnc</type><code>pbeg</code><data></data></item>
+ * The mapping below is the candidate mapping used by the backend; the exact
+ * event-to-session correspondence is acceptance debt for B2-B/Gate C. */
+be_event_t be_map_shairport_code(const char *line)
+{
+    if (strstr(line, "<code>pbeg</code>")) return BE_EV_PLAYBACK_ACTIVATED;
+    if (strstr(line, "<code>pend</code>")) return BE_EV_CLEAN_TEARDOWN;
+    if (strstr(line, "<code>pfls</code>")) return BE_EV_TRACK_GAP;
+    if (strstr(line, "<code>prsm</code>")) return BE_EV_RECONNECT;
+    return BE_EV__COUNT;   /* not a session event */
 }
 
 /* ------------------------------------------------------------------ */
@@ -242,6 +342,16 @@ static int self_test(void)
     be_event(&c, BE_EV_PLAYBACK_ACTIVATED);
     if (be_event(&c, BE_EV_ACTIVE_STATE_TIMEOUT) == BE_ACT_TEARDOWN_HOME) fails++;
     if (be_event(&c, BE_EV_SESSION_TIMEOUT) != BE_ACT_TEARDOWN_HOME) fails++;
+
+    /* 8. Shairport metadata code mapping (candidate mapping, see header) */
+    if (be_map_shairport_code("<item><type>ssnc</type><code>pbeg</code><data></data></item>")
+            != BE_EV_PLAYBACK_ACTIVATED) fails++;
+    if (be_map_shairport_code("<item><type>ssnc</type><code>pend</code><data></data></item>")
+            != BE_EV_CLEAN_TEARDOWN) fails++;
+    if (be_map_shairport_code("<item><type>ssnc</type><code>pfls</code><data></data></item>")
+            != BE_EV_TRACK_GAP) fails++;
+    if (be_map_shairport_code("<item><type>ssnc</type><code>mdst</code><data></data></item>")
+            != BE_EV__COUNT) fails++;
 
     printf("self-test: %s (%d failures)\n", fails ? "FAIL" : "PASS", fails);
     return fails ? 1 : 0;
