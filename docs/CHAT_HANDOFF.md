@@ -321,3 +321,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 ## 2026-12-22 — get_party_state strings and silence caveat
 
 - `_playback_cli_get_party_state` prints IDLE / LISTENER / SHY SINGER / SINGER (CRLF) via `c_dbg_stmt` — filtered, may be silent. Backend must not rely on it alone as a state oracle. Recorded in [airplay/BACKEND_FLOW.md](airplay/BACKEND_FLOW.md).
+
+## 2026-12-22 — backend skeleton in C: state machine + CLI mapping, built for host and ARMv6
+
+- New `backend/` (backend_state.h, frank_airplay_backend.c, README): session state machine per the accepted matrix (home only on clean_teardown/session_timeout with ownership and no override; pause/timeouts/gap stay on AUDIO; manual override wins; never a source change), CLI command mapping (party_set_sample_rate 1 ; party_listener_start ; party_data_stop ; party_stop_native per D-034), Gate C guard (refused unless built and started with an explicit flag).
+- Compiled locally with zig 0.17.1 (PyPI ziglang): host self-test PASS (0 failures); ARMv6 static ELF32 (flags 0x5000200, no .dynamic) size 1207164 sha256 98d454f5ea8f313d5d7ad6f57047e23e58a88c5d89cff9fb4c51612f9f86a0ae.
+- Not implemented (documented): cli_open/cli_send platform layer (USB-CLI /dev/ttyUSB0, handshake Snmk2bp), PCM read from Shairport, party_data_send feeding (Gate C).
+- No flash, no device action, no PCM, no gate change.

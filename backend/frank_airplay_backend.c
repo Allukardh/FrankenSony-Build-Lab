@@ -1,0 +1,264 @@
+/*
+ * Frank AirPlay backend — session controller (skeleton, offline).
+ *
+ * Contract : docs/airplay/BACKEND_CONTRACT.md
+ * Flow     : docs/airplay/BACKEND_FLOW.md
+ * Decisions: D-006/007/008/016/019/025/026/027/034; 2026-12-22 operator
+ *            clarification (manual AUDIO selection; AirPlay never changes source).
+ *
+ * This program does NOT implement a source switch and must never do so.
+ * It drives the already-running Sony playback owner through the native CLI
+ * (playback -> party subtree) and follows the accepted session-end matrix.
+ *
+ * Gate C (first PCM) is BLOCKED: the PCM feed is compiled in but refused
+ * unless built with -DFRANK_ALLOW_GATEC_PCM and started with --gate-c-pcm.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "backend_state.h"
+
+/* ------------------------------------------------------------------ */
+/* CLI transport                                                       */
+/* ------------------------------------------------------------------ */
+
+typedef struct {
+    char path[128];
+    int  fd;
+} cli_t;
+
+/* The native CLI (bdpprog userspace parser) is reached through the USB-CLI
+ * path: /dev/ttyUSB0 with the seven-byte handshake "Snmk2bp" (no CR/LF) and
+ * the "USB-CLI Enabled" / "Command>" answers. The path can be overridden. */
+static const char CLI_DEFAULT_PATH[] = "/dev/ttyUSB0";
+static const char CLI_HANDSHAKE[]    = "Snmk2bp";
+
+static int cli_send(cli_t *c, const char *line);
+
+static int cli_open(cli_t *c, const char *path)
+{
+    memset(c, 0, sizeof(*c));
+    strncpy(c->path, path ? path : CLI_DEFAULT_PATH, sizeof(c->path) - 1);
+    c->fd = -1;
+    /* The real implementation opens the device, writes the handshake and
+     * waits for "Command>". Left to the platform layer: this skeleton has
+     * no device access in the host build. */
+    return -1;
+}
+
+static int cli_send(cli_t *c, const char *line)
+{
+    (void)c; (void)line;
+    return -1;   /* platform layer */
+}
+
+/* ------------------------------------------------------------------ */
+/* Session policy (pure predicates, same as the host oracle)           */
+/* ------------------------------------------------------------------ */
+
+int home_allowed(be_event_t ev, int owns_audio, int manual_override)
+{
+    if (manual_override || !owns_audio)
+        return 0;
+    return ev == BE_EV_CLEAN_TEARDOWN || ev == BE_EV_SESSION_TIMEOUT;
+}
+
+int teardown_required(be_event_t ev)
+{
+    return ev == BE_EV_CLEAN_TEARDOWN || ev == BE_EV_SESSION_TIMEOUT;
+}
+
+int stays_on_audio(be_event_t ev)
+{
+    return ev == BE_EV_PAUSE || ev == BE_EV_ACTIVE_STATE_TIMEOUT ||
+           ev == BE_EV_TRACK_GAP || ev == BE_EV_RECONNECT;
+}
+
+int source_change_allowed(be_event_t ev)
+{
+    (void)ev;
+    return 0;    /* AirPlay never changes the source */
+}
+
+/* ------------------------------------------------------------------ */
+/* State machine                                                       */
+/* ------------------------------------------------------------------ */
+
+typedef struct {
+    be_state_t state;
+    int        owns_audio;
+    int        manual_override;
+} be_ctx_t;
+
+void be_init(be_ctx_t *c)
+{
+    c->state = BE_ST_IDLE;
+    c->owns_audio = 0;
+    c->manual_override = 0;
+}
+
+/* Returns the action the caller must perform. */
+be_action_t be_event(be_ctx_t *c, be_event_t ev)
+{
+    if (source_change_allowed(ev))
+        return BE_ACT_NONE;
+
+    switch (ev) {
+    case BE_EV_MANUAL_OVERRIDE:
+        c->manual_override = 1;
+        c->owns_audio = 0;
+        c->state = BE_ST_IDLE;
+        return BE_ACT_STOP_FEED;          /* user wins; no late HOME */
+
+    case BE_EV_PLAYBACK_ACTIVATED:
+        if (c->state == BE_ST_IDLE) {
+            c->state = BE_ST_ARMED;
+            c->owns_audio = 1;
+            c->manual_override = 0;
+            return BE_ACT_ARM;            /* party_set_sample_rate 1 + party_listener_start */
+        }
+        return BE_ACT_NONE;
+
+    case BE_EV_PAUSE:
+    case BE_EV_ACTIVE_STATE_TIMEOUT:
+    case BE_EV_TRACK_GAP:
+        return BE_ACT_STOP_FEED;          /* stay on AUDIO, no HOME */
+
+    case BE_EV_RECONNECT:
+        return BE_ACT_NONE;               /* session continues in ACTIVE */
+
+    case BE_EV_CLEAN_TEARDOWN:
+    case BE_EV_SESSION_TIMEOUT:
+        if (home_allowed(ev, c->owns_audio, c->manual_override)) {
+            c->state = BE_ST_END;
+            c->owns_audio = 0;
+            return BE_ACT_TEARDOWN_HOME;  /* party_stop_native (D-034) */
+        }
+        c->state = BE_ST_IDLE;
+        return BE_ACT_STOP_FEED;
+
+    default:
+        return BE_ACT_NONE;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* CLI command mapping (0260 inventory + D-034)                        */
+/* ------------------------------------------------------------------ */
+
+static const char CMD_SAMPLE_RATE[]  = "party_set_sample_rate 1";
+static const char CMD_LISTENER[]     = "party_listener_start";
+static const char CMD_DATA_STOP[]    = "party_data_stop";
+static const char CMD_STOP_NATIVE[]  = "party_stop_native";   /* D-034, 0261 */
+static const char CMD_DATA_SEND[]    = "party_data_send";
+
+int be_apply(cli_t *c, be_action_t act)
+{
+    switch (act) {
+    case BE_ACT_ARM:
+        if (cli_send(c, CMD_SAMPLE_RATE) != 0) return -1;
+        return cli_send(c, CMD_LISTENER);
+    case BE_ACT_STOP_FEED:
+        return cli_send(c, CMD_DATA_STOP);
+    case BE_ACT_TEARDOWN_HOME:
+        return cli_send(c, CMD_STOP_NATIVE);
+    default:
+        return 0;
+    }
+}
+
+/* PCM feed — GATE C, BLOCKED. Refused unless explicitly built and enabled. */
+int be_pcm_feed_allowed(void)
+{
+#ifdef FRANK_ALLOW_GATEC_PCM
+    return 1;
+#else
+    return 0;
+#endif
+}
+
+/* ------------------------------------------------------------------ */
+/* Host self-test: policy matrix must match the documented oracle      */
+/* ------------------------------------------------------------------ */
+
+static int self_test(void)
+{
+    int fails = 0;
+    be_ctx_t c;
+
+    /* 1. never a source change */
+    for (int ev = 0; ev < BE_EV__COUNT; ev++)
+        if (source_change_allowed((be_event_t)ev)) fails++;
+
+    /* 2. HOME only on definitive end with ownership and no override */
+    for (int ev = 0; ev < BE_EV__COUNT; ev++) {
+        int allowed = 0;
+        for (int owns = 0; owns <= 1; owns++)
+            for (int man = 0; man <= 1; man++)
+                if (home_allowed((be_event_t)ev, owns, man)) {
+                    allowed++;
+                    if (!(ev == BE_EV_CLEAN_TEARDOWN || ev == BE_EV_SESSION_TIMEOUT))
+                        fails++;
+                    if (!owns || man) fails++;
+                }
+        if (allowed != ((ev == BE_EV_CLEAN_TEARDOWN ||
+                         ev == BE_EV_SESSION_TIMEOUT) ? 1 : 0)) {
+            /* only exactly one (owns=1, man=0) cell must allow HOME */
+            fails++;
+        }
+    }
+
+    /* 3. pause / active timeout / gap / reconnect never HOME */
+    for (int ev = 0; ev < BE_EV__COUNT; ev++) {
+        be_event_t e = (be_event_t)ev;
+        if (stays_on_audio(e) && home_allowed(e, 1, 0)) fails++;
+    }
+
+    /* 4. teardown required only on definitive end */
+    for (int ev = 0; ev < BE_EV__COUNT; ev++) {
+        int req = teardown_required((be_event_t)ev);
+        if (req && !(ev == BE_EV_CLEAN_TEARDOWN || ev == BE_EV_SESSION_TIMEOUT)) fails++;
+        if (!req && (ev == BE_EV_CLEAN_TEARDOWN || ev == BE_EV_SESSION_TIMEOUT)) fails++;
+    }
+
+    /* 5. a full sequence: IDLE -> ARM -> ACTIVE -> TEARDOWN -> HOME */
+    be_init(&c);
+    if (be_event(&c, BE_EV_PLAYBACK_ACTIVATED) != BE_ACT_ARM) fails++;
+    if (be_event(&c, BE_EV_PAUSE) != BE_ACT_STOP_FEED) fails++;
+    if (be_event(&c, BE_EV_TRACK_GAP) != BE_ACT_STOP_FEED) fails++;
+    if (be_event(&c, BE_EV_CLEAN_TEARDOWN) != BE_ACT_TEARDOWN_HOME) fails++;
+    if (c.state != BE_ST_END) fails++;
+
+    /* 6. manual override blocks the late HOME */
+    be_init(&c);
+    be_event(&c, BE_EV_PLAYBACK_ACTIVATED);
+    be_event(&c, BE_EV_MANUAL_OVERRIDE);
+    if (be_event(&c, BE_EV_CLEAN_TEARDOWN) == BE_ACT_TEARDOWN_HOME) fails++;
+
+    /* 7. abrupt loss only homes after the session timeout event */
+    be_init(&c);
+    be_event(&c, BE_EV_PLAYBACK_ACTIVATED);
+    if (be_event(&c, BE_EV_ACTIVE_STATE_TIMEOUT) == BE_ACT_TEARDOWN_HOME) fails++;
+    if (be_event(&c, BE_EV_SESSION_TIMEOUT) != BE_ACT_TEARDOWN_HOME) fails++;
+
+    printf("self-test: %s (%d failures)\n", fails ? "FAIL" : "PASS", fails);
+    return fails ? 1 : 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && strcmp(argv[1], "--self-test") == 0)
+        return self_test();
+
+    if (argc > 1 && strcmp(argv[1], "--gate-c-pcm") == 0) {
+        if (!be_pcm_feed_allowed()) {
+            fprintf(stderr, "gate C PCM is blocked in this build\n");
+            return 2;
+        }
+    }
+
+    printf("frank-airplay-backend skeleton: no device access in this build\n");
+    return 0;
+}

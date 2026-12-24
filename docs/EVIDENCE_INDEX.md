@@ -924,3 +924,5 @@ Operator directs preservation and comparative selection of native alternatives (
 - 2026-12-22: [Backend session flow and teardown transit](airplay/BACKEND_FLOW.md) — state machine + CLI mapping per transition; transit options A/B/C and the diagnostic `audio_in test quit` finding.
 
 - 2026-12-22: [D-034 — 0261 adds the product CLI command for the native state-0 stop](../airplay/DECISIONS.md) — option B accepted: `party_stop_native` -> `pbk_party_stop(0)` -> message 16 -> `pb_send_msg_and_resume_home`.
+
+- 2026-12-22: backend skeleton in C (`backend/`) — session state machine + CLI mapping + Gate C guard; host self-test PASS; ARMv6 static build sha 98d454f5…
