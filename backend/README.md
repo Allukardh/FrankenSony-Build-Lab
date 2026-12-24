@@ -51,6 +51,17 @@ python -m ziglang cc -target arm-linux-musleabi -mcpu=arm1136j_s -O2 -static \
     -o frank-airplay-backend frank_airplay_backend.c
 ```
 
-Local build on 2026-12-22: zig 0.17.1 — host self-test PASS; ARMv6 static ELF32
-size 1218444 sha256 eed956b0c002d19b30dd21149bf14273bbc764a2c8ec34f0d1adb3856aec4c4d.
+## Modes
+
+- `--self-test` — policy matrix + mapping checks (host).
+- `--replay <file>` — host: replay a captured metadata-pipe transcript (one line
+  each), printing `event -> action (state)`.
+- `--run <metadata_pipe> [cli_path]` — device: open the CLI (USB-CLI handshake),
+  read the Shairport metadata pipe, map codes to session events and apply the
+  resulting CLI commands.
+- `--gate-c-pcm` — refused unless the build and the flag both allow it (Gate C).
+
+Local build on 2026-12-22: zig 0.17.1 — host self-test PASS; replay sample
+(pbeg/mdst/pfls/pend) gives ARM, STOP_FEED, TEARDOWN_HOME; ARMv6 static ELF32
+size 1280528 sha256 0852b0f9bdad5f2b5b70e56528c569695f9b2feaf8aeb29e5f8c22ffdef318d9.
 No flash, no device action, no Gate C.

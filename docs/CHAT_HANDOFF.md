@@ -335,3 +335,10 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `be_map_shairport_code()` — candidate mapping: pbeg -> playback activated, pend -> clean teardown, pfls -> track gap, prsm -> reconnect. Exact event/session correspondence is acceptance debt for B2-B/Gate C.
 - Rebuild: host self-test PASS (incl. mapping tests); ARMv6 static ELF32 size 1218444 sha256 eed956b0c002d19b30dd21149bf14273bbc764a2c8ec34f0d1adb3856aec4c4d.
 - No flash, no device action, no PCM, no gate change.
+
+## 2026-12-22 — backend: session loop (--run) and host replay (--replay)
+
+- `--run <metadata_pipe> [cli_path]`: open CLI (USB-CLI handshake), read the Shairport metadata pipe, map codes to session events and apply the CLI commands.
+- `--replay <file>` (host): replay a captured metadata-pipe transcript; sample pbeg/mdst/pfls/pend -> ARM, (mdst ignored), STOP_FEED, TEARDOWN_HOME.
+- Rebuild: host self-test PASS; ARMv6 static ELF32 size 1280528 sha256 0852b0f9bdad5f2b5b70e56528c569695f9b2feaf8aeb29e5f8c22ffdef318d9.
+- No flash, no device action, no PCM, no gate change.

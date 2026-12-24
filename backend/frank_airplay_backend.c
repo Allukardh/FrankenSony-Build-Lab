@@ -369,6 +369,48 @@ int main(int argc, char **argv)
         }
     }
 
+    if (argc > 2 && strcmp(argv[1], "--replay") == 0) {
+        /* host: replay a captured metadata-pipe transcript (one line each) */
+        FILE *f = fopen(argv[2], "r");
+        be_ctx_t c;
+        char line[1024];
+        if (!f) { perror("open"); return 1; }
+        be_init(&c);
+        while (fgets(line, sizeof(line), f)) {
+            be_event_t ev = be_map_shairport_code(line);
+            if (ev == BE_EV__COUNT) continue;
+            be_action_t act = be_event(&c, ev);
+            printf("event %d -> action %d (state %d)\n", (int)ev, (int)act, (int)c.state);
+        }
+        fclose(f);
+        return 0;
+    }
+
+    if (argc > 2 && strcmp(argv[1], "--run") == 0) {
+        /* device: read the Shairport metadata pipe and drive the CLI */
+        const char *pipe_path = argv[2];
+        const char *cli_path  = argc > 3 ? argv[3] : NULL;
+        cli_t cli;
+        be_ctx_t c;
+        FILE *f;
+        char line[1024];
+
+        if (cli_open(&cli, cli_path) != 0) {
+            fprintf(stderr, "cli open failed (%s)\n", cli_path ? cli_path : CLI_DEFAULT_PATH);
+            return 3;
+        }
+        f = fopen(pipe_path, "r");
+        if (!f) { perror("metadata pipe"); return 4; }
+        be_init(&c);
+        while (fgets(line, sizeof(line), f)) {
+            be_event_t ev = be_map_shairport_code(line);
+            if (ev == BE_EV__COUNT) continue;
+            be_apply(&cli, be_event(&c, ev));
+        }
+        fclose(f);
+        return 0;
+    }
+
     printf("frank-airplay-backend skeleton: no device access in this build\n");
     return 0;
 }
