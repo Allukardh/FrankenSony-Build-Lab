@@ -359,3 +359,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 
 - New `diagnostics/offline/test_backend_policy_match.py` — builds the C backend with ziglang (skipped if unavailable), runs `--self-test` and `--replay`, and checks the replay output matches the accepted matrix. Run: 2/2 PASS (with ziglang); skipped cleanly without it.
 - No flash, no device action, no PCM, no gate change.
+
+## 2026-12-22 — B2-B physical test card (no new firmware): native stop via on-screen stop item
+
+- New: [airplay/B2B_PHYSICAL_TEST_CARD.md](airplay/B2B_PHYSICAL_TEST_CARD.md) — PROPOSED, not executed. Preflight read-only (bdpprog md5 4bfd85b7…, boot_id, uptime, /proc visibility, FUNCTION_OF_SYSCON=0x09), then zero-PCM sequence: manual AUDIO → `cd app`/`cd playback`/`cd party` → `party_set_sample_rate 1` → `party_listener_start` → native stop via the on-screen stop item (`pb_osc_item_stop_select`, media 29 → `pbk_party_stop(0)` → message 16 → resume HOME).
+- PASS criteria: PARTY UI gone, HOME/controls normal, no NOT.USE, source still 0x09. INCONCLUSIVE if the on-screen item is not reachable — never substitute CLI party_stop (limbo). Not tested today: party_stop_native (0261 not built), pause matrix, PCM.
+- Needs operator authorization.
