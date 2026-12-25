@@ -63,11 +63,18 @@ python -m ziglang cc -target arm-linux-musleabi -mcpu=arm1136j_s -O2 -static \
 - `--run <metadata_pipe> [cli_path]` — device: open the CLI (USB-CLI handshake),
   read the Shairport metadata pipe, map codes to session events and apply the
   resulting CLI commands.
+- `--spawn <shairport_path> <conf> <metadata_pipe> [cli_path]` — device: spawns
+  `shairport-sync -c <conf> -v`, reads its stdout (PCM, **not fed** while Gate C is
+  blocked; only counted) and the metadata pipe. The CI-style config the receiver
+  expects: `output_backend = "stdout"`, `metadata.pipe_name`, `sessioncontrol
+  { allow_session_interruption = "no"; session_timeout = 60; active_state_timeout = 10.0 }`.
 - `--gate-c-pcm` — refused unless the build and the flag both allow it (Gate C).
 
 Local build on 2026-12-22: zig 0.17.1 — host self-test PASS; replay sample
 (pbeg/mdst/pfls/pend) gives ARM, STOP_FEED, TEARDOWN_HOME; `--gate-c-send`
 refused in the default build (exit 2) and compiles with `-DFRANK_ALLOW_GATEC_PCM`;
-ARMv6 static ELF32 size 1280568 sha256
-7d9ac9549019793993e6c3406f40209841184ad3bb795ea1992d3a27836f80e4.
+ARMv6 static ELF32 size 1343256 sha256
+dcdca7d5bddffb2c2df6bd97e404154ae1715d895ea028655b17a9bc831c7d38
+(contains --spawn, shairport-sync, /dev/ttyUSB0, Snmk2bp, party_stop_native,
+<code>; party_data_send compiled out in the default build).
 No flash, no device action, no Gate C.

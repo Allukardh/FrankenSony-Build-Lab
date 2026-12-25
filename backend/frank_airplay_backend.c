@@ -26,6 +26,7 @@
 #include <poll.h>
 #include <termios.h>
 #include <unistd.h>
+#include <sys/wait.h>
 #endif
 
 #include "backend_state.h"
@@ -153,6 +154,37 @@ be_event_t be_map_shairport_code(const char *line)
     if (strstr(line, "<code>prsm</code>")) return BE_EV_RECONNECT;
     return BE_EV__COUNT;   /* not a session event */
 }
+
+/* ------------------------------------------------------------------ */
+/* Shairport child process (stdout = PCM, metadata pipe = events)      */
+/* ------------------------------------------------------------------ */
+
+#if BE_POSIX
+/* Spawns shairport-sync with `-c <conf> -v`; its stdout (output_backend
+ * "stdout") is the PCM stream. Returns the child pid, -1 on error. */
+static pid_t be_spawn_shairport(const char *path, const char *conf, int *pcm_fd)
+{
+    int p[2];
+    pid_t pid;
+
+    if (pipe(p) != 0)
+        return -1;
+    pid = fork();
+    if (pid < 0) {
+        close(p[0]); close(p[1]);
+        return -1;
+    }
+    if (pid == 0) {
+        dup2(p[1], STDOUT_FILENO);
+        close(p[0]); close(p[1]);
+        execl(path, "shairport-sync", "-c", conf, "-v", (char *)NULL);
+        _exit(127);
+    }
+    close(p[1]);
+    *pcm_fd = p[0];
+    return pid;
+}
+#endif
 
 /* ------------------------------------------------------------------ */
 /* Session policy (pure predicates, same as the host oracle)           */
@@ -372,6 +404,31 @@ static int self_test(void)
     return fails ? 1 : 0;
 }
 
+#if BE_POSIX
+/* Process a chunk of metadata-pipe text: find every <code>xxxx</code> and
+ * feed the mapped session event through the state machine. */
+static void be_process_meta(const char *buf, be_ctx_t *c, cli_t *cli)
+{
+    const char *p = buf;
+    while ((p = strstr(p, "<code>")) != NULL) {
+        char code[16];
+        char line[64];
+        size_t i;
+        const char *q = p + 6;
+        for (i = 0; i < sizeof(code) - 1 && q[i] && q[i] != '<'; i++)
+            code[i] = q[i];
+        code[i] = 0;
+        p = q;
+        snprintf(line, sizeof(line), "<code>%s</code>", code);
+        {
+            be_event_t ev = be_map_shairport_code(line);
+            if (ev != BE_EV__COUNT)
+                be_apply(cli, be_event(c, ev));
+        }
+    }
+}
+#endif
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--self-test") == 0)
@@ -440,6 +497,54 @@ int main(int argc, char **argv)
         }
         fclose(f);
         return 0;
+    }
+
+    if (argc > 4 && strcmp(argv[1], "--spawn") == 0) {
+#if BE_POSIX
+        /* device: spawn shairport-sync, read its stdout (PCM, NOT fed while
+         * Gate C is blocked) and the metadata pipe (session events). */
+        const char *sh_path = argv[2];
+        const char *conf = argv[3];
+        const char *pipe_path = argv[4];
+        const char *cli_path = argc > 5 ? argv[5] : NULL;
+        cli_t cli;
+        be_ctx_t c;
+        int pcm_fd = -1, mfd, pcm_bytes = 0;
+        pid_t pid;
+
+        pid = be_spawn_shairport(sh_path, conf, &pcm_fd);
+        if (pid < 0) { perror("spawn shairport"); return 3; }
+        if (cli_open(&cli, cli_path) != 0) {
+            fprintf(stderr, "cli open failed\n");
+            return 3;
+        }
+        mfd = open(pipe_path, O_RDONLY | O_NONBLOCK);
+        if (mfd < 0) { perror("metadata pipe"); return 4; }
+        be_init(&c);
+        for (;;) {
+            struct pollfd fds[2];
+            int r;
+            fds[0].fd = pcm_fd; fds[0].events = POLLIN;
+            fds[1].fd = mfd;    fds[1].events = POLLIN;
+            r = poll(fds, 2, 1000);
+            if (r < 0) break;
+            if (fds[0].revents & (POLLIN | POLLHUP)) {
+                char buf[4096];
+                ssize_t n = read(pcm_fd, buf, sizeof(buf));
+                if (n > 0) pcm_bytes += (int)n;   /* Gate C: not fed */
+                else if (n == 0) break;
+            }
+            if (fds[1].revents & POLLIN) {
+                char mbuf[4096];
+                ssize_t n = read(mfd, mbuf, sizeof(mbuf) - 1);
+                if (n > 0) { mbuf[n] = 0; be_process_meta(mbuf, &c, &cli); }
+            }
+        }
+        printf("spawn: pcm bytes read (not fed) = %d\n", pcm_bytes);
+        return 0;
+#else
+        return 2;
+#endif
     }
 
     printf("frank-airplay-backend skeleton: no device access in this build\n");

@@ -348,3 +348,9 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `be_gate_c_send` / `--gate-c-send <file> <count_kib>`: shape from `_party_send_data_start` (count << 10, file name <=79 bytes, 0x54 payload, playback msg 25). Refused in the default build (exit 2); compiles with `-DFRANK_ALLOW_GATEC_PCM`.
 - Rebuild: host self-test PASS; ARMv6 static ELF32 size 1280568 sha256 7d9ac9549019793993e6c3406f40209841184ad3bb795ea1992d3a27836f80e4.
 - No flash, no device action, no PCM (Gate C remains BLOCKED).
+
+## 2026-12-22 — backend: --spawn (shairport child + PCM stdout pipe + metadata pipe)
+
+- `be_spawn_shairport` (fork/exec `shairport-sync -c conf -v`, stdout -> pipe) and mode `--spawn <shairport> <conf> <pipe> [cli_path]`: polls PCM stdout (counted, NOT fed — Gate C) and the metadata pipe (events -> CLI).
+- Rebuild: host self-test PASS; ARMv6 static ELF32 size 1343256 sha256 dcdca7d5bddffb2c2df6bd97e404154ae1715d895ea028655b17a9bc831c7d38. Binary contains --spawn/shairport-sync/ttyUSB0/Snmk2bp/party_stop_native/<code>; party_data_send compiled out (guard).
+- No flash, no device action, no PCM, no gate change.
