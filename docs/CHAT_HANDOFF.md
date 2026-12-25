@@ -354,3 +354,8 @@ Actual main 2c8867f59f82519b32c2f69c9815945673efd147, tree 6e9165fccebf16877e1f5
 - `be_spawn_shairport` (fork/exec `shairport-sync -c conf -v`, stdout -> pipe) and mode `--spawn <shairport> <conf> <pipe> [cli_path]`: polls PCM stdout (counted, NOT fed — Gate C) and the metadata pipe (events -> CLI).
 - Rebuild: host self-test PASS; ARMv6 static ELF32 size 1343256 sha256 dcdca7d5bddffb2c2df6bd97e404154ae1715d895ea028655b17a9bc831c7d38. Binary contains --spawn/shairport-sync/ttyUSB0/Snmk2bp/party_stop_native/<code>; party_data_send compiled out (guard).
 - No flash, no device action, no PCM, no gate change.
+
+## 2026-12-22 — host test: C backend policy must match the Python oracle
+
+- New `diagnostics/offline/test_backend_policy_match.py` — builds the C backend with ziglang (skipped if unavailable), runs `--self-test` and `--replay`, and checks the replay output matches the accepted matrix. Run: 2/2 PASS (with ziglang); skipped cleanly without it.
+- No flash, no device action, no PCM, no gate change.
